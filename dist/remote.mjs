@@ -35,10 +35,19 @@ const control=createRemoteLineControl({context:()=>({token,device,snapshot:conne
 const time=x=>Number.isFinite(x)?new Date(x).toLocaleString('zh-TW',{hour12:false}):'尚無紀錄';
 const uptime=x=>Number.isFinite(x)?`開機後 ${(x/1000).toFixed(1)} 秒（非日期）`:'未知';
 
-const cargoModel=createCargoModel({
+let cargoModel=null;
+function syncLocationBadges(){
+ if(!cargoModel)return;
+ const b1=$('sensorLocBadge1'),b2=$('sensorLocBadge2');
+ if(b1)b1.textContent=cargoModel.formatLocation(1);
+ if(b2)b2.textContent=cargoModel.formatLocation(2);
+}
+
+cargoModel=createCargoModel({
  containerId:'cargoModelSection',
- onChange(info){
-  syncLocationBadges(info);
+ onChange(){
+  if(!cargoModel)return;
+  syncLocationBadges();
   if(events.length)renderEvents(events);
   state();
  },
@@ -47,12 +56,6 @@ const cargoModel=createCargoModel({
   $('sensorCard2')?.classList.toggle('is-highlighted',id===2);
  },
 });
-
-function syncLocationBadges(info=cargoModel.getPlacementInfo()){
- const b1=$('sensorLocBadge1'),b2=$('sensorLocBadge2');
- if(b1)b1.textContent=cargoModel.formatLocation(1);
- if(b2)b2.textContent=cargoModel.formatLocation(2);
-}
 syncLocationBadges();
 
 function sensorNameOf(id){
@@ -169,8 +172,8 @@ function renderRemotePreTrip(s1,s2,stale,snap){
  set('rPtWan','rPtWanText',wanOk,demoMode?'展示模擬中':wanOk?'4G／LINE 連線就緒':'等待 4G／雲端回報');
  const ready=ok1&&ok2&&calOk;
  const pill=$('remotePreTripPill');
- if(pill){pill.dataset.ready=String(ready);pill.textContent=ready?'✅ 全部通過｜可安全出車':'⏳ 尚有項目待確認';}
- if($('rPtSummary'))$('rPtSummary').textContent=ready?`安檢通過（${roadMode===1?'顛簸山路':'一般道路'} ${ALARM_THRESHOLD_DEG}°/${alarmHoldNow()}ms），可匯出紀錄。`:'讀取裝置狀態（或開啟展示模擬）即可自動檢查出車安全。';
+ if(pill){pill.dataset.ready=String(ready);pill.textContent=ready?'安檢通過':'待確認';}
+ if($('rPtSummary'))$('rPtSummary').textContent=ready?`可出車（${roadMode===1?'顛簸山路':'一般道路'} ${ALARM_THRESHOLD_DEG}°/${alarmHoldNow()} ms）`:'讀取裝置狀態或開啟模擬後檢查四項指標';
 }
 
 function state(){
@@ -211,10 +214,10 @@ function state(){
  }
 
  $('remoteDetail').textContent=demoMode
-  ?'目前為本機展示模擬模式：拖曳上方滑桿或點擊模型錨點，即可預覽實際裝車後的警示聯動。'
-  :stale?'暫未收到有效的新回報；不能據此判定裝置斷電。'
-  :alarming.length?`注意！${alarming.map(a=>`${sensorNameOf(a.id)}（${a.loc}）`).join('、')} 回報鬆脫警報！`
-  :'雙感知器運作中；顯示最近一次 4G 雲端回報，非每 100 ms 即時資料。';
+  ?'展示模擬中：拖曳滑桿或調整模型節點測試警報與歸零'
+  :stale?'逾時無新回報'
+  :alarming.length?`鬆脫位置：${alarming.map(a=>`${sensorNameOf(a.id)}（${a.loc}）`).join('、')}`
+  :'顯示最近一次 4G 雲端回報';
 
  const banner=$('remoteAlarmBanner');
  if(banner){
@@ -224,9 +227,9 @@ function state(){
    banner.hidden=alarmAcknowledged;
    const desc=alarming.length
     ?alarming.map(a=>`【${sensorNameOf(a.id)} · ${a.loc}】偏移 ${a.delta>0?'+':''}${a.delta.toFixed(1)}°`).join('；')
-    :`相對角度偏移 ${angleText}`;
-   $('remoteAlarmTitle').textContent=alarming.length>1?'🚨 一號與二號感知器同時鬆脫警報！':alarming.length===1?`⚠️ ${sensorNameOf(alarming[0].id)}（${alarming[0].loc}）鬆脫警報！`:'⚠️ 貨物鬆脫警報！';
-   $('remoteAlarmText').textContent=`${desc}，請立即停車檢查對應位置之貨物固定束帶！`;
+    :`角度偏移 ${angleText}`;
+   $('remoteAlarmTitle').textContent=alarming.length>1?'雙側感知器鬆脫警報':alarming.length===1?`${sensorNameOf(alarming[0].id)}（${alarming[0].loc}）鬆脫警報`:'貨物鬆脫警報';
+   $('remoteAlarmText').textContent=`${desc}，請停車檢查固定束帶。`;
    const soundMask=(alarming.some(a=>a.id===1)?1:0)|(alarming.some(a=>a.id===2)?2:0)||1;
    if(!alarmAcknowledged&&!alarmAudibleActive){
     alarmAudibleActive=true;
@@ -608,18 +611,24 @@ $('toggleDemoMode')?.addEventListener('click',()=>{
  demoMode=!demoMode;
  const btn=$('toggleDemoMode'),panel=$('demoPanel');
  btn.setAttribute('aria-pressed',String(demoMode));
- btn.textContent=demoMode?'⏹ 結束展示模擬模式':'🎮 開啟展示模擬模式';
+ btn.textContent=demoMode?'結束模擬':'展示模擬';
  if(panel)panel.hidden=!demoMode;
  if(demoMode){
   clearTimeout(timer);
   demoTrend=[];events=[];
-  $('remoteMessage').textContent='展示模擬模式已開啟：可調整角度滑桿或點上方貨車模型選擇一號／二號擺放位置。';
+  $('remoteMessage').textContent='展示模擬中：可調整角度滑桿或點選重設基準值';
   updateDemoFromSliders();
  }else{
   clearProtectedData();
-  $('remoteMessage').textContent='已關閉模擬模式。請輸入裝置識別碼與查看金鑰讀取 4G 雲端資料。';
+  $('remoteMessage').textContent='已關閉模擬，請輸入識別碼與金鑰讀取雲端狀態';
   if(token)poll(++generation);
  }
+});
+
+$('remoteQuickCalibrate')?.addEventListener('click',()=>{
+ $('remoteCalibrationBox')?.scrollIntoView({behavior:'smooth',block:'center'});
+ if(!$('remoteRecalBtn')?.disabled)$('remoteRecalBtn').click();
+ else $('recalConfirmCheck')?.focus();
 });
 
 $('demoSlider1')?.addEventListener('input',()=>demoMode&&updateDemoFromSliders());
@@ -657,22 +666,22 @@ async function pollRecalStatus(id,target,startedAt){
    recalPending=null;
    if($('recalConfirmCheck'))$('recalConfirmCheck').checked=false;
    const who=target==='1'?'一號感知器':target==='2'?'二號感知器':'一號與二號感知器';
-   setRecalStatus(`✅ 校正完成：ESP32 已重設【${who}】基準值並存入 NVS！`,'ok');
+   setRecalStatus(`校正完成：已重設【${who}】基準值並存入 NVS`,'ok');
    updateRecalButtonState();
    clearTimeout(timer);poll(generation);
    return;
   }
   if(cmd&&(cmd.state==='failed'||cmd.state==='expired'||cmd.state==='cancelled')){
    recalPending=null;
-   const detail=cmd.result?`（裝置回覆：${cmd.result}，請檢查磁鐵與接線）`:cmd.state==='expired'?'（逾時未收到裝置確認）':'（裝置端已重開或取消）';
-   setRecalStatus(`❌ 基準重設未成功${detail}`,'err');
+   const detail=cmd.result?`（裝置回覆：${cmd.result}）`:cmd.state==='expired'?'（逾時）':'（已取消）';
+   setRecalStatus(`基準重設未完成${detail}`,'err');
    updateRecalButtonState();
    return;
   }
  }catch{}
  if(Date.now()-startedAt>65000){
   recalPending=null;
-  setRecalStatus('⚠️ 等待裝置確認逾時，請查看裝置 4G 狀態與最新角度。','err');
+  setRecalStatus('等待裝置確認逾時，請查看 4G 狀態','err');
   updateRecalButtonState();
   return;
  }
@@ -699,7 +708,7 @@ $('remoteRecalBtn')?.addEventListener('click',async()=>{
   });
   events=events.slice(0,25);
   renderEvents(events);
-  setRecalStatus(`✅ 模擬重設完成：已將【${who}】歸零為 0.0° 新基準！`,'ok');
+  setRecalStatus(`模擬重設完成：已將【${who}】歸零為 0.0°`,'ok');
   updateRecalButtonState();
   return;
  }
@@ -709,7 +718,7 @@ $('remoteRecalBtn')?.addEventListener('click',async()=>{
  const authKey=($('remoteControlKey')?.value||'').trim()||token;
  recalPending={id:requestId,target};
  updateRecalButtonState();
- setRecalStatus(`⏳ 已送出【${who}】基準重設命令，等待 ESP32 經 4G 接收並寫入 NVS…`,'wait');
+ setRecalStatus(`傳送【${who}】基準重設命令…`,'wait');
  try{
   const r=await fetch(`/api/v1/devices/${encodeURIComponent(device)}/recalibrate`,{
    method:'POST',
@@ -719,11 +728,11 @@ $('remoteRecalBtn')?.addEventListener('click',async()=>{
   });
   const body=await r.json().catch(()=>({}));
   if(!r.ok)throw Error(body.error||`HTTP ${r.status}`);
-  setRecalStatus(`📡 雲端已排隊【${who}】基準重設命令，等待 ESP32 下次 4G 回報執行（約 2～5 秒）…`,'wait');
+  setRecalStatus(`雲端已排隊【${who}】重設命令，等待 ESP32 接收執行`,'wait');
   pollRecalStatus(requestId,target,Date.now());
  }catch(e){
   recalPending=null;
-  setRecalStatus(`❌ 送出重設基準命令失敗：${e.message}`,'err');
+  setRecalStatus(`傳送重設命令失敗：${e.message}`,'err');
   updateRecalButtonState();
  }
 });
@@ -738,7 +747,7 @@ $('remoteSoundToggle')?.addEventListener('click',()=>{
  soundEnabled=!soundEnabled;
  const btn=$('remoteSoundToggle');
  if(btn){
-  btn.textContent=soundEnabled?'🔔 提示音：開':'🔔 提示音：關';
+  btn.textContent=soundEnabled?'提示音：開':'提示音：關';
   btn.setAttribute('aria-pressed',String(soundEnabled));
   if(soundEnabled)playAlarmBeep(4);
  }
@@ -748,10 +757,10 @@ $('remoteVoiceToggle')?.addEventListener('click',()=>{
  voiceEnabled=!voiceEnabled;
  const btn=$('remoteVoiceToggle');
  if(btn){
-  btn.textContent=voiceEnabled?'🗣️ 語音：開':'🗣️ 語音：關';
+  btn.textContent=voiceEnabled?'語音：開':'語音：關';
   btn.setAttribute('aria-pressed',String(voiceEnabled));
  }
- if(voiceEnabled)speakAlarmChinese('遠端中文語音警報已開啟');
+ if(voiceEnabled)speakAlarmChinese('遠端語音警報已開啟');
  else stopVoiceSpeech();
 });
 
@@ -790,7 +799,7 @@ const setupToggle=(btnId,inputId)=>{
  btn.addEventListener('click',()=>{
   const isPass=inp.type==='password';
   inp.type=isPass?'text':'password';
-  btn.textContent=isPass?'🙈':'👁';
+  btn.textContent=isPass?'隱藏':'顯示';
   btn.setAttribute('aria-label',isPass?'隱藏金鑰':'顯示金鑰');
  });
 };
@@ -801,9 +810,9 @@ $('remoteLogin').addEventListener('submit',e=>{
  e.preventDefault();
  const id=$('remoteId').value.trim(),key=$('remoteKey').value.trim();
  if(!/^[a-zA-Z0-9_-]{1,48}$/.test(id)||!/^[A-Za-z0-9_-]{32,128}$/.test(key)){
-  $('remoteMessage').textContent='請檢查裝置識別碼與查看金鑰格式。';return;
+ $('remoteMessage').textContent='請檢查裝置識別碼與查看金鑰格式';return;
  }
- if(demoMode){demoMode=false;$('demoPanel').hidden=true;$('toggleDemoMode').setAttribute('aria-pressed','false');$('toggleDemoMode').textContent='🎮 開啟展示模擬模式';}
+ if(demoMode){demoMode=false;$('demoPanel').hidden=true;$('toggleDemoMode').setAttribute('aria-pressed','false');$('toggleDemoMode').textContent='展示模擬';}
  clearProtectedData();device=id;token=key;saveSession();
  cargoModel.load(device);
  $('remoteKey').value='';$('remoteLogout').disabled=false;

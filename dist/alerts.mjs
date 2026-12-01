@@ -232,8 +232,8 @@ export function createAlerts(record) {
     const parts = [];
     if (a1) parts.push(`【一號感知器 · ${label1}】${s1.angle >= 0 ? '+' : ''}${s1.angle.toFixed(1)}°`);
     if (a2) parts.push(`【二號感知器 · ${label2}】${s2.angle >= 0 ? '+' : ''}${s2.angle.toFixed(1)}°`);
-    const title = mask === 3 ? '🚨 一號與二號同時鬆脫警報' : mask === 2 ? `⚠️ 二號感知器（${label2}）鬆脫警報` : `⚠️ 一號感知器（${label1}）鬆脫警報`;
-    const body = `${time} 收到警報 · ${parts.join('；')}。請檢查束帶與貨物固定狀態。`;
+    const title = mask === 3 ? '一號與二號雙側鬆脫警報' : mask === 2 ? `二號感知器（${label2}）鬆脫警報` : `一號感知器（${label1}）鬆脫警報`;
+    const body = `${time} · ${parts.join('；')}，請停車檢查束帶。`;
     banner(title, body);
     play(mask);
     if (voice) {

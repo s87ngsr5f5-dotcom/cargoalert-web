@@ -45,13 +45,22 @@ async function syncSettingsToEsp32(){
   const ok2 = await sendBleSetting(`LOC,2,${sanitizeBleLoc(cargoModel.formatLocation(2))}`);
   const note = $('roadSyncNote');
   if(note && okM && ok1 && ok2){
-    note.textContent = `✅ 已同步至 ESP32：${roadMode===1?'顛簸山路(5°/1200ms)':'一般道路(4°/800ms)'}、LINE 位置 #1=${sanitizeBleLoc(cargoModel.formatLocation(1))}／#2=${sanitizeBleLoc(cargoModel.formatLocation(2))}`;
+    note.textContent = `已同步至 ESP32：${roadMode===1?'顛簸山路(5°/1200ms)':'一般道路(4°/800ms)'} · #1=${sanitizeBleLoc(cargoModel.formatLocation(1))}／#2=${sanitizeBleLoc(cargoModel.formatLocation(2))}`;
   }
 }
 
-const cargoModel = createCargoModel({
+let cargoModel = null;
+function syncLocationBadges() {
+  if (!cargoModel) return;
+  const b1 = $('bleLoc1'), b2 = $('bleLoc2');
+  if (b1) b1.textContent = cargoModel.formatLocation(1);
+  if (b2) b2.textContent = cargoModel.formatLocation(2);
+}
+
+cargoModel = createCargoModel({
   containerId: 'cargoModelSection',
   onChange() {
+    if (!cargoModel) return;
     syncLocationBadges();
     update();
     if(connected && control){
@@ -64,12 +73,6 @@ const cargoModel = createCargoModel({
     $('bleCard2')?.classList.toggle('is-highlighted', id === 2);
   },
 });
-
-function syncLocationBadges() {
-  const b1 = $('bleLoc1'), b2 = $('bleLoc2');
-  if (b1) b1.textContent = cargoModel.formatLocation(1);
-  if (b2) b2.textContent = cargoModel.formatLocation(2);
-}
 syncLocationBadges();
 
 function message(text, error=false){ $('message').textContent=text; $('message').classList.toggle('error',error); }
@@ -197,20 +200,20 @@ function renderPreTrip(s1, s2, fresh1, fresh2){
     if(b) b.dataset.ok = String(ok);
     if(t) t.textContent = txt;
   };
-  setItem('ptS1', 'ptS1Text', ok1, ok1 ? `${cargoModel.formatLocation(1)} · 磁場正常` : !fresh1 ? '尚未連線／無資料' : FAULTS[s1?.fault] || '異常');
-  setItem('ptS2', 'ptS2Text', ok2, ok2 ? `${cargoModel.formatLocation(2)} · 磁場正常` : !fresh2 ? '尚未連線／無資料' : FAULTS[s2?.fault] || '異常');
-  setItem('ptCal', 'ptCalText', calOk, calOk ? `雙側已歸零（< ${alarmDegNow()}°）` : (ok1 || ok2) ? '尚有未歸零或偏移超標' : '等待感測資料');
-  setItem('ptAlert', 'ptAlertText', alertOk, alertOk ? '已開啟提示音或中文語音' : '建議開啟提示音或語音播報');
+  setItem('ptS1', 'ptS1Text', ok1, ok1 ? `${cargoModel.formatLocation(1)} · 正常` : !fresh1 ? '未連線' : FAULTS[s1?.fault] || '異常');
+  setItem('ptS2', 'ptS2Text', ok2, ok2 ? `${cargoModel.formatLocation(2)} · 正常` : !fresh2 ? '未連線' : FAULTS[s2?.fault] || '異常');
+  setItem('ptCal', 'ptCalText', calOk, calOk ? `已歸零（< ${alarmDegNow()}°）` : (ok1 || ok2) ? '未歸零或超標' : '待資料');
+  setItem('ptAlert', 'ptAlertText', alertOk, alertOk ? '已啟用' : '未啟用');
   const ready = ok1 && ok2 && calOk;
   const pill = $('preTripPill');
   if(pill){
     pill.dataset.ready = String(ready);
-    pill.textContent = ready ? (alertOk ? '✅ 全部通過｜可安全出車' : '✅ 感測通過｜可出車') : '⏳ 尚有項目待確認';
+    pill.textContent = ready ? '安檢通過' : '待確認';
   }
   if($('ptSummary')){
     $('ptSummary').textContent = ready
-      ? `安檢通過（${roadMode===1?'顛簸山路':'一般道路'} ${alarmDegNow()}°/${alarmHoldNow()}ms），可匯出紀錄。`
-      : '確認兩顆感知器磁場正常並完成歸零後，即顯示可安全出車。';
+      ? `可出車（${roadMode===1?'顛簸山路':'一般道路'} ${alarmDegNow()}° / ${alarmHoldNow()} ms）`
+      : '雙側磁場正常且完成歸零後通過';
   }
 }
 
@@ -222,9 +225,9 @@ function update(){
   const anyFresh = fresh1 || fresh2 || (connected && !suspended && !!statusCombined && isFresh(lastCombined, now));
   const lastAny = Math.max(lastAt[0], lastAt[1], lastCombined);
 
-  $('connectionText').textContent = demoMode ? '展示模擬模式運作中' : busy ? '正在連接…' : connected ? (dualSupported ? '已連接（雙感知器模式）' : '已連接（單感知器相容）') : '尚未連接';
+  $('connectionText').textContent = demoMode ? '模擬運作中' : busy ? '連線中…' : connected ? (dualSupported ? '已連線 · 雙感知器' : '已連線 · 單感知器') : '未連線';
   $('connect').disabled = demoMode || busy || connected || !navigator.bluetooth || !isSecureContext;
-  $('connect').textContent = busy ? '正在連接…' : attempted && !connected ? '重新連接' : '連接裝置';
+  $('connect').textContent = busy ? '連線中…' : attempted && !connected ? '重新連接' : '連接裝置';
   $('connection').dataset.connected = String(isLive);
   $('disconnect').disabled = !connected && !busy;
 
@@ -240,49 +243,59 @@ function update(){
 
   const s1 = sensors[0], s2 = sensors[1];
   const alarms = [];
-  if(fresh1 && s1 && s1.fault===0 && s1.calibrated && s1.state==='A') alarms.push(`一號感知器（${cargoModel.formatLocation(1)}）${s1.angle>=0?'+':''}${s1.angle.toFixed(1)}°`);
-  if(fresh2 && s2 && s2.fault===0 && s2.calibrated && s2.state==='A') alarms.push(`二號感知器（${cargoModel.formatLocation(2)}）${s2.angle>=0?'+':''}${s2.angle.toFixed(1)}°`);
+  if(fresh1 && s1 && s1.fault===0 && s1.calibrated && s1.state==='A') alarms.push(`一號（${cargoModel.formatLocation(1)}）${s1.angle>=0?'+':''}${s1.angle.toFixed(1)}°`);
+  if(fresh2 && s2 && s2.fault===0 && s2.calibrated && s2.state==='A') alarms.push(`二號（${cargoModel.formatLocation(2)}）${s2.angle>=0?'+':''}${s2.angle.toFixed(1)}°`);
 
-  let overallCode = 'offline', overallText = '尚未連接', detailText = '按上方「連接裝置」選擇 CargoAlert，或點「🎮 展示模擬」立即體驗雙感知器與貨車模型。';
+  let overallCode = 'offline', overallText = '未連線', detailText = '連接 CargoAlert 或開啟展示模擬';
   if(isLive){
-    if(!anyFresh){ overallCode='E'; overallText='資料過期'; detailText='超過 3.5 秒未收到新封包，請確認裝置電源。'; }
-    else if(alarms.length){ overallCode='A'; overallText='鬆脫警報！'; detailText=`請立即檢查：${alarms.join('、')}`; }
+    if(!anyFresh){ overallCode='E'; overallText='資料逾時'; detailText='逾 3.5 秒無新封包，請確認裝置電源'; }
+    else if(alarms.length){ overallCode='A'; overallText='束帶鬆脫警報'; detailText=`異常位置：${alarms.join('、')}`; }
     else if((fresh1 && s1?.fault) || (fresh2 && s2?.fault)){
       const bad = [];
       if(fresh1 && s1?.fault) bad.push(`一號：${FAULTS[s1.fault]}`);
       if(fresh2 && s2?.fault) bad.push(`二號：${FAULTS[s2.fault]}`);
-      overallCode='E'; overallText='部分感測異常'; detailText=bad.join('；')+'（正常側仍持續監測）';
+      overallCode='E'; overallText='感測異常'; detailText=bad.join('；');
     } else if((fresh1 && s1?.state==='T') || (fresh2 && s2?.state==='T')){
-      overallCode='T'; overallText='超標確認中'; detailText='偵測到角度 ≥ 4°，正在確認 800 ms 持續時間。';
+      overallCode='T'; overallText='超標確認中'; detailText=`偏移達 ${alarmDegNow()}°，計時確認 ${alarmHoldNow()} ms`;
     } else if((fresh1 && !s1?.calibrated) || (fresh2 && !s2?.calibrated)){
-      overallCode='U'; overallText='尚未校正'; detailText='請拉緊兩條束帶，勾選下方確認並按「重設基準值」。';
+      overallCode='U'; overallText='未校正基準'; detailText='拉緊雙側束帶後點選「重設基準值」';
     } else {
-      overallCode='N'; overallText='一號與二號皆正常'; detailText=demoMode?'模擬運作中：拖曳上方滑桿或貨車模型節點即可體驗即時聯動。':'雙感知器持續監測中（4° 含邊界警報門檻）。';
+      overallCode='N'; overallText='雙側固定正常'; detailText=demoMode?'拖曳滑桿或模型節點測試警報與歸零':`門檻 ±${alarmDegNow()}° · ${alarmHoldNow()} ms 確認`;
     }
   }
   $('state').dataset.state = overallCode;
   $('state').textContent = overallText;
   $('stateDetail').textContent = detailText;
-  $('liveBadge').textContent = demoMode ? '模擬展示中' : anyFresh ? '雙感知器即時更新' : connected ? '等待資料' : '未連線';
+  $('liveBadge').textContent = demoMode ? '模擬中' : anyFresh ? '20 Hz 連線中' : connected ? '待資料' : '未連線';
 
   const calDesc = [];
-  if(s1) calDesc.push(`一號：${s1.calibrated?'已設定':'未設定'}`);
-  if(s2) calDesc.push(`二號：${s2.calibrated?'已設定':'未設定'}`);
-  $('baseline').textContent = calDesc.length ? calDesc.join(' ／ ') : '未知';
-  $('updated').textContent = lastAny ? new Date(lastAny).toLocaleTimeString('zh-TW',{hour12:false}) + (anyFresh?'':'（非即時）') : '尚無資料';
+  if(s1) calDesc.push(`一號 ${s1.calibrated?'已校正':'未校正'}`);
+  if(s2) calDesc.push(`二號 ${s2.calibrated?'已校正':'未校正'}`);
+  $('baseline').textContent = calDesc.length ? calDesc.join(' · ') : '未知';
+  $('updated').textContent = lastAny ? new Date(lastAny).toLocaleTimeString('zh-TW',{hour12:false}) + (anyFresh?'':'（逾時）') : '無資料';
 
   const bothFault = isLive && (!s1 || s1.fault!==0) && (!s2 || s2.fault!==0);
-  let reason = '';
-  if(!isLive) reason = '尚未連線，請先按上方「連接裝置」或開啟「🎮 展示模擬」。';
-  else if(!demoMode && !control) reason = '此裝置不支援網站校正指令。';
-  else if(pending) reason = '等待 ESP32 回覆校正結果…';
-  else if(!anyFresh) reason = '等待即時感測資料…';
-  else if(bothFault) reason = '一號與二號目前皆為感測異常（如未偵測到磁鐵），請先擺好磁鐵再重設基準。';
-  else if(!$('tight').checked) reason = '請先勾選「已確認一號與二號束帶皆拉緊」。';
+  let baseReason = '';
+  if(!isLive) baseReason = '請先連接裝置或開啟展示模擬';
+  else if(!demoMode && !control) baseReason = '韌體不支援網頁校正指令';
+  else if(pending) baseReason = '等待裝置回覆校正結果…';
+  else if(!anyFresh) baseReason = '等待感測資料…';
+  else if(bothFault) baseReason = '雙側感測異常，請檢查磁鐵位置';
 
+  const canQuickCal = !baseReason;
+  const reason = baseReason || (!$('tight').checked ? '勾選上方確認後可重設基準值' : '');
+
+  if($('quickCalibrate')){
+    $('quickCalibrate').disabled = !canQuickCal;
+    $('quickCalibrate').textContent = pending ? '校正中…' : '重設基準值';
+  }
+  if($('headerCalibrate')){
+    $('headerCalibrate').disabled = !canQuickCal;
+    $('headerCalibrate').textContent = pending ? '校正中…' : '重設基準值';
+  }
   $('calibrate').disabled = !!reason;
-  $('calibrate').textContent = pending ? '等待裝置校正結果…' : '重設基準值（一號與二號）';
-  $('controlNote').textContent = reason || '已就緒，按下「重設基準值」即可直接更新一號與二號基準並存入 NVS。';
+  $('calibrate').textContent = pending ? '校正中…' : '重設基準值';
+  $('controlNote').textContent = reason || '就緒，點選「重設基準值」寫入雙側 0° 基準';
   $('controlNote').dataset.tone = reason ? '' : 'ok';
 
   if(connected && lastAny > 0 && !anyFresh && !wasStale){ alerts.unavailable(); record('感測資料過期：暫停顯示即時狀態。'); wasStale=true; }
@@ -419,14 +432,14 @@ async function connect(){
   }
 }
 
-async function calibrate(){
-  if($('calibrate').disabled) return;
+async function calibrate(force = false){
+  if(!force && $('calibrate').disabled) return;
   if(demoMode){
     $('bleDemoS1').value = '0'; $('bleDemoS2').value = '0';
     $('tight').checked = false;
     applyBleDemo();
-    record('展示模擬：已將一號與二號基準值重設為 0.0°。', 'calibration');
-    calFeedback('✅ 模擬重設基準完成：一號與二號已歸零為 0.0°！');
+    record('展示模擬：雙側基準重設為 0.0°', 'calibration');
+    calFeedback('模擬重設完成：雙側基準已歸零為 0.0°');
     return;
   }
   const id = nextCommandId, token = session;
@@ -438,10 +451,10 @@ async function calibrate(){
   pending.timer = setTimeout(async()=>{
     if(!pending || pending.id!==id || token!==session) return;
     try { acceptReply(await replyChar.readValue()); } catch {}
-    if(pending && pending.id===id) reject(new Error('未確認校正結果，請查看裝置讀值。'));
+    if(pending && pending.id===id) reject(new Error('未收到校正回覆，請確認裝置讀值'));
   }, 8000);
   update();
-  calFeedback('正在送出重設基準指令給 ESP32…');
+  calFeedback('傳送重設基準指令至 ESP32…');
   try {
     const bytes = encoder.encode(`CAL,${id}`);
     const write = commandChar.writeValueWithResponse ? commandChar.writeValueWithResponse(bytes) : commandChar.writeValue(bytes);
@@ -450,20 +463,20 @@ async function calibrate(){
     if(token!==session) return;
     if(result === 'OK'){
       $('tight').checked = false;
-      record('網站重設基準完成：一號與二號皆已更新並存入 NVS。', 'calibration');
-      calFeedback('✅ 重設基準完成：ESP32 已更新一號與二號基準並存入 NVS！');
+      record('重設基準完成：雙側基準已寫入 NVS', 'calibration');
+      calFeedback('重設基準完成：雙側基準已更新並存入 NVS');
     } else if(/^S([12])E([1-5])$/.test(result)){
       const [,sn,fc] = /^S([12])E([1-5])$/.exec(result);
-      const msg = `部分重設失敗：${sn==='1'?'一號感知器':'二號感知器'}發生「${FAULTS[Number(fc)]||result}」（正常側已更新，異常側保留原基準）。`;
+      const msg = `部分重設未完成：${sn==='1'?'一號':'二號'}發生「${FAULTS[Number(fc)]||result}」（正常側已更新）`;
       record(msg, 'calibration');
-      calFeedback('⚠️ ' + msg, true);
+      calFeedback(msg, true);
     } else if(result === 'LOCKED'){
-      calFeedback('⚠️ 裝置韌體為舊版鎖定模式，請先長按 GPIO27 或燒錄最新 v3.0.2 韌體。', true);
+      calFeedback('韌體為鎖定模式，請長按 GPIO27 或更新韌體', true);
     } else {
-      calFeedback('❌ 重設失敗：' + result, true);
+      calFeedback('重設失敗：' + result, true);
     }
   } catch(e){
-    if(token===session){ calFeedback('❌ ' + e.message, true); record('重設基準結果未知：' + e.message, 'calibration'); }
+    if(token===session){ calFeedback(e.message, true); record('重設基準結果未知：' + e.message, 'calibration'); }
   } finally {
     if(pending?.id===id){ clearTimeout(pending.timer); pending=null; }
     update();
@@ -517,15 +530,15 @@ $('exportPreTrip')?.addEventListener('click', ()=>{
 $('bleDemoToggle')?.addEventListener('click', ()=>{
   demoMode = !demoMode;
   $('bleDemoToggle').setAttribute('aria-pressed', String(demoMode));
-  $('bleDemoToggle').textContent = demoMode ? '⏹ 結束模擬' : '🎮 展示模擬';
+  $('bleDemoToggle').textContent = demoMode ? '結束模擬' : '展示模擬';
   $('bleDemoPanel').hidden = !demoMode;
   if(demoMode){
-    if(connected){ const c=device; cleanup('已切換為展示模擬模式。'); c?.gatt?.disconnect(); }
+    if(connected){ const c=device; cleanup('已切換至展示模擬'); c?.gatt?.disconnect(); }
     dualSupported = true; applyBleDemo();
-    message('已開啟展示模擬模式：拖曳角度滑桿或貨車模型節點即可體驗 4° 警報與重設基準值。');
+    message('展示模擬中：拖曳角度滑桿或點選「重設基準值」測試運作');
   } else {
     alerts.reset(); sensors=[null,null]; statusCombined=null; lastAt=[0,0]; lastCombined=0;
-    message('已關閉展示模擬模式。按「連接裝置」即可連線實體 ESP32。');
+    message('模擬已關閉，點選「連接裝置」配對 ESP32');
     update();
   }
 });
@@ -543,9 +556,26 @@ document.querySelectorAll('[data-bledemo]').forEach(btn => {
   });
 });
 
+function promptQuickCalibrate(){
+  if($('tight')?.checked){
+    void calibrate(true);
+    return;
+  }
+  const dlg = $('calConfirmDialog');
+  if(dlg && typeof dlg.showModal === 'function') dlg.showModal();
+  else if(confirm('確認一號與二號束帶已拉緊，將目前角度重設為 0.0° 基準？')) void calibrate(true);
+}
+
 $('connect').addEventListener('click', connect);
-$('disconnect').addEventListener('click', ()=>{ const c=device; cleanup('已中斷連線。'); c?.gatt?.disconnect(); record('使用者中斷藍牙。','connection'); });
-$('calibrate').addEventListener('click', calibrate);
+$('disconnect').addEventListener('click', ()=>{ const c=device; cleanup('連線已中斷'); c?.gatt?.disconnect(); record('中斷藍牙連線','connection'); });
+$('calibrate').addEventListener('click', ()=> void calibrate(false));
+$('quickCalibrate')?.addEventListener('click', promptQuickCalibrate);
+$('headerCalibrate')?.addEventListener('click', promptQuickCalibrate);
+$('cancelCalDialog')?.addEventListener('click', ()=> $('calConfirmDialog')?.close());
+$('confirmCalDialog')?.addEventListener('click', ()=>{
+  $('calConfirmDialog')?.close();
+  void calibrate(true);
+});
 $('tight').addEventListener('change', update);
 $('eventFilter').addEventListener('change', renderEvents);
 $('exportEvents').addEventListener('click', ()=>{
