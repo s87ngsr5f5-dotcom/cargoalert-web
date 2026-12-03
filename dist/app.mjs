@@ -4,6 +4,7 @@ import {createAlerts} from './alerts.mjs?v=3.6';
 import {EVENT_TYPES,eventType,normalizeEvents,eventsCSV} from './experience.mjs';
 import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=3.6';
 import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=3.6';
+import {createTrendChart} from './trend-chart.mjs?v=3.8';
 
 const ROAD_KEY = 'cargoalert.roadmode.v1';
 let roadMode = 0;
@@ -16,8 +17,9 @@ buildDialGauge(document.getElementById('bleGauge1'), 'bleDial1', alarmDegNow());
 buildDialGauge(document.getElementById('bleGauge2'), 'bleDial2', alarmDegNow());
 const $=id=>document.getElementById(id), decoder=new TextDecoder(), encoder=new TextEncoder();
 let device=null, statusChar=null, sensor1Char=null, sensor2Char=null, commandChar=null, replyChar=null;
-let connected=false, busy=false, control=false, dualSupported=false, demoMode=false;
+let connected=false, busy=false, control=false, dualSupported=false, demoMode=false, demoStale=false;
 let statusCombined=null, sensors=[null,null], lastAt=[0,0], lastCombined=0;
+let lastKnown=[null,null], lastTrendPush=0;
 let pending=null, session=0, suspended=false, wasStale=false, storageOK=true, events=[];
 let lastKeys=['',''], nextCommandId=1, attempted=false;
 const key='cargoalert.events.v1';
@@ -48,6 +50,29 @@ async function syncSettingsToEsp32(){
     note.textContent = `已同步至 ESP32：${roadMode===1?'顛簸山路(5°/1200ms)':'一般道路(4°/800ms)'} · #1=${sanitizeBleLoc(cargoModel.formatLocation(1))}／#2=${sanitizeBleLoc(cargoModel.formatLocation(2))}`;
   }
 }
+
+const trendChart = createTrendChart({
+  svgEl: $('trendSvg'),
+  eventStripEl: $('trendEventStrip'),
+  explainEl: $('trendExplain'),
+  thresholdLabelEl: $('trendThrLabel'),
+  onSelectEvent(ev) {
+    $(`pickSensor${ev.sensorId}`)?.click();
+  },
+});
+$('clearTrendBtn')?.addEventListener('click', () => trendChart.reset());
+
+[1, 2].forEach(n => {
+  const card = $(`bleCard${n}`);
+  const focusTruck = () => {
+    $(`pickSensor${n}`)?.click();
+    $('cargoModelSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  card?.addEventListener('click', focusTruck);
+  card?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusTruck(); }
+  });
+});
 
 let cargoModel = null;
 function syncLocationBadges() {
@@ -128,8 +153,17 @@ function renderBleSensor(idx, s, fresh){
   const card = $(`bleCard${n}`), pill = $(`bleState${n}`), angleEl = $(`bleAngle${n}`);
   const svg = $(`bleGauge${n}`), subEl = $(`bleStatusText${n}`);
   const riskFill = $(`bleRiskFill${n}`), riskText = $(`bleRiskText${n}`);
+  const staleTag = $(`bleStaleTag${n}`), lastSeenEl = $(`bleLastSeen${n}`);
   const dialPrefix = `bleDial${n}`;
   if(!svg) return;
+
+  const fmtAgo = ts => {
+    if(!ts) return '尚無資料';
+    const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    const tstr = new Date(ts).toLocaleTimeString('zh-TW', { hour12: false });
+    if(sec <= 2) return `${tstr}（剛剛）`;
+    return `${tstr}（${sec} 秒前）`;
+  };
 
   const setRisk = (deg, active) => {
     if(!riskFill || !riskText) return;
@@ -141,39 +175,63 @@ function renderBleSensor(idx, s, fresh){
     riskText.textContent = `${mag.toFixed(1)}° / ${lim}°`;
   };
 
-  if(!connected && !demoMode){
-    card.dataset.state='offline'; pill.dataset.state='offline'; pill.textContent='離線';
+  // Record last valid known reading whenever fresh
+  if(fresh && s && s.fault === 0 && s.calibrated && s.angle !== null){
+    lastKnown[idx] = { angle: s.angle, state: s.state, at: lastAt[idx] || Date.now() };
+  }
+  const lk = lastKnown[idx];
+
+  if((!connected && !demoMode) || !fresh){
+    if(lk){
+      const angleText = `${lk.angle >= 0 ? '+' : ''}${lk.angle.toFixed(1)}°`;
+      card.dataset.state = 'stale';
+      pill.dataset.state = 'stale';
+      pill.textContent = (!connected && !demoMode) ? '已離線' : '資料過期';
+      if(staleTag) staleTag.hidden = false;
+      angleEl.textContent = angleText;
+      subEl.textContent = '最後已知值（非即時）';
+      if(lastSeenEl) lastSeenEl.textContent = `最後回報：${fmtAgo(lk.at)}`;
+      setDialGauge(svg, dialPrefix, lk.angle, 'offline');
+      setRisk(lk.angle, true);
+      return;
+    }
+    card.dataset.state='offline'; pill.dataset.state='offline'; pill.textContent=(!connected && !demoMode)?'離線':'無訊號';
+    if(staleTag) staleTag.hidden = true;
     angleEl.textContent='—'; subEl.textContent=n===1?'GPIO21/22':'GPIO25/26';
+    if(lastSeenEl) lastSeenEl.textContent = '最後回報：尚無資料';
     setDialGauge(svg, dialPrefix, null, 'offline');
     setRisk(null, false);
     return;
   }
+  if(staleTag) staleTag.hidden = true;
   if(!s){
     card.dataset.state='offline'; pill.dataset.state='offline'; pill.textContent=dualSupported?'讀取中':'未接';
     angleEl.textContent='—'; subEl.textContent=n===1?'GPIO21/22':'GPIO25/26';
+    if(lastSeenEl) lastSeenEl.textContent = '最後回報：讀取中';
     setDialGauge(svg, dialPrefix, null, 'offline');
     setRisk(null, false);
     return;
   }
   const stMap = { N:'normal', W:'warning', T:'confirming', A:'alarm', E:'sensor_error', U:'uncalibrated' };
-  const shortLabel = { N:'正常', W:'注意', T:'確認中', A:'鬆脫', E:'異常', U:'未校正' };
-  const st = !fresh ? 'stale' : s.fault ? 'sensor_error' : !s.calibrated ? 'uncalibrated' : (stMap[s.state] || 'normal');
-  const label = !fresh ? '過期' : s.fault ? '異常' : !s.calibrated ? '未校正' : (shortLabel[s.state] || s.state);
-  const validAngle = fresh && s.fault === 0 && s.calibrated && s.angle !== null;
+  const shortLabel = { N:'正常', W:'注意', T:'確認中', A:'鬆脫警報', E:'異常', U:'未校正' };
+  const st = s.fault ? 'sensor_error' : !s.calibrated ? 'uncalibrated' : (stMap[s.state] || 'normal');
+  const label = s.fault ? '異常' : !s.calibrated ? '未校正' : (shortLabel[s.state] || s.state);
+  const validAngle = s.fault === 0 && s.calibrated && s.angle !== null;
   const angleText = validAngle ? `${s.angle >= 0 ? '+' : ''}${s.angle.toFixed(1)}°` : '—';
 
   card.dataset.state = st;
   pill.dataset.state = st;
   pill.textContent = label;
   angleEl.textContent = angleText;
+  if(lastSeenEl) lastSeenEl.textContent = `最後回報：${fmtAgo(lastAt[idx])}`;
   setDialGauge(svg, dialPrefix, validAngle ? s.angle : null, validAngle ? st : 'offline');
   setRisk(s.angle, validAngle);
 
   if(!validAngle){
-    subEl.textContent = !fresh ? '無訊號' : s.fault ? (FAULTS[s.fault]||'感測異常') : '需重設基準';
+    subEl.textContent = s.fault ? (FAULTS[s.fault]||'感測異常') : '需重設基準';
     return;
   }
-  subEl.textContent = st==='alarm' ? '鬆脫警報' : st==='confirming' ? `確認中 (${alarmHoldNow()}ms)` : '正常';
+  subEl.textContent = st==='alarm' ? '鬆脫警報 · 貨車已標亮' : st==='confirming' ? `確認中 (${alarmHoldNow()}ms)` : '固定正常';
 }
 
 function renderRoadModeUi(){
@@ -188,6 +246,7 @@ function renderRoadModeUi(){
   if($('thrNormalTxt')) $('thrNormalTxt').textContent = `變化 < ${lim}°`;
   if($('thrWarnTxt')) $('thrWarnTxt').textContent = `變化 ≥ ${lim}°，未滿 ${hold} ms`;
   if($('thrAlarmTxt')) $('thrAlarmTxt').textContent = `變化 ≥ ${lim}°，持續 ${hold} ms`;
+  trendChart.setThreshold(lim, roadMode === 1 ? '顛簸山路' : '一般道路');
 }
 
 function renderPreTrip(s1, s2, fresh1, fresh2){
@@ -220,8 +279,8 @@ function renderPreTrip(s1, s2, fresh1, fresh2){
 function update(){
   const now = Date.now();
   const isLive = connected || demoMode;
-  const fresh1 = demoMode ? !!sensors[0] : (connected && !suspended && !!sensors[0] && isFresh(lastAt[0], now));
-  const fresh2 = demoMode ? !!sensors[1] : (connected && !suspended && !!sensors[1] && isFresh(lastAt[1], now));
+  const fresh1 = demoMode ? (!!sensors[0] && !demoStale) : (connected && !suspended && !!sensors[0] && isFresh(lastAt[0], now));
+  const fresh2 = demoMode ? (!!sensors[1] && !demoStale) : (connected && !suspended && !!sensors[1] && isFresh(lastAt[1], now));
   const anyFresh = fresh1 || fresh2 || (connected && !suspended && !!statusCombined && isFresh(lastCombined, now));
   const lastAny = Math.max(lastAt[0], lastAt[1], lastCombined);
 
@@ -240,6 +299,19 @@ function update(){
     bleToModelSample(1, sensors[0], fresh1),
     bleToModelSample(2, sensors[1], fresh2),
   ], !anyFresh);
+
+  if(anyFresh && now - lastTrendPush >= 550){
+    lastTrendPush = now;
+    trendChart.pushSample({
+      ts: now,
+      a1: fresh1 && sensors[0]?.fault === 0 && sensors[0]?.calibrated ? sensors[0].angle : null,
+      a2: fresh2 && sensors[1]?.fault === 0 && sensors[1]?.calibrated ? sensors[1].angle : null,
+      loc1: cargoModel.formatLocation(1),
+      loc2: cargoModel.formatLocation(2),
+      alarm1: Boolean(fresh1 && sensors[0]?.state === 'A'),
+      alarm2: Boolean(fresh2 && sensors[1]?.state === 'A'),
+    });
+  }
 
   const s1 = sensors[0], s2 = sensors[1];
   const alarms = [];
@@ -484,6 +556,7 @@ async function calibrate(force = false){
 }
 
 function applyBleDemo(){
+  demoStale = false;
   const a1 = Number($('bleDemoS1').value), a2 = Number($('bleDemoS2').value);
   $('bleDemoV1').textContent = `${a1>=0?'+':''}${a1.toFixed(1)}°`;
   $('bleDemoV2').textContent = `${a2>=0?'+':''}${a2.toFixed(1)}°`;
@@ -491,7 +564,17 @@ function applyBleDemo(){
   const mk = a => ({ state: Math.abs(a) >= lim ? 'A' : 'N', angle: a, fault: 0, calibrated: true });
   sensors = [mk(a1), mk(a2)];
   statusCombined = Math.abs(a2) > Math.abs(a1) ? sensors[1] : sensors[0];
-  lastAt = [Date.now(), Date.now()]; lastCombined = Date.now();
+  const ts = Date.now();
+  lastAt = [ts, ts]; lastCombined = ts;
+  lastTrendPush = ts;
+  trendChart.pushSample({
+    ts,
+    a1, a2,
+    loc1: cargoModel.formatLocation(1),
+    loc2: cargoModel.formatLocation(2),
+    alarm1: Math.abs(a1) >= lim,
+    alarm2: Math.abs(a2) >= lim,
+  });
   alerts.observeDual(sensors[0], sensors[1], cargoModel.formatLocation(1), cargoModel.formatLocation(2));
   update();
 }
@@ -529,16 +612,19 @@ $('exportPreTrip')?.addEventListener('click', ()=>{
 });
 $('bleDemoToggle')?.addEventListener('click', ()=>{
   demoMode = !demoMode;
+  demoStale = false;
   $('bleDemoToggle').setAttribute('aria-pressed', String(demoMode));
   $('bleDemoToggle').textContent = demoMode ? '結束模擬' : '展示模擬';
   $('bleDemoPanel').hidden = !demoMode;
   if(demoMode){
     if(connected){ const c=device; cleanup('已切換至展示模擬'); c?.gatt?.disconnect(); }
-    dualSupported = true; applyBleDemo();
-    message('展示模擬中：拖曳角度滑桿或點選「重設基準值」測試運作');
+    dualSupported = true;
+    trendChart.seedDemoHistory(cargoModel.formatLocation(1), cargoModel.formatLocation(2));
+    applyBleDemo();
+    message('展示模擬中：可切換鬆脫情境、點選趨勢圖紅點查看超標組別，或測試資料過期');
   } else {
     alerts.reset(); sensors=[null,null]; statusCombined=null; lastAt=[0,0]; lastCombined=0;
-    message('模擬已關閉，點選「連接裝置」配對 ESP32');
+    message('模擬已關閉，卡片保留最後已知值；點選「連接裝置」配對 ESP32');
     update();
   }
 });
@@ -548,6 +634,15 @@ document.querySelectorAll('[data-bledemo]').forEach(btn => {
   btn.addEventListener('click', ()=>{
     if(!demoMode) return;
     const m = btn.dataset.bledemo;
+    if(m==='stale'){
+      demoStale = true;
+      const oldTs = Date.now() - 12000;
+      if(lastKnown[0]) lastKnown[0].at = oldTs;
+      if(lastKnown[1]) lastKnown[1].at = oldTs;
+      lastAt = [oldTs, oldTs]; lastCombined = oldTs;
+      update();
+      return;
+    }
     if(m==='normal'){ $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-0.3'; }
     else if(m==='alarm1'){ $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-0.3'; }
     else if(m==='alarm2'){ $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-6.4'; }

@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#111215"><meta name="description" content="CargoAlert 雙感知器藍牙監測、貨車束帶配置與基準值校正介面">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
 <title>貨物鬆脫警示器｜雙感知器監測面板</title>
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="clarity.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="connection-methods.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=3.7">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="clarity.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="connection-methods.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=3.8">
 </head>
 <body>
 <header>
@@ -61,6 +61,7 @@
     <button type="button" class="secondary" data-bledemo="alarm1">一號鬆脫 (+5.8°)</button>
     <button type="button" class="secondary" data-bledemo="alarm2">二號鬆脫 (-6.4°)</button>
     <button type="button" class="secondary" data-bledemo="both">雙側鬆脫</button>
+    <button type="button" class="secondary" data-bledemo="stale">模擬資料過期</button>
   </div>
 </section>
 
@@ -79,6 +80,107 @@
 <section id="alarmBanner" class="alarm-banner" role="alert" aria-live="assertive" aria-atomic="true" hidden>
   <div><strong id="alarmTitle">束帶鬆脫警報</strong><p id="alarmText"></p></div>
   <button id="ackAlarm" type="button" class="secondary">靜音確認</button>
+</section>
+
+<section class="card monitoring hero-monitor" id="monitor" aria-labelledby="monitor-title">
+  <div class="section-head">
+    <h2 id="monitor-title">雙感知器即時監測</h2>
+    <div class="head-actions">
+      <button id="headerCalibrate" type="button" class="secondary recal-trigger" disabled>重設基準值</button>
+      <span id="liveBadge" class="pill">未連線</span>
+    </div>
+  </div>
+  <div id="state" class="state" data-state="offline">未連線</div>
+  <p id="stateDetail">連接 CargoAlert 後顯示雙側角度與狀態。</p>
+
+  <div class="dual-gauge-grid hero-sensor-grid">
+    <article id="bleCard1" class="sensor-gauge-card hero-sensor-card" data-state="offline" tabindex="0" role="button" aria-label="一號感知器卡片，點選可於貨車模型標亮對應位置">
+      <div class="sensor-card-head">
+        <div class="sensor-head-left">
+          <span class="sensor-chip s1">一號 #1</span>
+          <span id="bleLoc1" class="loc-badge">前左</span>
+          <span id="bleStaleTag1" class="stale-known-badge" hidden>最後已知值</span>
+        </div>
+        <span id="bleState1" class="sensor-state-pill" data-state="offline">離線</span>
+      </div>
+      <div class="sensor-reading-row">
+        <div class="sensor-metric">
+          <span id="bleMetricLimit1">門檻 ±4°</span>
+          <strong id="bleAngle1">—</strong>
+          <small id="bleStatusText1">GPIO21/22</small>
+        </div>
+        <svg id="bleGauge1" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="一號感知器儀表" data-state="offline"></svg>
+      </div>
+      <div class="risk-meter"><div class="risk-meter-head"><span id="bleRiskLimit1">門檻 4°</span><span id="bleRiskText1">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="bleRiskFill1" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
+      <div class="sensor-card-foot">
+        <span id="bleLastSeen1" class="sensor-last-seen">最後回報：尚無資料</span>
+        <span class="sensor-focus-hint">點選定位貨車</span>
+      </div>
+    </article>
+
+    <article id="bleCard2" class="sensor-gauge-card hero-sensor-card" data-state="offline" tabindex="0" role="button" aria-label="二號感知器卡片，點選可於貨車模型標亮對應位置">
+      <div class="sensor-card-head">
+        <div class="sensor-head-left">
+          <span class="sensor-chip s2">二號 #2</span>
+          <span id="bleLoc2" class="loc-badge">後右</span>
+          <span id="bleStaleTag2" class="stale-known-badge" hidden>最後已知值</span>
+        </div>
+        <span id="bleState2" class="sensor-state-pill" data-state="offline">離線</span>
+      </div>
+      <div class="sensor-reading-row">
+        <div class="sensor-metric">
+          <span id="bleMetricLimit2">門檻 ±4°</span>
+          <strong id="bleAngle2">—</strong>
+          <small id="bleStatusText2">GPIO25/26</small>
+        </div>
+        <svg id="bleGauge2" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="二號感知器儀表" data-state="offline"></svg>
+      </div>
+      <div class="risk-meter"><div class="risk-meter-head"><span id="bleRiskLimit2">門檻 4°</span><span id="bleRiskText2">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="bleRiskFill2" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
+      <div class="sensor-card-foot">
+        <span id="bleLastSeen2" class="sensor-last-seen">最後回報：尚無資料</span>
+        <span class="sensor-focus-hint">點選定位貨車</span>
+      </div>
+    </article>
+  </div>
+
+  <div class="trend-panel" id="trendChartBox" aria-labelledby="trend-title">
+    <div class="trend-head">
+      <div>
+        <h3 id="trend-title">雙感知器角度趨勢與警報事件</h3>
+        <div class="trend-legend">
+          <span class="legend-item"><i class="legend-line s1"></i>一號 #1</span>
+          <span class="legend-item"><i class="legend-line s2"></i>二號 #2</span>
+          <span class="legend-item"><i class="legend-line thr"></i><span id="trendThrLabel">門檻 4.0°（一般道路）</span></span>
+          <span class="legend-item"><i class="legend-dot alarm"></i>鬆脫事件（可點選）</span>
+        </div>
+      </div>
+      <button id="clearTrendBtn" type="button" class="text-button">清除曲線</button>
+    </div>
+    <svg id="trendSvg" class="trend-svg" viewBox="0 0 720 220" role="img" aria-label="雙感知器角度趨勢圖"></svg>
+    <div id="trendEventStrip" class="trend-event-strip" aria-label="鬆脫事件快捷點選"></div>
+    <div id="trendExplain" class="trend-explain" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="remote-recal-box" id="calibration">
+    <div class="recal-head">
+      <div>
+        <h3>重設基準值</h3>
+        <p class="footnote">拉緊雙側束帶後勾選確認，將目前角度設為 0° 並寫入 ESP32 NVS（或長按實體鍵 GPIO27 一秒）。</p>
+      </div>
+      <span class="pill">斷電保存</span>
+    </div>
+    <div class="recal-controls">
+      <label class="recal-check"><input id="tight" type="checkbox">確認一號與二號束帶已拉緊</label>
+      <button id="calibrate" type="button" disabled>重設基準值</button>
+    </div>
+    <p id="controlNote" class="recal-status">請先連接裝置</p>
+    <p id="calFeedback" class="operation-feedback" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="meta">
+    <div><span>基準設定</span><strong id="baseline">未知</strong></div>
+    <div><span>最後更新</span><strong id="updated">無資料</strong></div>
+  </div>
 </section>
 
 <div class="smart-grid">
@@ -111,73 +213,6 @@
     <p id="roadSyncNote" class="footnote">EMA 低通濾波抑制坑洞彈跳；連線時切換會寫入 ESP32 保存。</p>
   </section>
 </div>
-
-<section class="card monitoring" id="monitor" aria-labelledby="monitor-title">
-  <div class="section-head">
-    <h2 id="monitor-title">雙感知器讀值</h2>
-    <div class="head-actions">
-      <button id="headerCalibrate" type="button" class="secondary recal-trigger" disabled>重設基準值</button>
-      <span id="liveBadge" class="pill">未連線</span>
-    </div>
-  </div>
-  <div id="state" class="state" data-state="offline">未連線</div>
-  <p id="stateDetail">連接 CargoAlert 後顯示雙側角度與狀態。</p>
-
-  <div class="dual-gauge-grid">
-    <article id="bleCard1" class="sensor-gauge-card" data-state="offline">
-      <div class="sensor-card-head">
-        <div><span class="sensor-chip s1">一號 #1</span><span id="bleLoc1" class="loc-badge">前左</span></div>
-        <span id="bleState1" class="sensor-state-pill" data-state="offline">離線</span>
-      </div>
-      <div class="sensor-reading-row">
-        <div class="sensor-metric">
-          <span id="bleMetricLimit1">門檻 ±4°</span>
-          <strong id="bleAngle1">—</strong>
-          <small id="bleStatusText1">GPIO21/22</small>
-        </div>
-        <svg id="bleGauge1" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="一號感知器儀表" data-state="offline"></svg>
-      </div>
-      <div class="risk-meter"><div class="risk-meter-head"><span id="bleRiskLimit1">門檻 4°</span><span id="bleRiskText1">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="bleRiskFill1" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
-    </article>
-
-    <article id="bleCard2" class="sensor-gauge-card" data-state="offline">
-      <div class="sensor-card-head">
-        <div><span class="sensor-chip s2">二號 #2</span><span id="bleLoc2" class="loc-badge">後右</span></div>
-        <span id="bleState2" class="sensor-state-pill" data-state="offline">離線</span>
-      </div>
-      <div class="sensor-reading-row">
-        <div class="sensor-metric">
-          <span id="bleMetricLimit2">門檻 ±4°</span>
-          <strong id="bleAngle2">—</strong>
-          <small id="bleStatusText2">GPIO25/26</small>
-        </div>
-        <svg id="bleGauge2" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="二號感知器儀表" data-state="offline"></svg>
-      </div>
-      <div class="risk-meter"><div class="risk-meter-head"><span id="bleRiskLimit2">門檻 4°</span><span id="bleRiskText2">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="bleRiskFill2" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
-    </article>
-  </div>
-
-  <div class="remote-recal-box" id="calibration">
-    <div class="recal-head">
-      <div>
-        <h3>重設基準值</h3>
-        <p class="footnote">拉緊雙側束帶後勾選確認，將目前角度設為 0° 並寫入 ESP32 NVS（或長按實體鍵 GPIO27 一秒）。</p>
-      </div>
-      <span class="pill">斷電保存</span>
-    </div>
-    <div class="recal-controls">
-      <label class="recal-check"><input id="tight" type="checkbox">確認一號與二號束帶已拉緊</label>
-      <button id="calibrate" type="button" disabled>重設基準值</button>
-    </div>
-    <p id="controlNote" class="recal-status">請先連接裝置</p>
-    <p id="calFeedback" class="operation-feedback" role="status" aria-live="polite"></p>
-  </div>
-
-  <div class="meta">
-    <div><span>基準設定</span><strong id="baseline">未知</strong></div>
-    <div><span>最後更新</span><strong id="updated">無資料</strong></div>
-  </div>
-</section>
 
 <section id="cargoModelSection" class="card cargo-model-card" aria-labelledby="cargo-model-title">
   <div class="section-head">
@@ -289,5 +324,5 @@
 </dialog>
 
 <footer>貨物鬆脫警示器 · 雙 AS5600 磁性角度監測系統</footer>
-<script type="module" src="app.mjs?v=3.7"></script>
+<script type="module" src="app.mjs?v=3.8"></script>
 </body></html>
