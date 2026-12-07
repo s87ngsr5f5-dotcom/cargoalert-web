@@ -62,6 +62,26 @@ CREATE TABLE IF NOT EXISTS remote_commands (
   event_id TEXT
 );
 
+CREATE TABLE IF NOT EXISTS event_acks (
+  event_id TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  sensor_id INTEGER,
+  ack_by TEXT NOT NULL,
+  ack_ms INTEGER NOT NULL,
+  source TEXT NOT NULL DEFAULT 'line_postback'
+);
+
+CREATE TABLE IF NOT EXISTS view_sessions (
+  token_hash TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  created_ms INTEGER NOT NULL,
+  expires_ms INTEGER NOT NULL,
+  revoked_ms INTEGER,
+  last_used_ms INTEGER
+);
+
 CREATE INDEX IF NOT EXISTS idx_reports_device_time ON reports(device_id, received_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_events_device_time ON events(device_id, received_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_outbox_due ON outbox(state, next_ms, lease_ms);
+CREATE INDEX IF NOT EXISTS idx_event_acks_device ON event_acks(device_id, ack_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_view_sessions_device ON view_sessions(device_id, expires_ms DESC);

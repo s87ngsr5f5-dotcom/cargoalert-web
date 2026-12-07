@@ -98,9 +98,9 @@ export function scheduleAlarmTonePattern(audioCtx, mask = 1, activeNodes = null)
   }
 }
 
-export function createAlerts(record) {
+export function createAlerts(record, { onMuteChange } = {}) {
   const episodes = [new AlarmEpisode(), new AlarmEpisode()];
-  let audio = null, nodes = [], sound = false, voice = false, system = false, registration = null, enabling = false, enablingSound = false, testing = false;
+  let audio = null, nodes = [], sound = false, voice = false, system = false, registration = null, enabling = false, enablingSound = false, testing = false, mutedForEpisode = false;
   const speechSupported = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
   const support = () => isSecureContext && typeof Notification !== 'undefined' && typeof Notification.requestPermission === 'function' && 'serviceWorker' in navigator && typeof ServiceWorkerRegistration !== 'undefined' && 'showNotification' in ServiceWorkerRegistration.prototype;
 
@@ -225,15 +225,17 @@ export function createAlerts(record) {
 
   const isAlarming = s => !!(s && s.fault === 0 && s.calibrated && s.state === 'A' && s.angle !== null);
 
-  function triggerDual(s1, s2, label1 = '前左', label2 = '後右') {
+  function triggerDual(s1, s2, label1 = '前左', label2 = '後右', { demo = false } = {}) {
+    mutedForEpisode = false;
+    onMuteChange?.(false);
     const time = new Date().toLocaleTimeString('zh-TW', { hour12: false });
     const a1 = isAlarming(s1), a2 = isAlarming(s2);
     const mask = (a1 ? 1 : 0) | (a2 ? 2 : 0) || 1;
     const parts = [];
-    if (a1) parts.push(`【一號感知器 · ${label1}】${s1.angle >= 0 ? '+' : ''}${s1.angle.toFixed(1)}°`);
-    if (a2) parts.push(`【二號感知器 · ${label2}】${s2.angle >= 0 ? '+' : ''}${s2.angle.toFixed(1)}°`);
-    const title = mask === 3 ? '一號與二號雙側鬆脫警報' : mask === 2 ? `二號感知器（${label2}）鬆脫警報` : `一號感知器（${label1}）鬆脫警報`;
-    const body = `${time} · ${parts.join('；')}，請停車檢查束帶。`;
+    if (a1) parts.push(`一號・${label1}束帶 ${s1.angle >= 0 ? '+' : ''}${s1.angle.toFixed(1)}°`);
+    if (a2) parts.push(`二號・${label2}束帶 ${s2.angle >= 0 ? '+' : ''}${s2.angle.toFixed(1)}°`);
+    const title = mask === 3 ? `一號・${label1}、二號・${label2}束帶鬆脫｜鬆脫中｜最後回報 剛剛` : mask === 2 ? `二號・${label2}束帶鬆脫｜鬆脫中｜最後回報 剛剛` : `一號・${label1}束帶鬆脫｜鬆脫中｜最後回報 剛剛`;
+    const body = `${time} · ${parts.join('；')}，請安全停車檢查固定束帶。`;
     banner(title, body);
     play(mask);
     if (voice) {
@@ -244,20 +246,22 @@ export function createAlerts(record) {
         angle2: a2 ? s2.angle : null,
       }));
     }
-    void notify(`貨物鬆脫警示器：${title}`, body, false);
-    record(`本頁鬆脫提醒已觸發（${parts.join('／')}）；不代表 LINE 或系統通知已送達。`);
+    if (!demo) {
+      void notify(`貨物鬆脫警示器：${title}`, body, false);
+      record(`本頁鬆脫提醒已觸發（${parts.join('／')}）；僅為本頁提醒，不代表 LINE 已送達。`);
+    }
   }
 
-  function observeDual(s1, s2, label1 = '前左', label2 = '後右') {
+  function observeDual(s1, s2, label1 = '前左', label2 = '後右', opts = {}) {
     const now = performance.now();
     const f1 = episodes[0].observe(s1, now);
     const f2 = episodes[1].observe(s2, now);
     const a1 = isAlarming(s1), a2 = isAlarming(s2);
-    if (!a1 && !a2 && $('alarmBanner').dataset.test !== 'true') {
+    if (!a1 && !a2 && $('alarmBanner').dataset.test !== 'true' && $('alarmBanner').dataset.unresolved !== 'true') {
       stopSound();
       $('alarmBanner').hidden = true;
     }
-    if (f1 || f2) triggerDual(s1, s2, label1, label2);
+    if (f1 || f2) triggerDual(s1, s2, label1, label2, opts);
   }
 
   function observe(status) {
@@ -266,18 +270,34 @@ export function createAlerts(record) {
 
   function unavailable() {
     stopSound();
-    $('alarmBanner').hidden = true;
+    if ($('alarmBanner') && $('alarmBanner').dataset.unresolved !== 'true') {
+      $('alarmBanner').hidden = true;
+    }
     episodes.forEach(ep => { ep.healthySince = null; });
   }
 
   function reset() {
     episodes.forEach(ep => ep.reset());
-    unavailable();
+    stopSound();
+    if ($('alarmBanner') && $('alarmBanner').dataset.unresolved !== 'true') {
+      $('alarmBanner').hidden = true;
+    }
   }
 
   function acknowledge() {
     stopSound();
-    $('alarmBanner').hidden = true;
+    if ($('alarmBanner')?.dataset.test === 'true') {
+      $('alarmBanner').hidden = true;
+      $('alarmBanner').dataset.test = 'false';
+      return;
+    }
+    mutedForEpisode = true;
+    onMuteChange?.(true);
+  }
+
+  function clearMute() {
+    mutedForEpisode = false;
+    onMuteChange?.(false);
   }
 
   async function test() {
@@ -312,6 +332,9 @@ export function createAlerts(record) {
     observeDual,
     unavailable,
     reset,
+    stopSound,
+    clearMute,
+    isMuted: () => mutedForEpisode,
     isAudioArmed: () => !!(sound || voice),
   };
 }

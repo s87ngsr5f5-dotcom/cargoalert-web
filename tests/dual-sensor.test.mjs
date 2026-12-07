@@ -85,14 +85,26 @@ test('dual-sensor reports, status, events, and CSV preserve Sensor #1 and #2 ide
   assert.ok(csv.includes('"sensor_name"'));
   assert.ok(csv.includes('"二號感知器"'));
 
-  // Test end-to-end cloud remote recalibrate command flow
+  // Test P1 safety lock: recalibrate must be rejected while Sensor #2 is in alarm
+  const blockedRes = await req('recalibrate', { requestId: '11111111-2222-4333-8444-555555555550', target: 'all' }, r);
+  assert.equal(blockedRes.status, 409);
+
+  // Once both straps return to normal, end-to-end cloud remote recalibrate succeeds
+  const s2Ok = { ...s2, state: 'normal', delta: 0.2 };
+  const repNormalRes = await req('reports', {
+    v: 1, sensorCount: 2, deviceId: 'cargoalert-01', firmware: '3.0.2-dual-alarm4-webcal', bootId: boot,
+    sessionGeneration: sess.generation, seq: 2, sentUptimeMs: 6000, networkMode: '4G', remoteLineTest: 0,
+    notificationOwner: 'device', simulation: false, sample: s1, sensors: [s1, s2Ok], events: [],
+  }, w);
+  assert.equal(repNormalRes.status, 200);
+
   const cmdId = '11111111-2222-4333-8444-555555555555';
   const recalRes = await req('recalibrate', { requestId: cmdId, target: 'all' }, r);
   assert.equal(recalRes.status, 200);
   const rep2Res = await req('reports', {
     v: 1, sensorCount: 2, deviceId: 'cargoalert-01', firmware: '3.0.2-dual-alarm4-webcal', bootId: boot,
-    sessionGeneration: sess.generation, seq: 2, sentUptimeMs: 7000, networkMode: '4G', remoteLineTest: 0,
-    notificationOwner: 'device', simulation: false, sample: s1, sensors: [s1, s2], events: [],
+    sessionGeneration: sess.generation, seq: 3, sentUptimeMs: 7000, networkMode: '4G', remoteLineTest: 0,
+    notificationOwner: 'device', simulation: false, sample: s1, sensors: [s1, s2Ok], events: [],
   }, w);
   assert.equal(rep2Res.status, 200);
   const rep2 = await rep2Res.json();

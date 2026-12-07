@@ -1,225 +1,251 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111215"><meta name="description" content="CargoAlert 雙感知器藍牙監測、貨車束帶配置與基準值校正介面">
+<meta name="theme-color" content="#E9ECEF"><meta name="description" content="CargoAlert 雙感知器藍牙監測、貨車束帶配置與出車前安檢介面">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
-<title>貨物鬆脫警示器｜雙感知器監測面板</title>
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="clarity.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="connection-methods.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=3.8">
+<title>貨物鬆脫警示器｜即時監測面板</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="clarity.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="connection-methods.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=6.2">
 </head>
 <body>
 <header>
   <div class="brand">
     <span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M5.6 6.6l2.8 2.8M18.4 6.6l-2.8 2.8M4 15a8 8 0 0 1 16 0"/><circle cx="12" cy="15" r="2.2"/><path d="M12 12.8V9.5"/></svg></span>
-    <div><strong>貨物鬆脫警示器</strong><small>CargoAlert · 雙軸磁感測面板</small></div>
+    <div><strong>貨物鬆脫警示器</strong><small>CargoAlert · 即時監測</small></div>
   </div>
   <nav aria-label="主要導覽">
-    <a class="nav-active" href="#monitor">感測儀表</a>
-    <a href="#cargoModelSection">束帶配置</a>
-    <a href="remote.html">4G 遠端</a>
-    <a href="#events-section">事件紀錄</a>
-    <button id="themeToggle" type="button" class="theme-toggle-btn" aria-pressed="false">淺色外觀</button>
+    <a class="nav-active" href="./">即時監測</a>
+    <a href="remote.html">4G 遠端與車隊</a>
+    <button id="themeToggle" type="button" class="theme-toggle-btn theme-switch" aria-pressed="false" aria-label="切換淺色或深色主題" title="切換淺色／深色介面">
+      <span class="theme-opt is-active" data-theme-opt="light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>淺色</span>
+      <span class="theme-opt" data-theme-opt="dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z"/></svg>深色</span>
+    </button>
   </nav>
 </header>
 
 <main>
-<div class="intro">
+<div id="demoFixedBanner" class="demo-fixed-banner" role="status" hidden>
   <div>
-    <h1>雙感知器監測面板</h1>
-    <p>監控一號與二號 AS5600 擺臂角度，支援路況防震濾波、出車安檢與基準歸零。</p>
+    <strong>本機展示模式・不控制實機</strong>
+    <span>展示體驗僅於本機瀏覽器執行，不呼叫實機控制、不外送正式推播，也不會寫入正式事件紀錄。</span>
   </div>
-  <div class="intro-meta">
-    <span>ESP32 雙 I²C · 50 ms 取樣</span>
-  </div>
+  <button id="exitBleDemoTop" type="button" class="secondary">結束試用</button>
 </div>
 
-<section id="connection" class="connection" aria-labelledby="connect-title" data-connected="false">
-  <div>
-    <h2 id="connect-title"><span class="connection-dot" aria-hidden="true"></span>藍牙裝置連線</h2>
-    <p><span id="connectionText">未連線</span> · <span id="deviceName">CargoAlert</span></p>
-  </div>
-  <div class="actions">
-    <button id="connect" type="button">連接裝置</button>
-    <button id="quickCalibrate" type="button" class="secondary recal-trigger" disabled>重設基準值</button>
-    <button id="disconnect" type="button" class="secondary" disabled>中斷</button>
-    <button id="bleDemoToggle" type="button" class="secondary" aria-pressed="false">展示模擬</button>
-  </div>
-  <p id="compatibility" class="notice" role="status"></p>
-</section>
-
-<section id="bleDemoPanel" class="card demo-panel" hidden>
-  <div class="section-head">
-    <h2>展示模擬面板</h2>
-    <span class="pill demo-pill">模擬中</span>
-  </div>
-  <div class="demo-grid">
-    <div class="demo-sensor-ctrl"><label for="bleDemoS1"><strong>一號角度</strong> <span id="bleDemoV1">+0.6°</span><input id="bleDemoS1" type="range" min="-15" max="15" step="0.2" value="0.6"></label></div>
-    <div class="demo-sensor-ctrl"><label for="bleDemoS2"><strong>二號角度</strong> <span id="bleDemoV2">-0.4°</span><input id="bleDemoS2" type="range" min="-15" max="15" step="0.2" value="-0.4"></label></div>
-  </div>
-  <div class="demo-buttons">
-    <button type="button" class="secondary" data-bledemo="normal">雙側正常</button>
-    <button type="button" class="secondary" data-bledemo="alarm1">一號鬆脫 (+5.8°)</button>
-    <button type="button" class="secondary" data-bledemo="alarm2">二號鬆脫 (-6.4°)</button>
-    <button type="button" class="secondary" data-bledemo="both">雙側鬆脫</button>
-    <button type="button" class="secondary" data-bledemo="stale">模擬資料過期</button>
-  </div>
-</section>
-
-<section id="iphoneHelp" class="card iphone-help" aria-labelledby="iphone-help-title" hidden>
-  <h2 id="iphone-help-title">iOS 連線方式</h2>
-  <p>Safari 不支援 Web Bluetooth。可連裝置熱點開啟 <code>http://192.168.4.1/</code>，或以 Bluefy 瀏覽器開啟本站。</p>
-  <div class="copy-address">
-    <input id="siteAddress" type="url" readonly value="https://s87ngsr5f5-dotcom.github.io/cargoalert-web/">
-    <button id="copySiteAddress" type="button" class="secondary">複製網址</button>
-  </div>
-  <p id="copyAddressResult" role="status" aria-live="polite"></p>
-</section>
-
-<div id="message" class="message" role="status" aria-live="polite">開啟 ESP32 電源後，點選「連接裝置」配對 CargoAlert。</div>
-
+<!-- 置頂全域警報指令帶（任何分頁皆立即警示，不漏看） -->
 <section id="alarmBanner" class="alarm-banner" role="alert" aria-live="assertive" aria-atomic="true" hidden>
-  <div><strong id="alarmTitle">束帶鬆脫警報</strong><p id="alarmText"></p></div>
-  <button id="ackAlarm" type="button" class="secondary">靜音確認</button>
-</section>
-
-<section class="card monitoring hero-monitor" id="monitor" aria-labelledby="monitor-title">
-  <div class="section-head">
-    <h2 id="monitor-title">雙感知器即時監測</h2>
-    <div class="head-actions">
-      <button id="headerCalibrate" type="button" class="secondary recal-trigger" disabled>重設基準值</button>
-      <span id="liveBadge" class="pill">未連線</span>
+  <div class="alarm-banner-main">
+    <strong id="alarmTitle">束帶鬆脫警報</strong>
+    <p id="alarmText"></p>
+    <div class="alarm-state-chips" aria-label="警報獨立狀態">
+      <span id="bleChipAlarm" class="alarm-chip">束帶警報：鬆脫中</span>
+      <span id="bleChipMute" class="alarm-chip">網頁聲音：未靜音</span>
+      <span id="bleChipLine" class="alarm-chip">LINE 確認：藍牙頁不代發</span>
     </div>
   </div>
-  <div id="state" class="state" data-state="offline">未連線</div>
-  <p id="stateDetail">連接 CargoAlert 後顯示雙側角度與狀態。</p>
+  <div class="alarm-banner-actions">
+    <button id="ackAlarm" type="button" class="secondary">僅靜音</button>
+  </div>
+</section>
+
+<!-- 輕工業清爽分頁工作台菜單 -->
+<div id="workspaceMenu" class="workspace-menu" role="tablist" aria-label="功能分頁選單">
+  <button type="button" class="workspace-tab is-active" role="tab" aria-selected="true" data-tab-target="monitor">即時監控</button>
+  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="truck">3D 貨車與配置</button>
+  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="analytics">波形與事件紀錄<span class="tab-badge" hidden></span></button>
+  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="engineering">工程設定與診斷</button>
+</div>
+
+<!-- 分頁一：即時監控（整體狀態＋雙圓環儀表＋連線／安檢） -->
+<div class="workspace-panel is-active-panel" data-tab-panel="monitor">
+<!-- 1. 首屏：整體狀態＋最後回報 → 兩張束帶狀態卡 -->
+<section class="card monitoring hero-monitor" id="monitor" aria-labelledby="monitor-title">
+  <div class="section-head">
+    <div>
+      <h1 id="monitor-title" class="hero-h1">雙感知器即時監測</h1>
+      <p id="heroFreshnessLine" class="hero-freshness">最後回報：尚無資料</p>
+    </div>
+    <div class="head-actions">
+      <span id="liveBadge" class="pill" data-state="no_data">○ 尚無資料</span>
+    </div>
+  </div>
+
+  <div class="overall-status-bar" id="overallStatusBar" data-state="no_data">
+    <div id="state" class="state" data-state="no_data">○ 尚無資料</div>
+    <p id="stateDetail">請選擇下方「連接裝置」或「免裝置試用」。</p>
+  </div>
 
   <div class="dual-gauge-grid hero-sensor-grid">
-    <article id="bleCard1" class="sensor-gauge-card hero-sensor-card" data-state="offline" tabindex="0" role="button" aria-label="一號感知器卡片，點選可於貨車模型標亮對應位置">
+    <article id="bleCard1" class="sensor-gauge-card hero-sensor-card" data-state="no_data" tabindex="0" role="button" aria-label="一號感知器卡片，點選可於貨車模型標亮對應位置">
       <div class="sensor-card-head">
         <div class="sensor-head-left">
           <span class="sensor-chip s1">一號 #1</span>
           <span id="bleLoc1" class="loc-badge">前左</span>
           <span id="bleStaleTag1" class="stale-known-badge" hidden>最後已知值</span>
         </div>
-        <span id="bleState1" class="sensor-state-pill" data-state="offline">離線</span>
+        <span id="bleState1" class="sensor-state-pill" data-state="no_data">○ 尚無資料</span>
+      </div>
+      <div class="sensor-angle-banner">
+        <span id="bleMetricLimit1" class="angle-limit-chip">門檻 ±4°</span>
+        <strong id="bleAngle1" class="angle-readout-text">—</strong>
+        <small id="bleStatusText1" class="angle-status-note">尚未取得讀值</small>
       </div>
       <div class="sensor-reading-row">
-        <div class="sensor-metric">
-          <span id="bleMetricLimit1">門檻 ±4°</span>
-          <strong id="bleAngle1">—</strong>
-          <small id="bleStatusText1">GPIO21/22</small>
-        </div>
-        <svg id="bleGauge1" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="一號感知器儀表" data-state="offline"></svg>
+        <svg id="bleGauge1" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="一號感知器儀表" data-state="no_data"></svg>
       </div>
       <div class="risk-meter"><div class="risk-meter-head"><span id="bleRiskLimit1">門檻 4°</span><span id="bleRiskText1">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="bleRiskFill1" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
       <div class="sensor-card-foot">
         <span id="bleLastSeen1" class="sensor-last-seen">最後回報：尚無資料</span>
-        <span class="sensor-focus-hint">點選定位貨車</span>
+        <span class="sensor-focus-hint">點選定位車斗</span>
       </div>
     </article>
 
-    <article id="bleCard2" class="sensor-gauge-card hero-sensor-card" data-state="offline" tabindex="0" role="button" aria-label="二號感知器卡片，點選可於貨車模型標亮對應位置">
+    <article id="bleCard2" class="sensor-gauge-card hero-sensor-card" data-state="no_data" tabindex="0" role="button" aria-label="二號感知器卡片，點選可於貨車模型標亮對應位置">
       <div class="sensor-card-head">
         <div class="sensor-head-left">
           <span class="sensor-chip s2">二號 #2</span>
           <span id="bleLoc2" class="loc-badge">後右</span>
           <span id="bleStaleTag2" class="stale-known-badge" hidden>最後已知值</span>
         </div>
-        <span id="bleState2" class="sensor-state-pill" data-state="offline">離線</span>
+        <span id="bleState2" class="sensor-state-pill" data-state="no_data">○ 尚無資料</span>
+      </div>
+      <div class="sensor-angle-banner">
+        <span id="bleMetricLimit2" class="angle-limit-chip">門檻 ±4°</span>
+        <strong id="bleAngle2" class="angle-readout-text">—</strong>
+        <small id="bleStatusText2" class="angle-status-note">尚未取得讀值</small>
       </div>
       <div class="sensor-reading-row">
-        <div class="sensor-metric">
-          <span id="bleMetricLimit2">門檻 ±4°</span>
-          <strong id="bleAngle2">—</strong>
-          <small id="bleStatusText2">GPIO25/26</small>
-        </div>
-        <svg id="bleGauge2" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="二號感知器儀表" data-state="offline"></svg>
+        <svg id="bleGauge2" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="二號感知器儀表" data-state="no_data"></svg>
       </div>
       <div class="risk-meter"><div class="risk-meter-head"><span id="bleRiskLimit2">門檻 4°</span><span id="bleRiskText2">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="bleRiskFill2" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
       <div class="sensor-card-foot">
         <span id="bleLastSeen2" class="sensor-last-seen">最後回報：尚無資料</span>
-        <span class="sensor-focus-hint">點選定位貨車</span>
+        <span class="sensor-focus-hint">點選定位車斗</span>
       </div>
     </article>
   </div>
-
-  <div class="trend-panel" id="trendChartBox" aria-labelledby="trend-title">
-    <div class="trend-head">
-      <div>
-        <h3 id="trend-title">雙感知器角度趨勢與警報事件</h3>
-        <div class="trend-legend">
-          <span class="legend-item"><i class="legend-line s1"></i>一號 #1</span>
-          <span class="legend-item"><i class="legend-line s2"></i>二號 #2</span>
-          <span class="legend-item"><i class="legend-line thr"></i><span id="trendThrLabel">門檻 4.0°（一般道路）</span></span>
-          <span class="legend-item"><i class="legend-dot alarm"></i>鬆脫事件（可點選）</span>
-        </div>
-      </div>
-      <button id="clearTrendBtn" type="button" class="text-button">清除曲線</button>
-    </div>
-    <svg id="trendSvg" class="trend-svg" viewBox="0 0 720 220" role="img" aria-label="雙感知器角度趨勢圖"></svg>
-    <div id="trendEventStrip" class="trend-event-strip" aria-label="鬆脫事件快捷點選"></div>
-    <div id="trendExplain" class="trend-explain" role="status" aria-live="polite"></div>
-  </div>
-
-  <div class="remote-recal-box" id="calibration">
-    <div class="recal-head">
-      <div>
-        <h3>重設基準值</h3>
-        <p class="footnote">拉緊雙側束帶後勾選確認，將目前角度設為 0° 並寫入 ESP32 NVS（或長按實體鍵 GPIO27 一秒）。</p>
-      </div>
-      <span class="pill">斷電保存</span>
-    </div>
-    <div class="recal-controls">
-      <label class="recal-check"><input id="tight" type="checkbox">確認一號與二號束帶已拉緊</label>
-      <button id="calibrate" type="button" disabled>重設基準值</button>
-    </div>
-    <p id="controlNote" class="recal-status">請先連接裝置</p>
-    <p id="calFeedback" class="operation-feedback" role="status" aria-live="polite"></p>
-  </div>
-
-  <div class="meta">
-    <div><span>基準設定</span><strong id="baseline">未知</strong></div>
-    <div><span>最後更新</span><strong id="updated">無資料</strong></div>
-  </div>
 </section>
 
-<div class="smart-grid">
-  <section class="pretrip-card" aria-labelledby="pretrip-title">
+<!-- 2 & 3. 桌機非對稱操作列（左 5：連接／試用｜右 7：出車前安檢與唯一歸零），手機維持單欄順序 -->
+<div class="ops-asymmetric-grid">
+<!-- 2. 連接裝置 ／ 免裝置試用 -->
+<section id="connection" class="card entry-card connection" aria-labelledby="connect-title" data-connected="false">
+  <div class="entry-head">
+    <div>
+      <h2 id="connect-title"><span class="connection-dot" aria-hidden="true"></span>連線與試用入口</h2>
+      <p><span id="connectionText">未連線</span> · <span id="deviceName">CargoAlert</span></p>
+    </div>
+    <div class="entry-actions">
+      <button id="connect" type="button" class="primary-entry-btn">連接裝置（藍牙）</button>
+      <button id="bleDemoToggle" type="button" class="secondary demo-entry-btn" aria-pressed="false">免裝置試用</button>
+      <button id="disconnect" type="button" class="secondary" disabled>中斷連線</button>
+    </div>
+  </div>
+  <p id="message" class="message" role="status" aria-live="polite">開啟 ESP32 電源後按「連接裝置（藍牙）」，或按「免裝置試用」立即體驗。</p>
+  <p id="compatibility" class="notice" role="status"></p>
+
+  <!-- 事發附近路段紀錄設定（顯示附近路名，不顯示生硬座標） -->
+  <div class="road-locator-box" aria-label="事發附近路段定位">
+    <div class="road-locator-head">
+      <strong>目前行駛附近路段（發生鬆脫時自動記入事件）</strong>
+      <button id="bleLocateRoadBtn" type="button" class="secondary road-locate-btn">偵測附近路名</button>
+    </div>
+    <div class="road-locator-controls">
+      <select id="bleRoadPreset" aria-label="快速選擇附近路段">
+        <option value="">快選常用路段或下方手動輸入…</option>
+      </select>
+      <input id="bleRoadInput" type="text" maxlength="64" placeholder="例如：國道 1 號 台中交流道（臺灣大道）附近">
+    </div>
+    <p id="bleRoadStatus" class="footnote">尚未設定附近路段；可按「偵測附近路名」或直接快選。</p>
+  </div>
+
+  <section id="bleDemoPanel" class="demo-panel-inline" hidden>
     <div class="section-head">
-      <h2 id="pretrip-title">出車前安檢</h2>
-      <span id="preTripPill" class="pill pretrip-pill" data-ready="false">待檢查</span>
+      <h3>免裝置試用控制台（模擬資料・不發送 LINE）</h3>
+      <span class="pill demo-pill">模擬中</span>
     </div>
-    <div class="pretrip-grid">
-      <div id="ptS1" class="pretrip-item" data-ok="false"><strong>一號感知器</strong><span id="ptS1Text">未連線</span></div>
-      <div id="ptS2" class="pretrip-item" data-ok="false"><strong>二號感知器</strong><span id="ptS2Text">未連線</span></div>
-      <div id="ptCal" class="pretrip-item" data-ok="false"><strong>雙側歸零</strong><span id="ptCalText">待確認</span></div>
-      <div id="ptAlert" class="pretrip-item" data-ok="false"><strong>聲響或語音</strong><span id="ptAlertText">未啟用</span></div>
+    <div class="demo-buttons">
+      <button type="button" class="secondary demo-alarm-btn" data-bledemo="alarm1">模擬前左鬆脫</button>
+      <button type="button" class="secondary demo-alarm-btn" data-bledemo="alarm2">模擬後右鬆脫</button>
+      <button type="button" class="secondary demo-alarm-btn" data-bledemo="both">模擬雙側異常</button>
+      <button type="button" class="secondary" data-bledemo="stale">模擬資料逾時</button>
+      <button type="button" class="secondary" data-bledemo="normal">恢復雙側正常</button>
+      <button type="button" class="secondary" data-bledemo="ack">模擬「我已收到」</button>
     </div>
-    <div class="pretrip-actions">
-      <span id="ptSummary" class="footnote">四項通過後可匯出紀錄</span>
-      <button id="exportPreTrip" type="button" class="secondary">匯出紀錄</button>
+    <div class="demo-grid">
+      <div class="demo-sensor-ctrl"><label for="bleDemoS1"><strong>一號角度</strong> <span id="bleDemoV1">+0.6°</span><input id="bleDemoS1" type="range" min="-15" max="15" step="0.2" value="0.6"></label></div>
+      <div class="demo-sensor-ctrl"><label for="bleDemoS2"><strong>二號角度</strong> <span id="bleDemoV2">-0.4°</span><input id="bleDemoS2" type="range" min="-15" max="15" step="0.2" value="-0.4"></label></div>
     </div>
   </section>
 
-  <section class="roadmode-card" aria-labelledby="roadmode-title">
-    <div class="section-head">
-      <h2 id="roadmode-title">路況防震門檻</h2>
-      <span id="roadModeBadge" class="pill">4.0° / 800 ms</span>
+  <section id="iphoneHelp" class="alt-connect-box" aria-labelledby="iphone-help-title" hidden>
+    <h3 id="iphone-help-title">此瀏覽器無法使用網頁藍牙？可用替代方式</h3>
+    <ol class="hotspot-steps">
+      <li><strong>裝置 Wi-Fi 熱點（免上網）</strong>：手機連上 ESP32 熱點（<code>CargoAlert-AP</code>），瀏覽器開啟 <a href="http://192.168.4.1/" referrerpolicy="no-referrer"><code>http://192.168.4.1/</code></a> 直接監測。</li>
+      <li><strong>4G 雲端監測</strong>：切換至上方 <a href="remote.html">4G 遠端</a> 頁面輸入裝置識別碼與查看金鑰。</li>
+      <li><strong>支援藍牙的瀏覽器</strong>：iPhone／iPad 可用 Bluefy 開啟本站；Android／電腦請用 Chrome 或 Edge。</li>
+    </ol>
+    <div class="copy-address">
+      <input id="siteAddress" type="url" readonly value="https://s87ngsr5f5-dotcom.github.io/cargoalert-web/">
+      <button id="copySiteAddress" type="button" class="secondary">複製網址</button>
     </div>
-    <div class="road-mode-switch" role="group" aria-label="路況模式">
-      <button id="roadNormal" type="button" class="road-btn" aria-pressed="true"><strong>一般道路</strong><small>4.0° · 800 ms · α 0.45</small></button>
-      <button id="roadRough" type="button" class="road-btn" aria-pressed="false"><strong>顛簸山路</strong><small>5.0° · 1200 ms · α 0.25</small></button>
-    </div>
-    <p id="roadSyncNote" class="footnote">EMA 低通濾波抑制坑洞彈跳；連線時切換會寫入 ESP32 保存。</p>
+    <p id="copyAddressResult" role="status" aria-live="polite"></p>
   </section>
+</section>
+
+<!-- 3. 出車前安檢（本頁唯一正式歸零入口） -->
+<section class="card pretrip-card" id="preTripSection" aria-labelledby="pretrip-title">
+  <div class="section-head">
+    <div>
+      <h2 id="pretrip-title">出車前安檢與基準歸零</h2>
+      <p class="footnote">區分「裝置自檢」與「實體束帶已檢查」；離線、資料逾時或警報中禁止實機歸零。</p>
+    </div>
+    <span id="preTripPill" class="pill pretrip-pill" data-ready="false">待檢查</span>
+  </div>
+
+  <div class="pretrip-split">
+    <div class="pretrip-group">
+      <h3 class="pretrip-subhead">一、安檢四項狀態（感測正常不等於可出車）</h3>
+      <div class="pretrip-grid">
+        <div id="ptSensors" class="pretrip-item" data-ok="false" data-tone="muted"><strong>感知器自檢</strong><span id="ptSensorsText">尚無資料</span></div>
+        <div id="ptPhysical" class="pretrip-item" data-ok="false" data-tone="warn"><strong>束帶實體已檢查</strong><span id="ptPhysicalText">尚未勾選實體拉緊確認</span></div>
+        <div id="ptWan" class="pretrip-item" data-ok="false" data-tone="muted"><strong>4G 回報</strong><span id="ptWanText">藍牙本機頁未檢核 4G（請至 4G 頁確認）</span></div>
+        <div id="ptLine" class="pretrip-item" data-ok="false" data-tone="muted"><strong>LINE 通知</strong><span id="ptLineText">由 4G／裝置端發送（本頁不代發 LINE）</span></div>
+      </div>
+    </div>
+
+    <div class="pretrip-group pretrip-physical" id="calibration">
+      <h3 class="pretrip-subhead">二、實體束帶檢查與正式歸零（本頁唯一入口）</h3>
+      <p class="footnote">請先實體拉緊一號與二號束帶並確認擺臂貼合，再勾選確認後執行歸零；活動警報、離線或逾時禁止實機歸零。</p>
+      <div class="recal-controls">
+        <label class="recal-check"><input id="tight" type="checkbox">我已實體檢查並確認前左與後右束帶已拉緊</label>
+        <button id="calibrate" type="button" disabled>重設基準值（寫入 0°）</button>
+      </div>
+      <div class="recal-status-row">
+        <span id="bleCalStagePill" class="pill" data-tone="muted">待命</span>
+        <p id="controlNote" class="recal-status">請先連接裝置</p>
+      </div>
+      <p id="calFeedback" class="operation-feedback" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="pretrip-actions">
+    <span id="ptSummary" class="footnote">裝置自檢通過並完成實體束帶檢查後可匯出安檢紀錄</span>
+    <button id="exportPreTrip" type="button" class="secondary">匯出安檢紀錄</button>
+  </div>
+</section>
+</div>
 </div>
 
+<!-- 分頁二：3D 貨車與配置 -->
+<div class="workspace-panel" data-tab-panel="truck" hidden>
+<!-- 4. 貨車束帶位置配置（手機預設俯視圖，3D 按需載入） -->
 <section id="cargoModelSection" class="card cargo-model-card" aria-labelledby="cargo-model-title">
   <div class="section-head">
     <h2 id="cargo-model-title">貨車束帶位置配置</h2>
     <div class="model-view-switch" role="group" aria-label="視角切換">
       <button id="viewTruck" type="button" class="seg-btn" aria-pressed="true">俯視圖</button>
-      <button id="viewCargo" type="button" class="seg-btn" aria-pressed="false">3D 視圖</button>
+      <button id="viewCargo" type="button" class="seg-btn" aria-pressed="false">3D 視圖（按需載入）</button>
     </div>
   </div>
   <div class="model-layout">
@@ -229,17 +255,17 @@
         <button id="pickSensor2" type="button" class="picker-btn picker-s2" aria-pressed="false"><span class="picker-dot s2"></span>二號 #2</button>
       </div>
       <div id="cargoModelCanvas" class="cargo-model-canvas"></div>
-      <p id="modelPlacementHint" class="footnote model-hint">拖曳節點或點選車斗位置標記</p>
+      <p id="modelPlacementHint" class="footnote model-hint">拖曳 #1／#2 或點選車斗位置標記</p>
     </div>
     <aside class="model-sidebar">
       <h3>位置綁定</h3>
       <div class="placement-card placement-s1">
-        <div class="placement-head"><span class="sensor-chip s1">一號 #1</span><small>Wire · GPIO21/22</small></div>
+        <div class="placement-head"><span class="sensor-chip s1">一號 #1</span><small>主要束帶通道</small></div>
         <label for="slotSelect1">車斗位置<select id="slotSelect1"></select></label>
         <label for="noteInput1">備註<input id="noteInput1" type="text" maxlength="24" placeholder="前左主束帶"></label>
       </div>
       <div class="placement-card placement-s2">
-        <div class="placement-head"><span class="sensor-chip s2">二號 #2</span><small>Wire1 · GPIO25/26</small></div>
+        <div class="placement-head"><span class="sensor-chip s2">二號 #2</span><small>第二束帶通道</small></div>
         <label for="slotSelect2">車斗位置<select id="slotSelect2"></select></label>
         <label for="noteInput2">備註<input id="noteInput2" type="text" maxlength="24" placeholder="後右尾門束帶"></label>
       </div>
@@ -256,14 +282,85 @@
     </aside>
   </div>
 </section>
+</div>
 
-<section class="thresholds" aria-label="判定門檻">
-  <div><span class="dot normal"></span><strong>正常</strong><span id="thrNormalTxt">&lt; 4°</span></div>
-  <div><span class="dot warning"></span><strong>確認中</strong><span id="thrWarnTxt">≥ 4°，未滿 800 ms</span></div>
-  <div><span class="dot alarm"></span><strong>鬆脫警報</strong><span id="thrAlarmTxt">≥ 4°，滿 800 ms</span></div>
+<!-- 分頁三：波形與事件紀錄 -->
+<div class="workspace-panel" data-tab-panel="analytics" hidden>
+<!-- 5 & 6. 桌機非對稱分析與紀錄區（左 7：雙感知器角度趨勢｜右 5：事件紀錄與 CSV） -->
+<div class="analytics-asymmetric-grid">
+<!-- 5. 事件紀錄（正式與模擬嚴格分離） -->
+<section class="card analytics-events-card" id="events-section" aria-labelledby="events-title">
+  <div class="section-head">
+    <div>
+      <h2 id="events-title">事件紀錄</h2>
+      <p id="eventModeNote" class="footnote">顯示本機正式事件紀錄；免裝置試用事件獨立顯示，不寫入正式紀錄。</p>
+    </div>
+    <span id="eventCount" class="pill">0 筆</span>
+  </div>
+  <div class="event-tools">
+    <label for="eventFilter">篩選</label>
+    <select id="eventFilter">
+      <option value="all">全部</option>
+      <option value="alarm">鬆脫警報</option>
+      <option value="sensor">感知器異常</option>
+      <option value="calibration">基準歸零</option>
+      <option value="connection">連線</option>
+      <option value="status">狀態</option>
+      <option value="notification">提醒</option>
+      <option value="system">系統</option>
+    </select>
+    <button id="exportEvents" type="button" class="secondary" disabled>匯出 CSV</button>
+    <button id="clearEvents" type="button" class="text-button" disabled>清除</button>
+  </div>
+  <p id="eventFeedback" class="operation-feedback" role="status" aria-live="polite"></p>
+  <ul id="events" class="events"><li>尚無事件紀錄</li></ul>
 </section>
 
+<!-- 6. 次要區塊：角度趨勢曲線、路況工程參數與本頁聲響 -->
+<section class="card trend-card-wrap" id="trendChartBox" aria-labelledby="trend-title">
+  <div class="trend-head">
+    <div>
+      <h2 id="trend-title">雙感知器角度趨勢曲線</h2>
+      <div class="trend-legend">
+        <span class="legend-item"><i class="legend-line s1"></i>一號 #1</span>
+        <span class="legend-item"><i class="legend-line s2"></i>二號 #2</span>
+        <span class="legend-item"><i class="legend-line thr"></i><span id="trendThrLabel">門檻 4.0°（一般道路）</span></span>
+        <span class="legend-item"><i class="legend-dot alarm"></i>鬆脫事件（可點選）</span>
+      </div>
+    </div>
+    <button id="clearTrendBtn" type="button" class="text-button">清除曲線</button>
+  </div>
+  <svg id="trendSvg" class="trend-svg" viewBox="0 0 720 220" role="img" aria-label="雙感知器角度趨勢圖"></svg>
+  <div id="trendEventStrip" class="trend-event-strip" aria-label="鬆脫事件快捷點選"></div>
+  <div id="trendExplain" class="trend-explain" role="status" aria-live="polite"></div>
+</section>
+</div>
+</div>
+
+<!-- 分頁四：工程設定與診斷 -->
+<div class="workspace-panel" data-tab-panel="engineering" hidden>
 <div class="lower-grid">
+  <section class="card roadmode-card" aria-labelledby="roadmode-title">
+    <div class="section-head">
+      <h2 id="roadmode-title">路況防震門檻（工程參數）</h2>
+      <span id="roadModeBadge" class="pill">4.0° / 800 ms</span>
+    </div>
+    <div class="road-mode-switch" role="group" aria-label="路況模式">
+      <button id="roadNormal" type="button" class="road-btn" aria-pressed="true"><strong>一般道路</strong><small>4.0° · 800 ms · α 0.45</small></button>
+      <button id="roadRough" type="button" class="road-btn" aria-pressed="false"><strong>顛簸山路</strong><small>5.0° · 1200 ms · α 0.25</small></button>
+    </div>
+    <p id="roadSyncNote" class="footnote">EMA 低通濾波抑制坑洞彈跳；連線時切換會寫入 ESP32 保存。</p>
+    <div class="thresholds-inline" aria-label="判定門檻">
+      <div><span class="dot normal"></span><strong>正常</strong> <span id="thrNormalTxt">&lt; 4°</span></div>
+      <div><span class="dot warning"></span><strong>確認中</strong> <span id="thrWarnTxt">≥ 4°，未滿 800 ms</span></div>
+      <div><span class="dot alarm"></span><strong>鬆脫</strong> <span id="thrAlarmTxt">≥ 4°，滿 800 ms</span></div>
+    </div>
+    <div class="meta">
+      <div><span>基準設定</span><strong id="baseline">未知</strong></div>
+      <div><span>最後更新</span><strong id="updated">尚無資料</strong></div>
+    </div>
+  </section>
+
   <section class="card alert-settings" aria-labelledby="alert-settings-title">
     <div class="section-head">
       <h2 id="alert-settings-title">本頁聲響與離線熱點</h2>
@@ -278,45 +375,40 @@
     </div>
     <p id="alertTestResult" class="operation-feedback" role="status" aria-live="polite"></p>
   </section>
+</div>
 
-  <section class="card" id="events-section" aria-labelledby="events-title">
-    <div class="section-head">
-      <h2 id="events-title">事件紀錄</h2>
-      <span id="eventCount" class="pill">0 筆</span>
+<details class="card diag-details" id="bleDiagDetails">
+  <summary class="diag-summary">
+    <div>
+      <strong>進階診斷（硬體 GPIO 接腳與連線規格）</strong>
+      <span class="pill">雙 I2C · AS5600</span>
     </div>
-    <div class="event-tools">
-      <label for="eventFilter">篩選</label>
-      <select id="eventFilter">
-        <option value="all">全部</option>
-        <option value="connection">連線</option>
-        <option value="calibration">校正</option>
-        <option value="alarm">警示</option>
-        <option value="sensor">異常</option>
-        <option value="status">狀態</option>
-        <option value="notification">提醒</option>
-        <option value="system">系統</option>
-      </select>
-      <button id="exportEvents" type="button" class="secondary" disabled>匯出 CSV</button>
-      <button id="clearEvents" type="button" class="text-button" disabled>清除</button>
+    <span class="diag-expand-hint">點擊展開</span>
+  </summary>
+  <div class="diag-details-body">
+    <div class="diag-grid">
+      <section class="diag-panel">
+        <h3>硬體感測與按鈕腳位</h3>
+        <dl>
+          <div><dt>一號感知器 (Wire)</dt><dd>GPIO21 (SDA) / GPIO22 (SCL) · 0x36</dd></div>
+          <div><dt>二號感知器 (Wire1)</dt><dd>GPIO25 (SDA) / GPIO26 (SCL) · 0x36</dd></div>
+          <div><dt>實體校準鍵</dt><dd>GPIO27（長按 1 秒歸零並存入 NVS）</dd></div>
+          <div><dt>Wi-Fi 熱點備援</dt><dd>SSID: CargoAlert-AP · http://192.168.4.1/</dd></div>
+        </dl>
+      </section>
+      <section class="diag-panel">
+        <h3>藍牙與 4G 職責分工</h3>
+        <p>本頁負責近端 Web Bluetooth 監測與公開免裝置試用；4G 遠端回報、LINE 發送狀態與「我已收到」人員確認請切換至「4G 遠端」頁面。</p>
+      </section>
     </div>
-    <p id="eventFeedback" class="operation-feedback" role="status" aria-live="polite"></p>
-    <ul id="events" class="events"><li>無事件紀錄</li></ul>
-  </section>
+  </div>
+</details>
 </div>
 </main>
 
-<dialog id="calConfirmDialog" aria-labelledby="cal-dialog-title">
-  <h2 id="cal-dialog-title">重設雙側基準值？</h2>
-  <p>確認一號與二號束帶已拉緊，將目前角度設為 0.0° 基準並存入 ESP32 NVS。</p>
-  <div class="dialog-actions">
-    <button id="cancelCalDialog" type="button" class="secondary">取消</button>
-    <button id="confirmCalDialog" type="button">確認重設</button>
-  </div>
-</dialog>
-
 <dialog id="clearDialog" aria-labelledby="clear-title">
   <h2 id="clear-title">清除事件紀錄？</h2>
-  <p>清除此瀏覽器儲存的事件，不影響 ESP32 本機資料。</p>
+  <p>清除此瀏覽器儲存的正式事件紀錄，不影響 ESP32 本機資料。</p>
   <div class="dialog-actions">
     <button id="cancelClear" type="button" class="secondary">取消</button>
     <button id="confirmClear" type="button">確認清除</button>
@@ -324,5 +416,5 @@
 </dialog>
 
 <footer>貨物鬆脫警示器 · 雙 AS5600 磁性角度監測系統</footer>
-<script type="module" src="app.mjs?v=3.8"></script>
+<script type="module" src="app.mjs?v=6.2"></script>
 </body></html>

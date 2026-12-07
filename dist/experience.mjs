@@ -13,7 +13,10 @@ export function normalizeEvents(events,now){
   return pruneEvents(Array.isArray(events)?events.filter(e=>e&&typeof e==='object'):[],now).map(e=>({
     at:e.at,text:e.text,type:EVENT_TYPES[e.type]?e.type:'legacy',
     angle:typeof e.angle==='number'&&Number.isFinite(e.angle)&&Math.abs(e.angle)<=180?e.angle:null,
-    state:STATES[e.state]?e.state:null
+    state:STATES[e.state]?e.state:null,
+    roadName:typeof e.roadName==='string'?e.roadName.slice(0,64):'',
+    lat:typeof e.lat==='number'&&Number.isFinite(e.lat)?e.lat:null,
+    lng:typeof e.lng==='number'&&Number.isFinite(e.lng)?e.lng:null
   }));
 }
 export function eventsCSV(events){
@@ -21,8 +24,8 @@ export function eventsCSV(events){
     let s=String(value??'');if(!numeric&&/^[\s]*[=+@-]/.test(s))s="'"+s;
     return '"'+s.replaceAll('"','""')+'"';
   };
-  const rows=[['時間（ISO 8601）','類型','角度變化（°）','裝置狀態','事件內容'].map(x=>cell(x)).join(',')];
-  for(const e of events)rows.push([cell(new Date(e.at).toISOString()),cell(EVENT_TYPES[e.type]||'舊紀錄'),cell(e.angle===null?'':e.angle,true),cell(STATES[e.state]||''),cell(e.text)].join(','));
+  const rows=[['時間（ISO 8601）','類型','角度變化（°）','裝置狀態','事發附近路段','事件內容'].map(x=>cell(x)).join(',')];
+  for(const e of events)rows.push([cell(new Date(e.at).toISOString()),cell(EVENT_TYPES[e.type]||'舊紀錄'),cell(e.angle===null?'':e.angle,true),cell(STATES[e.state]||''),cell(e.roadName||''),cell(e.text)].join(','));
   return '\uFEFF'+rows.join('\r\n')+'\r\n';
 }
 export function monitorView({connected,busy,status,last,now,suspended,invalid}){

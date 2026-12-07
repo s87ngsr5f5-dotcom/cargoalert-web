@@ -1,65 +1,70 @@
-/* CargoAlert Precision Instrument Theme
- * Built following unslop (CC BY 4.0 Damir Sokolovsky @heydamir) & ui-ux-pro-max:
- * - Neutral graphite ramp (#0e0f11 -> #15171a -> #1c1f24), 8% hairlines, zero surface washes/glows
- * - Quiet chrome: off-white primary CTA on dark, dark ink primary CTA on light
- * - Semantic color reserved strictly for live telemetry moments (gauges, truck straps, status dots, active alarm)
- * - 4px spacing grid, nested radii (16 -> 10 -> 6), tabular numerals, single easing curve
+/* CargoAlert v4.0 Graphite-Navy Fleet Monitoring Design System
+ * - Canvas #0B111B, Card #152131, low-contrast cool-blue top hero accent only
+ * - Fine engineering grid strictly limited to truck bed diagram (.cargo-model-canvas / SVG)
+ * - No full-page background images, no neon glows, no glassmorphism blur, no full-page animations
+ * - Cool blue for general actions; green normal, amber attention, red loose/alarm, gray offline/stale (all with text)
+ * - Sensor #1 (#38BDF8 sky-blue) & Sensor #2 (#818CF8 steel-indigo) — never orange as a permanent status color
+ * - Accessible Light Mode with high WCAG contrast
  */
 
 :root {
-  --ca-bg-deep: #0b0c0e;
-  --ca-bg: #111215;
-  --ca-surface: #17191d;
-  --ca-surface-2: #1e2126;
-  --ca-surface-3: #262a31;
-  --ca-border: rgba(237, 239, 242, 0.08);
-  --ca-border-hi: rgba(237, 239, 242, 0.15);
-  --ca-ink: #edeff2;
-  --ca-ink-secondary: #a2a8b3;
-  --ca-muted: #7c8390;
+  --ca-bg-deep: #070C14;
+  --ca-bg: #0B111B;
+  --ca-surface: #152131;
+  --ca-surface-2: #1B293D;
+  --ca-surface-3: #22334C;
+  --ca-border: rgba(148, 179, 214, 0.14);
+  --ca-border-hi: rgba(148, 179, 214, 0.28);
+  --ca-ink: #EDF2F8;
+  --ca-ink-secondary: #A9B8CB;
+  --ca-muted: #7C8FA6;
 
-  /* Primary chrome button: calm tactile off-white */
-  --ca-cta-bg: #edeff2;
-  --ca-cta-fg: #111215;
-  --ca-cta-hover: #ffffff;
+  /* Cool blue for primary general actions */
+  --ca-cta-bg: #3B82F6;
+  --ca-cta-fg: #FFFFFF;
+  --ca-cta-hover: #2563EB;
 
-  /* Semantic telemetry colors (toned to sit inside graphite) */
-  --ca-teal: #3ecf8e;
-  --ca-teal-bg: rgba(62, 207, 142, 0.12);
-  --ca-s1: #3ecf8e;
-  --ca-s2: #e5993e;
-  --ca-amber: #e5a63e;
-  --ca-amber-bg: rgba(229, 166, 62, 0.12);
-  --ca-red: #e5484d;
-  --ca-red-bg: rgba(229, 72, 77, 0.14);
+  /* Semantic colors */
+  --ca-teal: #22C55E;
+  --ca-teal-bg: rgba(34, 197, 94, 0.13);
+  --ca-s1: #38BDF8;
+  --ca-s2: #818CF8;
+  --ca-amber: #F59E0B;
+  --ca-amber-bg: rgba(245, 158, 11, 0.14);
+  --ca-red: #EF4444;
+  --ca-red-bg: rgba(239, 68, 68, 0.16);
+  --ca-gray: #94A3B8;
+  --ca-gray-bg: rgba(148, 163, 184, 0.13);
 
   --ca-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html[data-theme="light"] {
-  --ca-bg-deep: #f1f2f4;
-  --ca-bg: #f7f8f9;
-  --ca-surface: #ffffff;
-  --ca-surface-2: #f2f3f5;
-  --ca-surface-3: #e7e9ed;
-  --ca-border: rgba(20, 22, 26, 0.09);
-  --ca-border-hi: rgba(20, 22, 26, 0.18);
-  --ca-ink: #16181c;
-  --ca-ink-secondary: #4e545f;
-  --ca-muted: #6e7582;
+  --ca-bg-deep: #E8EEF5;
+  --ca-bg: #F3F6FA;
+  --ca-surface: #FFFFFF;
+  --ca-surface-2: #F1F5F9;
+  --ca-surface-3: #E2E8F0;
+  --ca-border: rgba(15, 23, 42, 0.11);
+  --ca-border-hi: rgba(15, 23, 42, 0.24);
+  --ca-ink: #0F172A;
+  --ca-ink-secondary: #334155;
+  --ca-muted: #475569;
 
-  --ca-cta-bg: #16181c;
-  --ca-cta-fg: #ffffff;
-  --ca-cta-hover: #2a2e36;
+  --ca-cta-bg: #1D4ED8;
+  --ca-cta-fg: #FFFFFF;
+  --ca-cta-hover: #1E40AF;
 
-  --ca-teal: #15803d;
-  --ca-teal-bg: rgba(21, 128, 61, 0.10);
-  --ca-s1: #15803d;
-  --ca-s2: #b45309;
-  --ca-amber: #b45309;
-  --ca-amber-bg: rgba(180, 83, 9, 0.10);
-  --ca-red: #dc2626;
-  --ca-red-bg: rgba(220, 38, 38, 0.10);
+  --ca-teal: #15803D;
+  --ca-teal-bg: rgba(21, 128, 61, 0.11);
+  --ca-s1: #0284C7;
+  --ca-s2: #4F46E5;
+  --ca-amber: #B45309;
+  --ca-amber-bg: rgba(180, 83, 9, 0.12);
+  --ca-red: #DC2626;
+  --ca-red-bg: rgba(220, 38, 38, 0.11);
+  --ca-gray: #475569;
+  --ca-gray-bg: rgba(100, 116, 139, 0.12);
 }
 
 *, *::before, *::after {
@@ -84,10 +89,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Top Navigation Bar (56px rhythm, quiet hairline) */
+/* Top Navigation Bar (solid crisp surface, no glass blur) */
 header {
-  background: color-mix(in srgb, var(--ca-bg) 92%, transparent) !important;
-  backdrop-filter: blur(10px);
+  background: var(--ca-bg) !important;
+  backdrop-filter: none !important;
   border-bottom: 1px solid var(--ca-border) !important;
   padding: 12px max(24px, calc((100vw - 1280px) / 2)) !important;
   position: sticky;
@@ -171,6 +176,60 @@ nav .nav-active {
   background: var(--ca-surface-2) !important;
   color: var(--ca-ink) !important;
   transform: none !important;
+}
+/* Segmented Light / Dark Mode Switch (Light Industrial & Dark Carbon) */
+.theme-toggle-btn.theme-switch {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 2px;
+  padding: 3px !important;
+  min-height: 38px !important;
+  height: 38px !important;
+  border-radius: 8px !important;
+  background: var(--ca-surface-2) !important;
+  border: 1px solid var(--ca-border-hi) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+.theme-toggle-btn.theme-switch .theme-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ca-muted);
+  transition: background 140ms ease, color 140ms ease;
+  white-space: nowrap;
+}
+.theme-toggle-btn.theme-switch .theme-opt svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.theme-toggle-btn.theme-switch .theme-opt.is-active {
+  background: var(--ca-surface);
+  color: var(--ca-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+html[data-theme="light"] .theme-toggle-btn.theme-switch {
+  background: #E2E6EA !important;
+  border-color: #C3CCD5 !important;
+}
+html[data-theme="light"] .theme-toggle-btn.theme-switch .theme-opt.is-active {
+  background: #FFFFFF;
+  color: #181C20;
+  border: 1px solid #D0D7DE;
+}
+html[data-theme="dark"] .theme-toggle-btn.theme-switch {
+  background: #0F141A !important;
+  border-color: #2A3544 !important;
+}
+html[data-theme="dark"] .theme-toggle-btn.theme-switch .theme-opt.is-active {
+  background: #232D3B;
+  color: #F3F6FA;
+  border: 1px solid #3B4A5E;
 }
 
 main {
@@ -692,29 +751,29 @@ html[data-theme="light"] .sensor-gauge-card {
   overflow: visible;
   shape-rendering: geometricPrecision;
 }
-.dial-bezel-outer { fill: #1c1f24 !important; stroke: rgba(255, 255, 255, 0.12) !important; stroke-width: 1; }
-.dial-face-bg { fill: #0e1013 !important; stroke: rgba(255, 255, 255, 0.06) !important; stroke-width: 1; }
-.dial-inner-ring { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }
-.dial-track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 10; }
-.dial-zone-ok { fill: none; stroke: #3ecf8e; stroke-width: 8; opacity: 0.88; }
-.dial-zone-warn { fill: none; stroke: #e5a63e; stroke-width: 8; opacity: 0.88; }
-.dial-zone-alarm { fill: none; stroke: #e5484d; stroke-width: 8; opacity: 0.88; }
-.dial-live-sweep { fill: none; stroke: #3ecf8e; stroke-width: 5; stroke-linecap: round; opacity: 0.9; }
-.dial-limit-line { stroke: #e5484d; stroke-width: 1.6; stroke-dasharray: 3 3; opacity: 0.85; }
-.dial-tick-major { stroke: #d4d8df; stroke-width: 1.6; stroke-linecap: round; opacity: 0.85; }
-.dial-tick-minor { stroke: #6e7582; stroke-width: 1; stroke-linecap: round; opacity: 0.55; }
-.dial-tick-limit { stroke: #e5484d; stroke-width: 2.2; stroke-linecap: round; }
-.dial-lbl { font-size: 11px; font-weight: 500; fill: #8b929e; }
-.dial-lbl-zero { font-size: 12px; font-weight: 600; fill: #edeff2; }
-.dial-lbl-limit { font-size: 12px; font-weight: 600; fill: #f26469; }
+.dial-bezel-outer { fill: #1B293D !important; stroke: rgba(148, 179, 214, 0.18) !important; stroke-width: 1; }
+.dial-face-bg { fill: #0B111B !important; stroke: rgba(148, 179, 214, 0.1) !important; stroke-width: 1; }
+.dial-inner-ring { fill: none; stroke: rgba(148, 179, 214, 0.1); stroke-width: 1; }
+.dial-track { fill: none; stroke: rgba(148, 179, 214, 0.12); stroke-width: 10; }
+.dial-zone-ok { fill: none; stroke: #22C55E; stroke-width: 8; opacity: 0.88; }
+.dial-zone-warn { fill: none; stroke: #F59E0B; stroke-width: 8; opacity: 0.88; }
+.dial-zone-alarm { fill: none; stroke: #EF4444; stroke-width: 8; opacity: 0.88; }
+.dial-live-sweep { fill: none; stroke: #22C55E; stroke-width: 5; stroke-linecap: round; opacity: 0.92; }
+.dial-limit-line { stroke: #EF4444; stroke-width: 1.6; stroke-dasharray: 3 3; opacity: 0.85; }
+.dial-tick-major { stroke: #CBD5E1; stroke-width: 1.6; stroke-linecap: round; opacity: 0.85; }
+.dial-tick-minor { stroke: #64748B; stroke-width: 1; stroke-linecap: round; opacity: 0.55; }
+.dial-tick-limit { stroke: #EF4444; stroke-width: 2.2; stroke-linecap: round; }
+.dial-lbl { font-size: 11px; font-weight: 500; fill: #94A3B8; }
+.dial-lbl-zero { font-size: 12px; font-weight: 600; fill: #EDF2F8; }
+.dial-lbl-limit { font-size: 12px; font-weight: 600; fill: #F87171; }
 
 .dial-needle { transition: transform 60ms linear; }
-.dial-needle-blade { fill: #edeff2; }
-.dial-needle-highlight { stroke: rgba(255, 255, 255, 0.5); stroke-width: 1; }
-.dial-hub-outer { fill: #262a31 !important; stroke: #edeff2; stroke-width: 1.8; }
-.dial-hub-inner { fill: #111215; }
-.dial-readout-box { fill: #14161a; stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; }
-.dial-readout { font-size: 25px; font-weight: 600; fill: #edeff2; letter-spacing: -0.02em; }
+.dial-needle-blade { fill: #EDF2F8; }
+.dial-needle-highlight { stroke: rgba(255, 255, 255, 0.45); stroke-width: 1; }
+.dial-hub-outer { fill: #22334C !important; stroke: #EDF2F8; stroke-width: 1.8; }
+.dial-hub-inner { fill: #0B111B; }
+.dial-readout-box { fill: #101A28; stroke: rgba(148, 179, 214, 0.2); stroke-width: 1; }
+.dial-readout { font-size: 25px; font-weight: 600; fill: #EDF2F8; letter-spacing: -0.02em; }
 
 .crisp-dial-svg[data-state="normal"] .dial-readout { fill: #3ecf8e; }
 .crisp-dial-svg[data-state="confirming"] .dial-needle-blade,
@@ -992,7 +1051,7 @@ footer {
   padding: 20px 24px !important;
 }
 
-.remote-login, .remote-monitor, #cargoModelSection, #monitor, #history {
+.remote-login, .remote-monitor, #cargoModelSection, #monitor, #history, #trendChartBox, #events-section {
   scroll-margin-top: 76px;
 }
 
@@ -1015,29 +1074,33 @@ footer {
    v3.8: Hero Dual Sensor Cards, Stale "最後已知值" & Trend Chart
    ============================================================ */
 .hero-monitor {
-  border-width: 1.5px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  border-width: 1px !important;
+  border-color: var(--ca-border-hi) !important;
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.085) 0%, rgba(21, 33, 49, 0) 150px), var(--ca-surface) !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .hero-monitor {
+  background: linear-gradient(180deg, rgba(29, 78, 216, 0.055) 0%, rgba(255, 255, 255, 0) 140px), var(--ca-surface) !important;
 }
 .hero-sensor-grid {
   gap: 16px;
 }
 .hero-sensor-card {
   cursor: pointer;
-  transition: border-color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+  transition: border-color 160ms var(--ca-ease), background-color 160ms var(--ca-ease);
 }
 .hero-sensor-card:hover,
 .hero-sensor-card:focus-visible {
-  transform: translateY(-2px);
-  border-color: rgba(56, 189, 248, 0.55);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.26);
+  border-color: var(--ca-cta-bg) !important;
   outline: none;
 }
 .hero-sensor-card[data-state="alarm"] {
-  border-color: #ef4444;
-  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45), 0 10px 28px rgba(239, 68, 68, 0.22);
+  border-color: var(--ca-red) !important;
+  box-shadow: none !important;
 }
-.hero-sensor-card[data-state="stale"] {
-  border-color: rgba(245, 158, 11, 0.55);
+.hero-sensor-card[data-state="stale"],
+.hero-sensor-card[data-state="offline"] {
+  border-color: rgba(148, 163, 184, 0.42) !important;
 }
 .sensor-head-left {
   display: flex;
@@ -1118,8 +1181,8 @@ footer {
   height: 3px;
   border-radius: 2px;
 }
-.legend-line.s1 { background: #38bdf8; }
-.legend-line.s2 { background: #f59e0b; }
+.legend-line.s1 { background: var(--ca-s1); }
+.legend-line.s2 { background: var(--ca-s2); }
 .legend-line.thr {
   background: repeating-linear-gradient(90deg, #ef4444 0 5px, transparent 5px 9px);
 }
@@ -1170,8 +1233,8 @@ footer {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.trend-line.s1 { stroke: #38bdf8; }
-.trend-line.s2 { stroke: #f59e0b; }
+.trend-line.s1 { stroke: var(--ca-s1); }
+.trend-line.s2 { stroke: var(--ca-s2); }
 .trend-cursor-line {
   stroke: rgba(248, 113, 113, 0.65);
   stroke-width: 1.25;
@@ -1289,4 +1352,1982 @@ html[data-theme="light"] .trend-explain-desc { color: #1e293b; }
 @media (max-width: 720px) {
   .trend-head { flex-direction: column; gap: 6px; }
   .sensor-card-foot { flex-direction: column; align-items: flex-start; gap: 2px; }
+}
+
+/* ==================== CargoAlert v3.9 P0/P1 Operational UX ==================== */
+html, body { overflow-x: clip; max-width: 100%; }
+
+.demo-fixed-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: rgba(217, 119, 6, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.65);
+}
+.demo-fixed-banner strong {
+  display: block;
+  font-size: 14px;
+  color: #fde68a;
+  letter-spacing: 0.02em;
+}
+.demo-fixed-banner span {
+  display: block;
+  font-size: 12px;
+  color: #fef3c7;
+  margin-top: 2px;
+}
+
+.hero-h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.hero-freshness {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ca-muted, #9ca3af);
+  font-variant-numeric: tabular-nums;
+}
+
+.overall-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  margin: 10px 0 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.overall-status-bar[data-state="alarm"] {
+  background: rgba(229, 72, 77, 0.14);
+  border-color: rgba(229, 72, 77, 0.55);
+}
+.overall-status-bar[data-state="stale"],
+.overall-status-bar[data-state="confirming"],
+.overall-status-bar[data-state="uncalibrated"] {
+  background: rgba(229, 166, 62, 0.12);
+  border-color: rgba(229, 166, 62, 0.45);
+}
+.overall-status-bar[data-state="normal"] {
+  background: rgba(62, 207, 142, 0.1);
+  border-color: rgba(62, 207, 142, 0.35);
+}
+.overall-status-bar p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  flex: 1 1 240px;
+}
+
+.sensor-angle-banner {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  margin: 6px 0 4px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.angle-readout-text {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  display: inline-block !important;
+}
+.angle-limit-chip {
+  font-size: 12px;
+  color: var(--ca-muted, #9ca3af);
+}
+.angle-status-note {
+  width: 100%;
+  font-size: 12px;
+  color: var(--ca-muted, #9ca3af);
+}
+
+.sensor-state-pill[data-state="no_data"],
+.sensor-state-pill[data-state="offline"] {
+  background: rgba(148, 163, 184, 0.14) !important;
+  color: #cbd5e1 !important;
+  border-color: rgba(148, 163, 184, 0.35) !important;
+}
+.sensor-state-pill[data-state="stale"],
+.sensor-state-pill[data-state="uncalibrated"] {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #fbbf24 !important;
+  border-color: rgba(245, 158, 11, 0.45) !important;
+}
+
+.remote-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.summary-tile {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+}
+.summary-tile .summary-k {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ca-muted, #9ca3af);
+  margin-bottom: 4px;
+}
+.summary-tile strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.summary-tile small {
+  display: block;
+  font-size: 12px;
+  color: var(--ca-muted, #9ca3af);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+
+.entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 10px;
+}
+.entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.entry-actions button,
+.demo-buttons button,
+.recal-controls button,
+.remote-actions button {
+  min-height: 44px;
+}
+.demo-panel-inline {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.demo-panel-inline h3 { margin: 0; font-size: 14px; }
+.demo-alarm-btn {
+  border-color: rgba(239, 68, 68, 0.45) !important;
+}
+
+.alt-connect-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+.alt-connect-box h3 { margin: 0 0 8px; font-size: 14px; }
+.hotspot-steps {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.hotspot-steps li { margin-bottom: 4px; }
+
+.pretrip-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0;
+}
+.pretrip-group {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pretrip-subhead {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.recal-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.recal-status-row .recal-status { margin: 0; }
+.recal-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.recal-check input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.line-state-pill,
+.ack-state-pill,
+.pill[data-tone] {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+[data-tone="info"] { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+[data-tone="ok"]   { background: rgba(62, 207, 142, 0.16); color: #6ee7b7; border-color: rgba(62, 207, 142, 0.45); }
+[data-tone="wait"] { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+[data-tone="warn"] { background: rgba(249, 115, 22, 0.18); color: #fdba74; border-color: rgba(249, 115, 22, 0.5); }
+[data-tone="err"]  { background: rgba(239, 68, 68, 0.18);  color: #fca5a5; border-color: rgba(239, 68, 68, 0.5); }
+[data-tone="demo"] { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.45); }
+[data-tone="muted"]{ background: rgba(148, 163, 184, 0.12); color: #94a3b8; border-color: rgba(148, 163, 184, 0.3); }
+
+.cell-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--ca-muted, #9ca3af);
+  line-height: 1.35;
+}
+.event-summary-line {
+  font-weight: 600;
+  margin: 4px 0 2px;
+  line-height: 1.4;
+}
+.sim-badge {
+  background: rgba(168, 85, 247, 0.2) !important;
+  color: #e9d5ff !important;
+  border: 1px solid rgba(168, 85, 247, 0.45) !important;
+  margin-left: 6px;
+}
+
+.thresholds-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 10px 0;
+  font-size: 12.5px;
+}
+
+.diag-details { padding: 0 !important; overflow: hidden; }
+.diag-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+  list-style: none;
+  min-height: 48px;
+}
+.diag-summary::-webkit-details-marker { display: none; }
+.diag-summary > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.diag-expand-hint {
+  font-size: 12px;
+  color: var(--ca-muted, #9ca3af);
+  white-space: nowrap;
+}
+.diag-details[open] .diag-expand-hint { display: none; }
+.diag-details-body {
+  padding: 0 18px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.diag-extra-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+/* Light theme overrides for v3.9 */
+html[data-theme="light"] .demo-fixed-banner { background: #fef3c7; border-color: #f59e0b; }
+html[data-theme="light"] .demo-fixed-banner strong { color: #92400e; }
+html[data-theme="light"] .demo-fixed-banner span { color: #78350f; }
+html[data-theme="light"] .overall-status-bar,
+html[data-theme="light"] .summary-tile,
+html[data-theme="light"] .pretrip-group,
+html[data-theme="light"] .sensor-angle-banner { background: #f8fafc; border-color: #cbd5e1; }
+html[data-theme="light"] .overall-status-bar[data-state="alarm"] { background: #fef2f2; border-color: #ef4444; }
+html[data-theme="light"] .overall-status-bar[data-state="normal"] { background: #ecfdf5; border-color: #10b981; }
+html[data-theme="light"] [data-tone="info"] { background: #e0f2fe; color: #0369a1; border-color: #38bdf8; }
+html[data-theme="light"] [data-tone="ok"]   { background: #dcfce7; color: #15803d; border-color: #4ade80; }
+html[data-theme="light"] [data-tone="wait"] { background: #fef3c7; color: #b45309; border-color: #f59e0b; }
+html[data-theme="light"] [data-tone="warn"] { background: #ffedd5; color: #c2410c; border-color: #fb923c; }
+html[data-theme="light"] [data-tone="err"]  { background: #fee2e2; color: #b91c1c; border-color: #f87171; }
+html[data-theme="light"] [data-tone="demo"] { background: #f3e8ff; color: #7e22ce; border-color: #c084fc; }
+html[data-theme="light"] [data-tone="muted"]{ background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+html[data-theme="light"] .alt-connect-box { background: #f0f9ff; border-color: #7dd3fc; }
+html[data-theme="light"] .diag-details-body { border-top-color: #e2e8f0; }
+
+/* Mobile responsive (<= 768px): zero horizontal overflow, crisp stacking, generous tap targets */
+@media (max-width: 768px) {
+  header { position: static !important; flex-wrap: wrap; gap: 8px; padding: 10px 12px !important; }
+  header nav { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+  header nav a, header nav button { min-height: 38px; padding: 6px 10px; font-size: 13px; }
+  main { padding: 12px !important; max-width: 100%; overflow-x: clip; }
+  .card, .hero-monitor, .remote-login, .pretrip-card, .cargo-model-card { max-width: 100%; overflow-x: clip; }
+  .remote-summary-strip,
+  .pretrip-split,
+  .diag-extra-grid,
+  .dual-gauge-grid,
+  .diag-grid,
+  .lower-grid,
+  .demo-grid,
+  .remote-values { grid-template-columns: 1fr !important; }
+  .demo-fixed-banner { flex-direction: column; align-items: flex-start; }
+  .entry-actions,
+  .demo-buttons,
+  .remote-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .entry-actions button,
+  .demo-buttons button,
+  .remote-actions button { width: 100%; }
+  .history-controls { width: 100%; flex-wrap: wrap; gap: 8px; }
+  .table-wrap { overflow-x: visible; max-width: 100%; }
+  .table-wrap table,
+  .table-wrap tbody,
+  .table-wrap tr,
+  .table-wrap td { display: block; width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
+  .table-wrap thead { display: none; }
+  .table-wrap tr {
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.025);
+  }
+  html[data-theme="light"] .table-wrap tr {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+  }
+  .table-wrap td {
+    padding: 4px 0 !important;
+    border: 0 !important;
+    word-break: break-word;
+  }
+  .table-wrap td[data-label]::before {
+    content: attr(data-label) "：";
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ca-muted, #94a3b8);
+    margin-right: 6px;
+  }
+  .model-layout { grid-template-columns: 1fr !important; }
+  .copy-address { flex-direction: column; }
+  .copy-address input, .copy-address button { width: 100%; }
+}
+
+
+/* ==================== CargoAlert v4.0 Graphite-Navy Polish & New Components ==================== */
+
+/* Eliminate all residual orange channel colors on Sensor #2 across model, cards, tags & charts */
+.cm-sensor-1 .cm-node-bg { fill: #0284C7 !important; }
+.cm-sensor-2 .cm-node-bg { fill: #4F46E5 !important; }
+.cm-slot-alarm .cm-node-bg { fill: #DC2626 !important; }
+.cm-slot-confirming .cm-node-bg { fill: #D97706 !important; }
+.cm-slot-sensor_error .cm-node-bg { fill: #B91C1C !important; }
+.placement-card.placement-s1 { border-left: 3px solid var(--ca-s1) !important; }
+.placement-card.placement-s2 { border-left: 3px solid var(--ca-s2) !important; }
+.trend-swatch.s1 { background: var(--ca-s1) !important; }
+.trend-swatch.s2 { background: var(--ca-s2) !important; }
+.event-sensor-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--ca-border-hi) !important;
+  background: var(--ca-surface-2) !important;
+  color: var(--ca-ink) !important;
+}
+.event-sensor-tag.s1 {
+  background: color-mix(in srgb, var(--ca-s1) 14%, var(--ca-surface-2)) !important;
+  border-color: color-mix(in srgb, var(--ca-s1) 48%, var(--ca-border)) !important;
+  color: var(--ca-s1) !important;
+}
+.event-sensor-tag.s2 {
+  background: color-mix(in srgb, var(--ca-s2) 16%, var(--ca-surface-2)) !important;
+  border-color: color-mix(in srgb, var(--ca-s2) 50%, var(--ca-border)) !important;
+  color: var(--ca-s2) !important;
+}
+.event-sensor-tag.s0 {
+  background: var(--ca-surface-2) !important;
+  color: var(--ca-ink-secondary) !important;
+}
+
+/* Bold tabular-nums angle readout hierarchy */
+.sensor-angle-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 12px;
+  margin: 8px 0 4px;
+  border-radius: 10px;
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border);
+}
+.angle-readout-text {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ca-ink);
+  font-variant-numeric: tabular-nums;
+}
+.sensor-gauge-card[data-state="normal"] .angle-readout-text { color: var(--ca-teal); }
+.sensor-gauge-card[data-state="confirming"] .angle-readout-text,
+.sensor-gauge-card[data-state="warning"] .angle-readout-text { color: var(--ca-amber); }
+.sensor-gauge-card[data-state="alarm"] .angle-readout-text,
+.sensor-gauge-card[data-state="sensor_error"] .angle-readout-text { color: var(--ca-red); }
+.sensor-gauge-card[data-state="offline"] .angle-readout-text,
+.sensor-gauge-card[data-state="stale"] .angle-readout-text { color: var(--ca-gray); }
+.angle-limit-chip {
+  font-size: 11.5px;
+  color: var(--ca-muted);
+  font-variant-numeric: tabular-nums;
+}
+.angle-status-note {
+  font-size: 12px;
+  color: var(--ca-ink-secondary);
+}
+
+/* Independent 3-state chips inside Alarm Banner (束帶警報 / 網頁靜音 / LINE 人員確認) */
+.alarm-banner {
+  background: #7F1D1D !important;
+  border: 1px solid var(--ca-red) !important;
+  border-radius: 12px !important;
+  padding: 14px 18px !important;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.alarm-banner[data-muted="true"] {
+  background: #5C1D24 !important;
+  border-color: #F87171 !important;
+}
+.alarm-banner-main { flex: 1 1 320px; min-width: 0; }
+.alarm-state-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.alarm-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(11, 17, 27, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+}
+.alarm-chip[data-chip="muted"] {
+  background: rgba(245, 158, 11, 0.28);
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #FEF3C7;
+}
+.alarm-chip[data-chip="acked"] {
+  background: rgba(34, 197, 94, 0.25);
+  border-color: rgba(74, 222, 128, 0.6);
+  color: #DCFCE7;
+}
+.alarm-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.alarm-banner-actions button {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-weight: 600 !important;
+}
+
+/* Pre-trip 4-item split status tones */
+.pretrip-item[data-tone="ok"] { border-color: color-mix(in srgb, var(--ca-teal) 45%, var(--ca-border)) !important; }
+.pretrip-item[data-tone="ok"] strong::before { background: var(--ca-teal) !important; }
+.pretrip-item[data-tone="warn"] { border-color: color-mix(in srgb, var(--ca-amber) 45%, var(--ca-border)) !important; }
+.pretrip-item[data-tone="warn"] strong::before { background: var(--ca-amber) !important; }
+.pretrip-item[data-tone="err"] { border-color: color-mix(in srgb, var(--ca-red) 50%, var(--ca-border)) !important; }
+.pretrip-item[data-tone="err"] strong::before { background: var(--ca-red) !important; }
+.pretrip-item[data-tone="muted"] strong::before { background: var(--ca-gray) !important; }
+
+/* Static Host (GitHub Pages) Official Worker Redirect Notice */
+.static-host-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.42);
+}
+.static-host-banner strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ca-ink);
+  margin-bottom: 2px;
+}
+.static-host-banner p {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  color: var(--ca-ink-secondary) !important;
+}
+.static-host-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.worker-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--ca-cta-bg);
+  color: var(--ca-cta-fg) !important;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--ca-cta-bg);
+}
+.worker-link-btn:hover { background: var(--ca-cta-hover); }
+
+/* 30-day Remembered Device Session Bar & Checkbox */
+.remember-session-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border-hi);
+}
+.remember-session-meta strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ca-ink);
+}
+.remember-session-meta span {
+  display: block;
+  font-size: 12px;
+  color: var(--ca-muted);
+  margin-top: 2px;
+}
+.remember-session-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.remember-check-row {
+  grid-column: 1 / -1;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--ca-ink-secondary) !important;
+  font-size: 13px !important;
+  cursor: pointer;
+}
+.remember-check-row input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--ca-cta-bg);
+}
+
+/* Overall status bar + summary tiles in Graphite-Navy */
+.overall-status-bar {
+  background: var(--ca-surface-2) !important;
+  border: 1px solid var(--ca-border) !important;
+}
+.overall-status-bar[data-state="normal"] {
+  border-color: color-mix(in srgb, var(--ca-teal) 45%, var(--ca-border)) !important;
+}
+.overall-status-bar[data-state="confirming"] {
+  border-color: color-mix(in srgb, var(--ca-amber) 50%, var(--ca-border)) !important;
+}
+.overall-status-bar[data-state="stale"],
+.overall-status-bar[data-state="offline"],
+.overall-status-bar[data-state="no_data"] {
+  border-color: rgba(148, 163, 184, 0.35) !important;
+}
+.remote-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.summary-tile {
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.summary-k {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ca-muted);
+  margin-bottom: 3px;
+}
+.summary-tile strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ca-ink);
+  line-height: 1.35;
+}
+.summary-tile small {
+  display: block;
+  font-size: 12px;
+  color: var(--ca-ink-secondary);
+  margin-top: 3px;
+}
+.pretrip-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0;
+}
+.pretrip-group {
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.entry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.entry-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.demo-panel-inline {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border-hi);
+}
+.alt-connect-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+.hotspot-steps {
+  margin: 8px 0 10px;
+  padding-left: 20px;
+  color: var(--ca-ink-secondary);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.copy-address { display: flex; gap: 8px; }
+.copy-address input { flex: 1 1 auto; }
+
+/* High-contrast Light Mode refinements */
+html[data-theme="light"] .static-host-banner {
+  background: #EFF6FF;
+  border-color: #93C5FD;
+}
+html[data-theme="light"] .remember-session-bar {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+}
+html[data-theme="light"] .dial-bezel-outer { fill: #E2E8F0 !important; stroke: #94A3B8 !important; }
+html[data-theme="light"] .dial-face-bg { fill: #F8FAFC !important; stroke: #CBD5E1 !important; }
+html[data-theme="light"] .dial-inner-ring { stroke: rgba(15, 23, 42, 0.12); }
+html[data-theme="light"] .dial-track { stroke: rgba(15, 23, 42, 0.12); }
+html[data-theme="light"] .dial-tick-major { stroke: #334155; }
+html[data-theme="light"] .dial-tick-minor { stroke: #94A3B8; }
+html[data-theme="light"] .dial-lbl { fill: #475569; }
+html[data-theme="light"] .dial-lbl-zero { fill: #0F172A; }
+html[data-theme="light"] .dial-lbl-limit { fill: #DC2626; }
+html[data-theme="light"] .dial-needle-blade { fill: #0F172A; }
+html[data-theme="light"] .dial-hub-outer { fill: #CBD5E1 !important; stroke: #0F172A; }
+html[data-theme="light"] .dial-hub-inner { fill: #FFFFFF; }
+html[data-theme="light"] .dial-readout-box { fill: #FFFFFF; stroke: #CBD5E1; }
+html[data-theme="light"] .dial-readout { fill: #0F172A; }
+html[data-theme="light"] .crisp-dial-svg[data-state="normal"] .dial-readout { fill: #15803D; }
+html[data-theme="light"] .crisp-dial-svg[data-state="alarm"] .dial-readout-box,
+html[data-theme="light"] .crisp-dial-svg[data-state="sensor_error"] .dial-readout-box { fill: #FEF2F2; stroke: #DC2626; }
+html[data-theme="light"] .crisp-dial-svg[data-state="alarm"] .dial-readout,
+html[data-theme="light"] .crisp-dial-svg[data-state="sensor_error"] .dial-readout { fill: #B91C1C; }
+
+@media (max-width: 768px) {
+  button, .worker-link-btn { min-height: 44px; }
+  .alarm-banner-actions { width: 100%; }
+  .alarm-banner-actions button { width: 100%; }
+  .remember-session-actions { width: 100%; }
+  .remember-session-actions button { flex: 1 1 auto; }
+  .static-host-actions { width: 100%; }
+  .static-host-actions a, .static-host-actions button { width: 100%; }
+}
+
+/* ==========================================================================
+   CargoAlert v5.0 — Stitch High-End Minimalist Precision Telemetry Upgrade
+   (Preserves #0B111B canvas, #152131 cards, classic SVG dial gauges & 3.5T
+    top-down/3D truck model while applying Stitch asymmetric cockpit craft)
+   ========================================================================== */
+:root {
+  --ca-font-sans: "Geist", "SF Pro Display", "Segoe UI Variable", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --ca-font-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
+  --ca-panel-inset: #0E1726;
+  --ca-border-subtle: rgba(148, 179, 214, 0.12);
+}
+
+html[data-theme="light"] {
+  --ca-panel-inset: #F8FAFC;
+  --ca-border-subtle: rgba(15, 23, 42, 0.1);
+}
+
+body {
+  font-family: var(--ca-font-sans) !important;
+}
+
+.angle-readout-text,
+.angle-limit-chip,
+.sensor-last-seen,
+.hero-freshness,
+.risk-meter-head,
+.dial-readout,
+.dial-lbl,
+.events time,
+.table-wrap td,
+.remote-values strong,
+.summary-tile strong,
+#roadModeBadge,
+#remoteRoadBadge,
+#trendPeak,
+code {
+  font-family: var(--ca-font-mono) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural 56px Top Navigation Bar with Crisp Bottom Indicator */
+header {
+  min-height: 56px;
+  padding: 8px max(24px, calc((100vw - 1340px) / 2)) !important;
+  border-bottom: 1px solid var(--ca-border-subtle) !important;
+}
+
+.brand strong {
+  font-size: 15.5px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 769px) {
+  nav {
+    gap: 6px;
+  }
+  nav a {
+    border-radius: 6px !important;
+    height: 40px;
+    padding: 0 12px !important;
+    border-bottom: 2px solid transparent;
+  }
+  nav a.nav-active {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 2px solid var(--ca-cta-bg) !important;
+    border-radius: 0 !important;
+    color: var(--ca-ink) !important;
+    font-weight: 600 !important;
+  }
+}
+
+/* Wider Precision Desktop Container */
+main {
+  max-width: 1340px !important;
+  padding: 20px 24px 36px !important;
+}
+
+/* Consistent 12px Precision Instrument Corners & Hairline Borders */
+.card, .pretrip-card, .roadmode-card {
+  border-radius: 12px !important;
+  border: 1px solid var(--ca-border-subtle) !important;
+  padding: 18px 22px !important;
+  margin-bottom: 16px !important;
+}
+
+.hero-h1 {
+  font-size: 20px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.25 !important;
+}
+
+.hero-freshness {
+  font-size: 12.5px !important;
+  color: var(--ca-muted) !important;
+  margin-top: 3px !important;
+}
+
+/* Stitch Restrained Crimson Command Strip (Alarm Banner) */
+.alarm-banner {
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.42) 0%, rgba(30, 15, 23, 0.94) 100%) !important;
+  border: 1px solid rgba(239, 68, 68, 0.56) !important;
+  border-left: 3px solid #EF4444 !important;
+  border-radius: 10px !important;
+  padding: 13px 16px !important;
+  margin-bottom: 14px !important;
+  align-items: center !important;
+}
+.alarm-banner[data-muted="true"] {
+  background: linear-gradient(90deg, rgba(107, 29, 42, 0.44) 0%, rgba(26, 17, 27, 0.94) 100%) !important;
+  border-color: rgba(248, 113, 113, 0.52) !important;
+  border-left-color: #F59E0B !important;
+}
+.alarm-banner strong {
+  font-size: 15.5px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.015em;
+  color: #FFF1F2 !important;
+}
+.alarm-banner p {
+  font-size: 12.5px !important;
+  color: rgba(254, 226, 226, 0.88) !important;
+  margin-top: 3px !important;
+}
+.alarm-chip {
+  font-family: var(--ca-font-mono);
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  padding: 3px 8px !important;
+  border-radius: 5px !important;
+  background: rgba(11, 17, 27, 0.62) !important;
+  border: 1px solid rgba(248, 113, 113, 0.32) !important;
+  color: #FEE2E2 !important;
+}
+.alarm-chip[data-chip="muted"] {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border-color: rgba(251, 191, 36, 0.48) !important;
+  color: #FDE68A !important;
+}
+.alarm-chip[data-chip="acked"] {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.48) !important;
+  color: #A7F3D0 !important;
+}
+.alarm-banner button {
+  background: rgba(15, 23, 42, 0.78) !important;
+  color: #FEE2E2 !important;
+  border: 1px solid rgba(248, 113, 113, 0.52) !important;
+  border-radius: 8px !important;
+  min-height: 40px !important;
+  padding: 7px 14px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+.alarm-banner button:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.24) !important;
+  border-color: #FCA5A5 !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="light"] .alarm-banner {
+  background: #FEF2F2 !important;
+  border: 1px solid #FCA5A5 !important;
+  border-left: 3px solid #DC2626 !important;
+  color: #7F1D1D !important;
+}
+html[data-theme="light"] .alarm-banner[data-muted="true"] {
+  background: #FFF7ED !important;
+  border-color: #FDBA74 !important;
+  border-left-color: #D97706 !important;
+}
+html[data-theme="light"] .alarm-banner strong { color: #7F1D1D !important; }
+html[data-theme="light"] .alarm-banner p { color: #991B1B !important; }
+html[data-theme="light"] .alarm-chip {
+  background: #FFFFFF !important;
+  border-color: #FCA5A5 !important;
+  color: #991B1B !important;
+}
+html[data-theme="light"] .alarm-chip[data-chip="muted"] {
+  background: #FEF3C7 !important;
+  border-color: #F59E0B !important;
+  color: #92400E !important;
+}
+html[data-theme="light"] .alarm-chip[data-chip="acked"] {
+  background: #DCFCE7 !important;
+  border-color: #4ADE80 !important;
+  color: #166534 !important;
+}
+html[data-theme="light"] .alarm-banner button {
+  background: #FFFFFF !important;
+  color: #991B1B !important;
+  border: 1px solid #F87171 !important;
+}
+html[data-theme="light"] .alarm-banner button:hover:not(:disabled) {
+  background: #FEE2E2 !important;
+}
+
+/* Slim Architectural Overall Status Strip */
+.overall-status-bar {
+  padding: 10px 14px !important;
+  border-radius: 10px !important;
+  background: var(--ca-panel-inset) !important;
+  margin-bottom: 14px !important;
+}
+
+/* 4G Unified Architectural 3-Column Summary Strip */
+.remote-summary-strip {
+  gap: 0 !important;
+  background: var(--ca-panel-inset) !important;
+  border: 1px solid var(--ca-border-subtle) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  margin-bottom: 14px !important;
+}
+.summary-tile {
+  background: transparent !important;
+  border: 0 !important;
+  border-right: 1px solid var(--ca-border-subtle) !important;
+  border-radius: 0 !important;
+  padding: 11px 16px !important;
+}
+.summary-tile:last-child {
+  border-right: 0 !important;
+}
+.summary-k {
+  font-size: 11px !important;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  margin-bottom: 4px !important;
+}
+.summary-tile strong {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+
+/* Dual Sensor Cards: Stitch Horizontal Precision Header + Preserved Classic SVG Dial Ring */
+.hero-sensor-grid {
+  gap: 14px !important;
+}
+.hero-sensor-card {
+  background: var(--ca-panel-inset) !important;
+  border: 1px solid var(--ca-border-subtle) !important;
+  border-radius: 12px !important;
+  padding: 16px 18px 14px !important;
+  position: relative;
+}
+.hero-sensor-card[data-state="alarm"] {
+  border-color: rgba(239, 68, 68, 0.58) !important;
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.08) 0%, rgba(14, 23, 38, 0) 96px), var(--ca-panel-inset) !important;
+}
+html[data-theme="light"] .hero-sensor-card[data-state="alarm"] {
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.05) 0%, rgba(248, 250, 252, 0) 96px), var(--ca-panel-inset) !important;
+}
+
+.sensor-angle-banner {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  column-gap: 12px !important;
+  row-gap: 3px !important;
+  padding: 10px 2px 10px !important;
+  margin: 4px 0 6px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ca-border-subtle) !important;
+  border-radius: 0 !important;
+}
+.sensor-angle-banner .angle-readout-text {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  font-size: 36px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1 !important;
+}
+.sensor-angle-banner .angle-limit-chip {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  font-size: 11.5px !important;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border-subtle);
+  color: var(--ca-muted);
+}
+.sensor-angle-banner .angle-status-note {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  font-size: 12.5px !important;
+  color: var(--ca-ink-secondary) !important;
+  text-align: right;
+}
+
+.sensor-reading-row {
+  padding: 2px 0 4px !important;
+}
+.mini-angle-gauge {
+  max-height: 176px !important;
+}
+
+.sensor-card-foot {
+  border-top: 1px solid var(--ca-border-subtle);
+  padding-top: 9px;
+  margin-top: 8px;
+}
+
+/* Asymmetric 5:7 Desktop Operations Strip (Left: Connect/Demo, Right: Pre-Trip & Single Recalibration) */
+.ops-asymmetric-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.ops-asymmetric-grid > .card {
+  margin-bottom: 0 !important;
+}
+
+@media (min-width: 1120px) {
+  .ops-asymmetric-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: stretch;
+  }
+  .ops-asymmetric-grid > .card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .ops-asymmetric-grid .connection {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+  }
+  .ops-asymmetric-grid .pretrip-split {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    flex: 1 1 auto;
+  }
+  .ops-asymmetric-grid .pretrip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .ops-asymmetric-grid .pretrip-actions {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--ca-border-subtle);
+  }
+}
+
+/* Asymmetric 7:5 Desktop Analytics & Event Log (Home Page) */
+.analytics-asymmetric-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.analytics-asymmetric-grid > .card {
+  margin-bottom: 0 !important;
+}
+
+@media (min-width: 1120px) {
+  .analytics-asymmetric-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: stretch;
+  }
+  .analytics-asymmetric-grid .trend-card-wrap {
+    order: 1;
+  }
+  .analytics-asymmetric-grid .analytics-events-card {
+    order: 2;
+    display: flex;
+    flex-direction: column;
+  }
+  .analytics-asymmetric-grid .events {
+    max-height: 310px;
+    overflow-y: auto;
+  }
+}
+
+/* 3.5T Truck Model Cockpit: Precision Micro-Grid Restricted Strictly to Truck Canvas */
+@media (min-width: 1024px) {
+  .model-layout {
+    grid-template-columns: minmax(0, 1.62fr) minmax(290px, 0.95fr) !important;
+    gap: 18px !important;
+  }
+}
+.cargo-model-canvas {
+  background-color: #090F19 !important;
+  background-image:
+    linear-gradient(to right, rgba(148, 179, 214, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 179, 214, 0.055) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+  border: 1px solid var(--ca-border-subtle) !important;
+  border-radius: 10px !important;
+}
+html[data-theme="light"] .cargo-model-canvas {
+  background-color: #F8FAFC !important;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.055) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+  border-color: #CBD5E1 !important;
+}
+
+.model-sidebar {
+  background: var(--ca-panel-inset) !important;
+  border: 1px solid var(--ca-border-subtle) !important;
+  border-radius: 10px !important;
+  padding: 14px !important;
+}
+
+/* Precision Tables & Collapsible Advanced Diagnostics Drawer */
+.table-wrap {
+  border: 1px solid var(--ca-border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.table-wrap table {
+  border-collapse: collapse;
+}
+.table-wrap th {
+  font-size: 12px !important;
+  letter-spacing: 0.02em;
+  padding: 10px 14px !important;
+  background: var(--ca-panel-inset) !important;
+  border-bottom: 1px solid var(--ca-border-subtle) !important;
+}
+.table-wrap td {
+  padding: 10px 14px !important;
+  font-size: 13px !important;
+  border-bottom: 1px solid var(--ca-border-subtle) !important;
+}
+.table-wrap tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+.diag-details {
+  padding: 0 !important;
+}
+.diag-summary {
+  padding: 14px 20px !important;
+}
+
+/* Precision Waveform Telemetry Viewport (Home #trendSvg & 4G #remoteTrend) */
+.trend-svg,
+#remoteTrend {
+  background: #090F19 !important;
+  border: 1px solid var(--ca-border-subtle) !important;
+  border-radius: 10px !important;
+  padding: 8px 6px;
+  overflow: hidden !important;
+}
+.trend-axis-txt,
+.trend-thr-txt,
+#remoteTrend text {
+  font-family: var(--ca-font-mono) !important;
+  font-variant-numeric: tabular-nums;
+}
+.trend-grid {
+  stroke: rgba(148, 179, 214, 0.1) !important;
+}
+.trend-explain {
+  background: var(--ca-panel-inset) !important;
+  border: 1px solid var(--ca-border-subtle) !important;
+  border-radius: 8px !important;
+  padding: 9px 12px !important;
+  font-size: 12.5px !important;
+  margin-top: 8px;
+}
+.trend-peak-pill {
+  font-family: var(--ca-font-mono) !important;
+  font-size: 12px !important;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--ca-panel-inset) !important;
+  border: 1px solid var(--ca-border-subtle) !important;
+  color: var(--ca-ink-secondary) !important;
+}
+html[data-theme="light"] .trend-svg,
+html[data-theme="light"] #remoteTrend {
+  background: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+}
+html[data-theme="light"] .trend-grid {
+  stroke: rgba(15, 23, 42, 0.1) !important;
+}
+html[data-theme="light"] .trend-axis-txt {
+  fill: #475569 !important;
+}
+html[data-theme="light"] .trend-thr-txt {
+  fill: #DC2626 !important;
+}
+html[data-theme="light"] .trend-danger-zone {
+  fill: rgba(220, 38, 38, 0.06) !important;
+}
+
+/* ==========================================================================
+   CargoAlert v6.0 — Modern Light Industrial Precision Instrumentation
+   (Matte brushed-aluminum housings, warm architectural concrete canvas,
+    crisp 1px machined borders, mechanical tactile controls, industrial
+    hazard-stripe alert header, and recessed dark-carbon telemetry screens
+    for the 3.5T truck model & dual-sensor oscilloscope waveforms)
+   ========================================================================== */
+
+/* 1. Light Industrial Daylight Palette (Default) */
+html[data-theme="light"] {
+  --ca-bg-deep: #DDE2E7;
+  --ca-bg: #E9ECEF;
+  --ca-surface: #F9FAF8;
+  --ca-surface-2: #F0F3F6;
+  --ca-surface-3: #E3E8ED;
+  --ca-panel-inset: #F2F4F6;
+  --ca-border: #CFD6DD;
+  --ca-border-subtle: #CFD6DD;
+  --ca-border-hi: #AEB8C2;
+  --ca-ink: #181C20;
+  --ca-ink-secondary: #434C56;
+  --ca-muted: #5C6672;
+
+  --ca-cta-bg: #1E5AA8;
+  --ca-cta-fg: #FFFFFF;
+  --ca-cta-hover: #174787;
+
+  --ca-teal: #15803D;
+  --ca-teal-bg: #DCFCE7;
+  --ca-s1: #0284C7;
+  --ca-s2: #4F46E5;
+  --ca-amber: #B45309;
+  --ca-amber-bg: #FEF3C7;
+  --ca-red: #C81E1E;
+  --ca-red-bg: #FEE2E2;
+  --ca-gray: #525B66;
+  --ca-gray-bg: #E5E9EE;
+}
+
+/* 2. Dark Carbon Industrial Night Mode (Toggleable) */
+html[data-theme="dark"] {
+  --ca-bg-deep: #0E1217;
+  --ca-bg: #12161B;
+  --ca-surface: #1A2028;
+  --ca-surface-2: #212832;
+  --ca-surface-3: #29323E;
+  --ca-panel-inset: #141920;
+  --ca-border: #2C3540;
+  --ca-border-subtle: #2C3540;
+  --ca-border-hi: #3D4856;
+  --ca-ink: #EDF0F3;
+  --ca-ink-secondary: #AEB7C2;
+  --ca-muted: #7F8A96;
+
+  --ca-cta-bg: #2F6FD0;
+  --ca-cta-fg: #FFFFFF;
+  --ca-cta-hover: #255CB0;
+}
+
+/* Crisp Architectural Industrial Header */
+html[data-theme="light"] header {
+  background: #F5F7F8 !important;
+  border-bottom: 1px solid #C5CDD5 !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+html[data-theme="light"] .brandmark {
+  background: #181C20 !important;
+  border-color: #181C20 !important;
+  color: #F9FAF8 !important;
+  border-radius: 6px !important;
+}
+html[data-theme="dark"] .brandmark {
+  background: #252D37 !important;
+  border-color: #3D4856 !important;
+  border-radius: 6px !important;
+}
+.brand small {
+  font-family: var(--ca-font-mono);
+  font-size: 11px !important;
+  letter-spacing: 0.02em;
+}
+
+/* Machined Mechanical Radii & Housing Cards */
+.card, .pretrip-card, .roadmode-card {
+  border-radius: 8px !important;
+  border: 1px solid var(--ca-border) !important;
+}
+html[data-theme="light"] .card,
+html[data-theme="light"] .pretrip-card,
+html[data-theme="light"] .roadmode-card {
+  box-shadow: 0 1px 2px rgba(24, 28, 32, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+html[data-theme="light"] .hero-monitor {
+  background: linear-gradient(180deg, rgba(30, 90, 168, 0.04) 0%, rgba(249, 250, 248, 0) 96px), var(--ca-surface) !important;
+  border-color: #BCC5CE !important;
+}
+html[data-theme="dark"] .hero-monitor {
+  background: linear-gradient(180deg, rgba(148, 163, 184, 0.05) 0%, rgba(26, 32, 40, 0) 110px), var(--ca-surface) !important;
+  border-color: #38424F !important;
+}
+
+/* Tactile Industrial Keycap Buttons & Inputs */
+button, .worker-link-btn {
+  border-radius: 6px !important;
+}
+html[data-theme="light"] button:not(.text-button):not(.seg-btn):not(.key-toggle):not(:disabled) {
+  box-shadow: 0 1px 0 rgba(24, 28, 32, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+html[data-theme="light"] button.secondary:not(:disabled),
+html[data-theme="light"] .theme-toggle-btn {
+  background: #FFFFFF !important;
+  border: 1px solid #B8C2CC !important;
+  color: #181C20 !important;
+  box-shadow: 0 1px 0 rgba(24, 28, 32, 0.08), inset 0 1px 0 #FFFFFF !important;
+}
+html[data-theme="light"] button.secondary:hover:not(:disabled),
+html[data-theme="light"] .theme-toggle-btn:hover {
+  background: #EDF1F5 !important;
+  border-color: #96A3B0 !important;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px) !important;
+}
+input[type="text"], input[type="password"], input[type="url"], select {
+  border-radius: 6px !important;
+}
+html[data-theme="light"] input[type="text"],
+html[data-theme="light"] input[type="password"],
+html[data-theme="light"] input[type="url"],
+html[data-theme="light"] select {
+  background: #FFFFFF !important;
+  border-color: #B8C2CC !important;
+}
+
+/* Industrial Nameplate Pills & Badges (Crisp 4px corners) */
+.pill, .sensor-chip, .loc-badge, .sensor-state-pill, .event-sensor-tag, .trend-peak-pill {
+  border-radius: 4px !important;
+}
+html[data-theme="light"] .sensor-chip {
+  background: #EEF2F6 !important;
+  border-color: #C2CBD4 !important;
+}
+html[data-theme="light"] .loc-badge {
+  background: #FFFFFF !important;
+  border: 1px solid #C7CFD6 !important;
+  color: #181C20 !important;
+}
+
+/* Industrial Hazard-Stripe Top Bar on Active Alarm Banner */
+.alarm-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px !important;
+  padding-top: 16px !important;
+}
+.alarm-banner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #C81E1E 0px,
+    #C81E1E 8px,
+    #FCA5A5 8px,
+    #FCA5A5 16px
+  );
+}
+.alarm-banner[data-muted="true"]::before {
+  background: repeating-linear-gradient(
+    -45deg,
+    #B45309 0px,
+    #B45309 8px,
+    #FDE68A 8px,
+    #FDE68A 16px
+  );
+}
+html[data-theme="light"] .alarm-banner {
+  background: #FDF2F2 !important;
+  border: 1px solid #DC2626 !important;
+  border-left: 4px solid #C81E1E !important;
+}
+html[data-theme="light"] .alarm-banner[data-muted="true"] {
+  background: #FFFBEB !important;
+  border-color: #D97706 !important;
+  border-left: 4px solid #B45309 !important;
+}
+html[data-theme="light"] .alarm-banner[data-muted="true"] strong {
+  color: #78350F !important;
+}
+html[data-theme="light"] .alarm-banner[data-muted="true"] p {
+  color: #92400E !important;
+}
+.alarm-chip {
+  border-radius: 4px !important;
+}
+
+/* Demo Fixed Banner (Light Industrial Caution Plate) */
+html[data-theme="light"] .demo-fixed-banner {
+  background: #FEF9E7 !important;
+  border: 1px solid #D97706 !important;
+  border-left: 4px solid #B45309 !important;
+  border-radius: 8px !important;
+}
+
+/* Dual Sensor Instrument Cards (Anodized Housing + Classic Precision Dial Ring) */
+.hero-sensor-card {
+  border-radius: 8px !important;
+}
+html[data-theme="light"] .hero-sensor-card {
+  background: #FFFFFF !important;
+  border: 1px solid #C5CDD5 !important;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 1px 2px rgba(24, 28, 32, 0.04) !important;
+}
+html[data-theme="light"] .hero-sensor-card[data-state="alarm"] {
+  border-color: #DC2626 !important;
+  border-top: 2px solid #C81E1E !important;
+  background: linear-gradient(180deg, rgba(200, 30, 30, 0.045) 0%, rgba(255, 255, 255, 0) 80px), #FFFFFF !important;
+}
+html[data-theme="light"] .hero-sensor-card[data-state="normal"] {
+  border-top: 2px solid #15803D !important;
+}
+html[data-theme="light"] .overall-status-bar {
+  background: #F2F4F6 !important;
+  border-radius: 6px !important;
+  border-color: #C7CFD6 !important;
+}
+html[data-theme="light"] .remote-summary-strip {
+  background: #FFFFFF !important;
+  border: 1px solid #C5CDD5 !important;
+  border-radius: 8px !important;
+}
+html[data-theme="light"] .summary-tile {
+  border-right-color: #DCE2E8 !important;
+}
+
+/* Light Industrial Brushed-Aluminum Dial Gauge Refinements */
+html[data-theme="light"] .dial-bezel-outer { fill: #DDE3E9 !important; stroke: #9BA6B2 !important; }
+html[data-theme="light"] .dial-face-bg { fill: #F9FAF8 !important; stroke: #C5CDD5 !important; }
+html[data-theme="light"] .dial-needle-blade { fill: #181C20 !important; }
+html[data-theme="light"] .dial-readout-box { fill: #F4F6F8 !important; stroke: #B8C2CC !important; }
+
+/* Recessed Dark-Carbon Telemetry Screens (3.5T Truck Model & Dual Oscilloscope Waveforms)
+ * Keeping the optical screen recessed dark-carbon inside the light-industrial aluminum shell
+ * gives workshop-instrument contrast for the white 3.5T truck, straps, and dual waveforms. */
+.cargo-model-canvas,
+.trend-svg,
+#remoteTrend {
+  background-color: #141B23 !important;
+  background-image:
+    linear-gradient(to right, rgba(160, 184, 208, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(160, 184, 208, 0.07) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+  border: 1px solid #2D3846 !important;
+  border-radius: 8px !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.34) !important;
+}
+html[data-theme="light"] .cargo-model-canvas,
+html[data-theme="light"] .trend-svg,
+html[data-theme="light"] #remoteTrend {
+  background-color: #141B23 !important;
+  background-image:
+    linear-gradient(to right, rgba(160, 184, 208, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(160, 184, 208, 0.075) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+  border: 2px solid #B6C0CA !important;
+  border-radius: 8px !important;
+  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.42), 0 1px 0 #FFFFFF !important;
+}
+
+/* High-contrast light typography inside recessed dark waveform screens in both themes */
+html[data-theme="light"] .trend-grid {
+  stroke: rgba(160, 184, 208, 0.14) !important;
+}
+html[data-theme="light"] .trend-axis-txt {
+  fill: #CBD5E1 !important;
+}
+html[data-theme="light"] .trend-thr-txt {
+  fill: #FCA5A5 !important;
+}
+html[data-theme="light"] .trend-danger-zone {
+  fill: rgba(239, 68, 68, 0.12) !important;
+}
+html[data-theme="light"] .trend-line.s1 {
+  stroke: #38BDF8 !important;
+}
+html[data-theme="light"] .trend-line.s2 {
+  stroke: #818CF8 !important;
+}
+
+/* Model Sidebar, Pre-Trip & Precision Tables in Light Industrial */
+html[data-theme="light"] .model-sidebar,
+html[data-theme="light"] .pretrip-group,
+html[data-theme="light"] .demo-panel-inline,
+html[data-theme="light"] .diag-panel,
+html[data-theme="light"] .remote-values > div {
+  background: #F1F4F7 !important;
+  border-color: #C8D0D8 !important;
+  border-radius: 6px !important;
+}
+html[data-theme="light"] .placement-card,
+html[data-theme="light"] .pretrip-item,
+html[data-theme="light"] .road-btn {
+  background: #FFFFFF !important;
+  border-color: #C5CDD5 !important;
+  border-radius: 6px !important;
+}
+html[data-theme="light"] .road-btn[aria-pressed="true"] {
+  border-color: #1E5AA8 !important;
+  background: #EFF5FC !important;
+}
+html[data-theme="light"] .table-wrap {
+  border-color: #C5CDD5 !important;
+  border-radius: 8px !important;
+  background: #FFFFFF !important;
+}
+html[data-theme="light"] .table-wrap th {
+  background: #EEF2F5 !important;
+  color: #3B444E !important;
+  border-bottom-color: #C5CDD5 !important;
+}
+html[data-theme="light"] .table-wrap td {
+  border-bottom-color: #E2E7EC !important;
+}
+html[data-theme="light"] tbody tr:hover {
+  background: #F4F7FA !important;
+}
+html[data-theme="light"] .model-view-switch {
+  background: #E4E9EE !important;
+  border-color: #C2CBD4 !important;
+  border-radius: 6px !important;
+}
+html[data-theme="light"] .model-view-switch .seg-btn[aria-pressed="true"] {
+  background: #FFFFFF !important;
+  color: #181C20 !important;
+  box-shadow: 0 1px 2px rgba(24, 28, 32, 0.1) !important;
+}
+html[data-theme="light"] footer {
+  color: #5C6672 !important;
+  border-top-color: #C7CFD6 !important;
+}
+
+/* ==========================================================================
+   CargoAlert v6.1 — Workspace Tab Menu, Nearby Road Locator & Fleet Board
+   ========================================================================== */
+.workspace-menu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  background: var(--ca-surface);
+  border: 1px solid var(--ca-border);
+}
+html[data-theme="light"] .workspace-menu {
+  background: #F4F6F8;
+  border-color: #C5CDD5;
+  box-shadow: inset 0 1px 0 #FFFFFF;
+}
+html[data-theme="dark"] .workspace-menu {
+  background: #141B23;
+  border-color: #273240;
+}
+html[data-theme="dark"] .workspace-tab.is-active {
+  background: #2563EB !important;
+  border-color: #3B82F6 !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="dark"] .fleet-truck-card {
+  background: #18202A;
+  border-color: #2A3646;
+}
+html[data-theme="dark"] .fleet-kpi,
+html[data-theme="dark"] .fleet-road-row,
+html[data-theme="dark"] .fleet-angle-chip,
+html[data-theme="dark"] .road-locator-box,
+html[data-theme="dark"] .fleet-add-box {
+  background: #121820;
+  border-color: #263140;
+}
+.workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px !important;
+  padding: 6px 14px !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--ca-ink-secondary) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+.workspace-tab:hover:not(.is-active) {
+  background: var(--ca-surface-2) !important;
+  color: var(--ca-ink) !important;
+}
+.workspace-tab.is-active {
+  background: var(--ca-cta-bg) !important;
+  border-color: var(--ca-cta-bg) !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="light"] .workspace-tab.is-active {
+  background: #181C20 !important;
+  border-color: #181C20 !important;
+  color: #F9FAF8 !important;
+  box-shadow: 0 1px 0 rgba(24, 28, 32, 0.16) !important;
+}
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--ca-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  background: rgba(255, 255, 255, 0.18);
+  color: inherit;
+}
+.tab-badge[data-tone="err"] {
+  background: #C81E1E !important;
+  color: #FFFFFF !important;
+}
+.tab-badge[data-tone="info"] {
+  background: rgba(30, 90, 168, 0.16) !important;
+  color: #1E5AA8 !important;
+}
+html[data-theme="dark"] .tab-badge[data-tone="info"] {
+  background: rgba(56, 189, 248, 0.18) !important;
+  color: #7DD3FC !important;
+}
+.workspace-tab.is-active .tab-badge[data-tone="info"] {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #FFFFFF !important;
+}
+.workspace-panel[hidden] {
+  display: none !important;
+}
+
+/* Nearby Road Locator Box (Human-readable road name, never raw coordinates) */
+.road-locator-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border);
+}
+.road-locator-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.road-locator-head strong {
+  font-size: 12.5px;
+  color: var(--ca-ink);
+}
+.road-locate-btn {
+  min-height: 34px !important;
+  padding: 4px 10px !important;
+  font-size: 12.5px !important;
+}
+.road-locator-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.event-road-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ca-cta-bg);
+}
+html[data-theme="dark"] .event-road-line {
+  color: #7DD3FC;
+}
+.event-map-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--ca-border-hi);
+  background: var(--ca-surface);
+  color: var(--ca-ink);
+}
+.event-map-link:hover {
+  border-color: var(--ca-cta-bg);
+  color: var(--ca-cta-bg);
+}
+
+/* Multi-Truck Fleet Tracking Board */
+.fleet-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.fleet-kpi {
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border);
+}
+.fleet-kpi span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ca-muted);
+  margin-bottom: 4px;
+}
+.fleet-kpi strong {
+  font-family: var(--ca-font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ca-ink);
+}
+.fleet-kpi[data-tone="ok"] strong { color: var(--ca-teal); }
+.fleet-kpi[data-tone="err"] strong { color: var(--ca-red); }
+.fleet-kpi[data-tone="muted"] strong { color: var(--ca-gray); }
+
+.fleet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.fleet-truck-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--ca-surface);
+  border: 1px solid var(--ca-border);
+}
+html[data-theme="light"] .fleet-truck-card {
+  background: #FFFFFF;
+  border-color: #C5CDD5;
+}
+.fleet-truck-card.is-current {
+  border-color: var(--ca-cta-bg);
+  box-shadow: inset 0 0 0 1px var(--ca-cta-bg);
+}
+.fleet-truck-card[data-state="alarm"] {
+  border-top: 3px solid var(--ca-red);
+}
+.fleet-truck-card[data-state="normal"] {
+  border-top: 3px solid var(--ca-teal);
+}
+.fleet-truck-card[data-state="stale"] {
+  border-top: 3px solid var(--ca-gray);
+}
+.fleet-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fleet-card-head h3 {
+  margin: 0 0 2px !important;
+  font-size: 15px !important;
+}
+.fleet-card-head small {
+  font-family: var(--ca-font-mono);
+  font-size: 11.5px;
+  color: var(--ca-muted);
+}
+.fleet-road-row {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ca-ink);
+  padding: 7px 10px;
+  border-radius: 5px;
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border);
+}
+.fleet-metrics-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fleet-angle-chip {
+  flex: 1 1 120px;
+  font-family: var(--ca-font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border);
+  border-left: 3px solid var(--ca-s1);
+  color: var(--ca-ink);
+}
+.fleet-angle-chip.s2 {
+  border-left-color: var(--ca-s2);
+}
+.fleet-meta-row {
+  font-size: 12px;
+  color: var(--ca-ink-secondary);
+}
+.fleet-card-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.fleet-card-actions button {
+  flex: 1 1 auto;
+  min-height: 38px !important;
+}
+.fleet-empty-card {
+  grid-column: 1 / -1;
+  padding: 20px;
+  border-radius: 8px;
+  border: 1px dashed var(--ca-border-hi);
+  background: var(--ca-surface-2);
+  color: var(--ca-ink-secondary);
+  font-size: 13.5px;
+}
+.fleet-add-box {
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--ca-surface-2);
+  border: 1px solid var(--ca-border);
+}
+.fleet-add-box summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ca-ink);
+}
+.fleet-add-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+  margin-top: 12px;
+}
+.fleet-add-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--ca-ink-secondary);
+}
+
+@media (max-width: 768px) {
+  .workspace-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .workspace-tab {
+    min-height: 44px !important;
+    padding: 6px 8px !important;
+    font-size: 13px !important;
+  }
+  .road-locator-controls,
+  .fleet-add-form {
+    grid-template-columns: 1fr;
+  }
+  .fleet-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fleet-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .demo-fixed-banner {
+    padding: 10px 12px !important;
+    margin-bottom: 10px !important;
+  }
+  .alarm-banner {
+    padding: 12px 13px !important;
+  }
+  .remote-summary-strip {
+    border: 0 !important;
+    background: transparent !important;
+    gap: 8px !important;
+  }
+  .summary-tile {
+    background: var(--ca-panel-inset) !important;
+    border: 1px solid var(--ca-border-subtle) !important;
+    border-radius: 10px !important;
+  }
+  .summary-tile:last-child {
+    border-right: 1px solid var(--ca-border-subtle) !important;
+  }
+  .sensor-angle-banner .angle-readout-text {
+    font-size: 30px !important;
+  }
+  .table-wrap {
+    border: 0;
+    border-radius: 0;
+  }
 }

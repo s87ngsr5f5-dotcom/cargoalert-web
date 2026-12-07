@@ -1,10 +1,20 @@
 import {connectionHelp} from './compatibility.mjs';
 import {UUID,STATES,FAULTS,parseStatus,parseReply,isFresh,pruneEvents} from './protocol.mjs';
-import {createAlerts} from './alerts.mjs?v=3.6';
+import {createAlerts} from './alerts.mjs?v=4.0';
 import {EVENT_TYPES,eventType,normalizeEvents,eventsCSV} from './experience.mjs';
-import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=3.6';
+import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.2';
 import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=3.6';
 import {createTrendChart} from './trend-chart.mjs?v=3.8';
+import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=6.1';
+import {
+  statusBadgeText,
+  formatRelativeAge,
+  formatStrapName,
+  formatOverallAlarmLine,
+  describeLineDelivery,
+  describeHumanAck,
+  buildEventOneLiner,
+} from './status-model.mjs?v=6.2';
 
 const ROAD_KEY = 'cargoalert.roadmode.v1';
 let roadMode = 0;
@@ -13,22 +23,29 @@ const alarmDegNow = () => roadMode === 1 ? 5 : 4;
 const alarmHoldNow = () => roadMode === 1 ? 1200 : 800;
 
 initThemeToggle('themeToggle');
+const workspaceTabs = initWorkspaceTabs({ menuSelector: '#workspaceMenu', defaultTab: 'monitor' });
+let currentRoad = loadSavedRoad();
 buildDialGauge(document.getElementById('bleGauge1'), 'bleDial1', alarmDegNow());
 buildDialGauge(document.getElementById('bleGauge2'), 'bleDial2', alarmDegNow());
+
 const $=id=>document.getElementById(id), decoder=new TextDecoder(), encoder=new TextEncoder();
 let device=null, statusChar=null, sensor1Char=null, sensor2Char=null, commandChar=null, replyChar=null;
 let connected=false, busy=false, control=false, dualSupported=false, demoMode=false, demoStale=false;
 let statusCombined=null, sensors=[null,null], lastAt=[0,0], lastCombined=0;
 let lastKnown=[null,null], lastTrendPush=0;
-let pending=null, session=0, suspended=false, wasStale=false, storageOK=true, events=[];
+let pending=null, session=0, suspended=false, wasStale=false, storageOK=true;
+let events=[], demoEvents=[];
 let lastKeys=['',''], nextCommandId=1, attempted=false;
+let bleAlarmMuted=false, bleAlarmEpisodeSeq=0, bleAlarmEpisodeKey='';
+const unresolvedAlarms = new Map(); // sensorId -> { id, loc, angle, at, episodeId }
+
 const key='cargoalert.events.v1';
 try { const stored=JSON.parse(localStorage.getItem(key)||'[]'); events=normalizeEvents(stored,Date.now()); }
 catch { storageOK=false; }
 
 let locSyncTimer = null;
 async function sendBleSetting(text){
-  if(!connected || !control || !commandChar || pending) return false;
+  if(demoMode || !connected || !control || !commandChar || pending) return false;
   try {
     const bytes = encoder.encode(text);
     if(bytes.length > 48) return false;
@@ -41,7 +58,7 @@ function sanitizeBleLoc(text){
   return String(text || '').replace(/["\\<>\r\n\t]/g, '').trim().slice(0, 8) || '未標記';
 }
 async function syncSettingsToEsp32(){
-  if(!connected || !control || !commandChar) return;
+  if(demoMode || !connected || !control || !commandChar) return;
   const okM = await sendBleSetting(`MODE,${roadMode}`);
   const ok1 = await sendBleSetting(`LOC,1,${sanitizeBleLoc(cargoModel.formatLocation(1))}`);
   const ok2 = await sendBleSetting(`LOC,2,${sanitizeBleLoc(cargoModel.formatLocation(2))}`);
@@ -65,14 +82,62 @@ $('clearTrendBtn')?.addEventListener('click', () => trendChart.reset());
 [1, 2].forEach(n => {
   const card = $(`bleCard${n}`);
   const focusTruck = () => {
+    workspaceTabs.activate('truck');
     $(`pickSensor${n}`)?.click();
-    $('cargoModelSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
   card?.addEventListener('click', focusTruck);
   card?.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusTruck(); }
   });
 });
+
+function renderRoadLocatorUi(){
+  const input = $('bleRoadInput'), status = $('bleRoadStatus');
+  if(input && input.value !== currentRoad.roadName) input.value = currentRoad.roadName || '';
+  if(status){
+    if(currentRoad.roadName){
+      status.textContent = `目前記錄路段：${currentRoad.roadName}（發生鬆脫時將自動寫入事件紀錄）`;
+    } else {
+      status.textContent = '尚未設定附近路段；可按「偵測附近路名」或直接快選常用路段。';
+    }
+  }
+}
+if($('bleRoadPreset')){
+  for(const r of DEMO_ROADS){
+    const opt = document.createElement('option');
+    opt.value = r.roadName;
+    opt.textContent = r.roadName;
+    $('bleRoadPreset').append(opt);
+  }
+  $('bleRoadPreset').addEventListener('change', e => {
+    const val = e.target.value;
+    if(!val) return;
+    const hit = DEMO_ROADS.find(r => r.roadName === val);
+    currentRoad = { roadName: val, lat: hit?.lat ?? null, lng: hit?.lng ?? null, source: 'preset' };
+    saveRoad(currentRoad);
+    renderRoadLocatorUi();
+  });
+}
+$('bleRoadInput')?.addEventListener('input', e => {
+  const val = e.target.value.trim().slice(0, 64);
+  currentRoad = { roadName: val, lat: null, lng: null, source: val ? 'manual' : 'none' };
+  saveRoad(currentRoad);
+  renderRoadLocatorUi();
+});
+$('bleLocateRoadBtn')?.addEventListener('click', async () => {
+  const btn = $('bleLocateRoadBtn'), st = $('bleRoadStatus');
+  if(btn) btn.disabled = true;
+  if(st) st.textContent = '正在取得定位並轉換為附近路名…';
+  try {
+    currentRoad = await locateNearbyRoad({ allowWorkerApi: true });
+    renderRoadLocatorUi();
+  } catch (err) {
+    if(st) st.textContent = err?.message || '無法偵測定位，請直接快選或輸入附近路名。';
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+});
+renderRoadLocatorUi();
 
 let cargoModel = null;
 function syncLocationBadges() {
@@ -87,8 +152,12 @@ cargoModel = createCargoModel({
   onChange() {
     if (!cargoModel) return;
     syncLocationBadges();
+    // Refresh location labels on unresolved alarms
+    for (const [id, info] of unresolvedAlarms.entries()) {
+      info.loc = cargoModel.formatLocation(id);
+    }
     update();
-    if(connected && control){
+    if(connected && control && !demoMode){
       clearTimeout(locSyncTimer);
       locSyncTimer = setTimeout(() => { void syncSettingsToEsp32(); }, 350);
     }
@@ -102,41 +171,145 @@ syncLocationBadges();
 
 function message(text, error=false){ $('message').textContent=text; $('message').classList.toggle('error',error); }
 function calFeedback(text, error=false){ $('calFeedback').textContent=text; $('calFeedback').classList.toggle('error',error); }
+function setCalStage(text, tone='muted'){
+  const el = $('bleCalStagePill');
+  if(el){ el.textContent = text; el.dataset.tone = tone; }
+}
+
+function activeEventSource(){ return demoMode ? demoEvents : events; }
+function filteredEvents(){
+  const list = activeEventSource();
+  const t = $('eventFilter').value;
+  return t === 'all' ? list : list.filter(e => e.type === t);
+}
 
 function renderEvents(){
+  const list = activeEventSource();
+  const filtered = filteredEvents();
   $('events').replaceChildren();
-  const filtered=filteredEvents();
-  $('clearEvents').disabled=!events.length;
-  $('exportEvents').disabled=!filtered.length;
-  $('eventCount').textContent=`顯示 ${filtered.length} / ${events.length} 筆`;
+  $('clearEvents').disabled = !list.length;
+  $('exportEvents').disabled = !filtered.length;
+  $('eventCount').textContent = demoMode ? `模擬 ${filtered.length} / ${list.length} 筆` : `${filtered.length} / ${list.length} 筆`;
+  const alarmCount = list.filter(e => e.type === 'alarm').length;
+  workspaceTabs.setBadge('analytics', alarmCount ? `${alarmCount} 警報` : (list.length ? `${list.length}` : ''), alarmCount ? 'err' : 'info');
+  if($('eventModeNote')){
+    $('eventModeNote').textContent = demoMode
+      ? '目前顯示「免裝置試用」模擬事件（不發送 LINE，也不會寫入正式事件紀錄）。'
+      : '顯示本機正式事件紀錄；免裝置試用事件獨立隔離，不會混入正式紀錄。';
+  }
   if(!filtered.length){
     const li=document.createElement('li'); li.className='empty-events';
-    li.textContent=events.length?'此分類尚無事件，請切換其他分類。':'尚無事件。連線、狀態變化或重設基準時會產生紀錄。';
+    li.textContent = list.length
+      ? '此分類尚無事件，請切換其他分類。'
+      : demoMode ? '尚無模擬事件。點選上方「模擬前左鬆脫」測試警報流程。' : '尚無正式事件紀錄。連線、狀態變化或重設基準時會自動記錄。';
     $('events').append(li);
+    return;
   }
   for(const e of filtered){
-    const li=document.createElement('li'), time=document.createElement('time'), text=document.createElement('span'), type=document.createElement('span'), meta=document.createElement('small');
+    const li=document.createElement('li');
+    if(e.simulated) li.classList.add('is-simulated-event');
+    const time=document.createElement('time'), text=document.createElement('span'), type=document.createElement('span'), meta=document.createElement('small');
     time.textContent=new Date(e.at).toLocaleString('zh-TW',{hour12:false});
     time.dateTime=new Date(e.at).toISOString();
     text.textContent=e.text;
-    type.className='event-type'; type.textContent=EVENT_TYPES[e.type]||e.type;
-    meta.textContent=[e.state?`狀態：${STATES[e.state]||e.state}`:'',e.angle!==null?`角度：${e.angle>=0?'+':''}${e.angle.toFixed(1)}°`:''].filter(Boolean).join(' · ');
+    type.className='event-type';
+    type.textContent = e.simulated ? `模擬・${EVENT_TYPES[e.type]||e.type}` : (EVENT_TYPES[e.type]||e.type);
+
+    const metaParts = [];
+    if(e.angle !== null && e.angle !== undefined) metaParts.push(`角度：${e.angle>=0?'+':''}${e.angle.toFixed(1)}°`);
+    if(e.lineDeliveryState){
+      const d = describeLineDelivery(e.lineDeliveryState, e.acceptedMs);
+      metaParts.push(`LINE：${d.text}`);
+    }
+    if(e.ackState && e.ackState !== 'none'){
+      const a = describeHumanAck(e.ackState, e.ackMs, { simulated: !!e.simulated });
+      metaParts.push(`人員確認：${a.text}`);
+    }
+    meta.textContent = metaParts.join(' · ');
     li.append(type,time,text);
+    if(e.roadName){
+      const roadLine = document.createElement('div');
+      roadLine.className = 'event-road-line';
+      const roadSpan = document.createElement('span');
+      roadSpan.textContent = `事發附近路段：${e.roadName}`;
+      roadLine.append(roadSpan);
+      const mapUrl = buildMapsUrl(e.lat, e.lng);
+      if(mapUrl){
+        const link = document.createElement('a');
+        link.href = mapUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.className = 'event-map-link';
+        link.textContent = '查看地圖';
+        roadLine.append(link);
+      }
+      li.append(roadLine);
+    }
     if(meta.textContent) li.append(meta);
     $('events').append(li);
   }
 }
-function filteredEvents(){ const t=$('eventFilter').value; return t==='all'?events:events.filter(e=>e.type===t); }
+
 function record(text, type=eventType(text), sample=null){
+  // Strict isolation: NEVER mix simulated demo events into real persistent events!
+  if(demoMode) return;
   const s = sample || statusCombined;
-  events=normalizeEvents([{at:Date.now(),text,type,angle:s&&s.fault===0?s.angle:null,state:s?s.state:null},...events],Date.now());
+  events=normalizeEvents([{at:Date.now(),text,type,angle:s&&s.fault===0?s.angle:null,state:s?s.state:null,roadName:currentRoad.roadName||'',lat:currentRoad.lat,lng:currentRoad.lng},...events],Date.now());
   try{localStorage.setItem(key,JSON.stringify(events));}catch{storageOK=false;}
   renderEvents();
 }
-const alerts=createAlerts(record);
+
+function recordDemoEvent({ type, sensorId, angle, state, eventLabel, lineDeliveryState = null, ackState = 'none' }){
+  const now = Date.now();
+  const loc = sensorId ? cargoModel.formatLocation(sensorId) : '';
+  const summary = buildEventOneLiner({
+    locationLabel: loc,
+    sensorId,
+    eventLabel,
+    deliveryState: lineDeliveryState,
+    acceptedMs: null,
+    ackState,
+    ackMs: null,
+    simulated: true,
+  });
+  demoEvents.unshift({
+    id: `demo:${now}:${Math.random().toString(16).slice(2,6)}`,
+    at: now,
+    type,
+    sensorId,
+    locationLabel: loc,
+    eventLabel,
+    text: summary,
+    angle: Number.isFinite(angle) ? angle : null,
+    state,
+    roadName: currentRoad.roadName || DEMO_ROADS[0].roadName,
+    lat: currentRoad.lat ?? DEMO_ROADS[0].lat,
+    lng: currentRoad.lng ?? DEMO_ROADS[0].lng,
+    simulated: true,
+    lineDeliveryState,
+    acceptedMs: null,
+    ackState,
+    ackMs: null,
+  });
+  demoEvents = demoEvents.slice(0, 30);
+  renderEvents();
+}
+
+const alerts=createAlerts(record, {
+  onMuteChange(m){
+    bleAlarmMuted = !!m;
+    update();
+  },
+});
 
 function bleToModelSample(id, s, fresh){
-  if(!fresh || !s) return { sensorId: id, valid: false, calibrated: false, state: 'offline', delta: null, fault: 0 };
+  const unresolved = unresolvedAlarms.get(id);
+  if(!fresh || !s){
+    if(unresolved){
+      return { sensorId: id, valid: true, calibrated: true, state: 'alarm', delta: unresolved.angle, fault: 0, preserveOnStale: true };
+    }
+    return { sensorId: id, valid: false, calibrated: false, state: 'offline', delta: null, fault: 0 };
+  }
   const map = { N: 'normal', W: 'warning', T: 'confirming', A: 'alarm', E: 'sensor_error', U: 'uncalibrated' };
   return {
     sensorId: id,
@@ -148,7 +321,23 @@ function bleToModelSample(id, s, fresh){
   };
 }
 
-function renderBleSensor(idx, s, fresh){
+function resolveBleSensorState(idx, s, fresh){
+  const lk = lastKnown[idx];
+  const isLive = connected || demoMode;
+  if(!isLive){
+    return lk ? 'offline' : 'no_data';
+  }
+  if(!fresh){
+    return lk ? 'stale' : (connected ? 'stale' : 'no_data');
+  }
+  if(!s) return 'no_data';
+  if(s.fault) return 'sensor_error';
+  if(!s.calibrated) return 'uncalibrated';
+  const stMap = { N:'normal', W:'confirming', T:'confirming', A:'alarm', E:'sensor_error', U:'uncalibrated' };
+  return stMap[s.state] || 'normal';
+}
+
+function renderBleSensor(idx, s, fresh, nowMs){
   const n = idx + 1;
   const card = $(`bleCard${n}`), pill = $(`bleState${n}`), angleEl = $(`bleAngle${n}`);
   const svg = $(`bleGauge${n}`), subEl = $(`bleStatusText${n}`);
@@ -156,14 +345,6 @@ function renderBleSensor(idx, s, fresh){
   const staleTag = $(`bleStaleTag${n}`), lastSeenEl = $(`bleLastSeen${n}`);
   const dialPrefix = `bleDial${n}`;
   if(!svg) return;
-
-  const fmtAgo = ts => {
-    if(!ts) return '尚無資料';
-    const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-    const tstr = new Date(ts).toLocaleTimeString('zh-TW', { hour12: false });
-    if(sec <= 2) return `${tstr}（剛剛）`;
-    return `${tstr}（${sec} 秒前）`;
-  };
 
   const setRisk = (deg, active) => {
     if(!riskFill || !riskText) return;
@@ -175,105 +356,162 @@ function renderBleSensor(idx, s, fresh){
     riskText.textContent = `${mag.toFixed(1)}° / ${lim}°`;
   };
 
-  // Record last valid known reading whenever fresh
   if(fresh && s && s.fault === 0 && s.calibrated && s.angle !== null){
-    lastKnown[idx] = { angle: s.angle, state: s.state, at: lastAt[idx] || Date.now() };
+    lastKnown[idx] = { angle: s.angle, state: s.state, at: lastAt[idx] || nowMs };
   }
   const lk = lastKnown[idx];
+  const st = resolveBleSensorState(idx, s, fresh);
+  const unresolved = unresolvedAlarms.get(n);
 
-  if((!connected && !demoMode) || !fresh){
+  if(st === 'offline' || st === 'stale' || st === 'no_data'){
     if(lk){
       const angleText = `${lk.angle >= 0 ? '+' : ''}${lk.angle.toFixed(1)}°`;
-      card.dataset.state = 'stale';
-      pill.dataset.state = 'stale';
-      pill.textContent = (!connected && !demoMode) ? '已離線' : '資料過期';
+      // NEVER display stale/offline reading as live normal; keep unresolved alarm highlighted if present
+      const visualState = unresolved ? 'alarm' : st;
+      card.dataset.state = visualState;
+      pill.dataset.state = visualState;
+      pill.textContent = unresolved ? `${statusBadgeText('alarm')}（${statusBadgeText(st)}）` : statusBadgeText(st);
       if(staleTag) staleTag.hidden = false;
       angleEl.textContent = angleText;
-      subEl.textContent = '最後已知值（非即時）';
-      if(lastSeenEl) lastSeenEl.textContent = `最後回報：${fmtAgo(lk.at)}`;
-      setDialGauge(svg, dialPrefix, lk.angle, 'offline');
+      subEl.textContent = unresolved ? '未解除警報・最後已知值（非即時）' : '最後已知值（非即時，不代表目前正常）';
+      if(lastSeenEl) lastSeenEl.textContent = `最後回報：${formatRelativeAge(lk.at, nowMs)}`;
+      setDialGauge(svg, dialPrefix, lk.angle, unresolved ? 'alarm' : 'offline');
       setRisk(lk.angle, true);
       return;
     }
-    card.dataset.state='offline'; pill.dataset.state='offline'; pill.textContent=(!connected && !demoMode)?'離線':'無訊號';
+    card.dataset.state = st;
+    pill.dataset.state = st;
+    pill.textContent = statusBadgeText(st);
     if(staleTag) staleTag.hidden = true;
-    angleEl.textContent='—'; subEl.textContent=n===1?'GPIO21/22':'GPIO25/26';
+    angleEl.textContent = '—';
+    subEl.textContent = st === 'stale' ? '逾時未收到感測封包' : '尚未連線或尚未回報';
     if(lastSeenEl) lastSeenEl.textContent = '最後回報：尚無資料';
     setDialGauge(svg, dialPrefix, null, 'offline');
     setRisk(null, false);
     return;
   }
+
   if(staleTag) staleTag.hidden = true;
-  if(!s){
-    card.dataset.state='offline'; pill.dataset.state='offline'; pill.textContent=dualSupported?'讀取中':'未接';
-    angleEl.textContent='—'; subEl.textContent=n===1?'GPIO21/22':'GPIO25/26';
-    if(lastSeenEl) lastSeenEl.textContent = '最後回報：讀取中';
-    setDialGauge(svg, dialPrefix, null, 'offline');
-    setRisk(null, false);
-    return;
-  }
-  const stMap = { N:'normal', W:'warning', T:'confirming', A:'alarm', E:'sensor_error', U:'uncalibrated' };
-  const shortLabel = { N:'正常', W:'注意', T:'確認中', A:'鬆脫警報', E:'異常', U:'未校正' };
-  const st = s.fault ? 'sensor_error' : !s.calibrated ? 'uncalibrated' : (stMap[s.state] || 'normal');
-  const label = s.fault ? '異常' : !s.calibrated ? '未校正' : (shortLabel[s.state] || s.state);
   const validAngle = s.fault === 0 && s.calibrated && s.angle !== null;
   const angleText = validAngle ? `${s.angle >= 0 ? '+' : ''}${s.angle.toFixed(1)}°` : '—';
 
   card.dataset.state = st;
   pill.dataset.state = st;
-  pill.textContent = label;
+  pill.textContent = statusBadgeText(st);
   angleEl.textContent = angleText;
-  if(lastSeenEl) lastSeenEl.textContent = `最後回報：${fmtAgo(lastAt[idx])}`;
+  if(lastSeenEl) lastSeenEl.textContent = `最後回報：${formatRelativeAge(lastAt[idx], nowMs)}`;
   setDialGauge(svg, dialPrefix, validAngle ? s.angle : null, validAngle ? st : 'offline');
   setRisk(s.angle, validAngle);
 
   if(!validAngle){
-    subEl.textContent = s.fault ? (FAULTS[s.fault]||'感測異常') : '需重設基準';
+    subEl.textContent = s.fault ? `感知器異常：${FAULTS[s.fault]||'請檢查磁鐵與線路'}` : '尚未歸零，請至出車前安檢執行';
     return;
   }
-  subEl.textContent = st==='alarm' ? '鬆脫警報 · 貨車已標亮' : st==='confirming' ? `確認中 (${alarmHoldNow()}ms)` : '固定正常';
+  subEl.textContent = st === 'alarm'
+    ? `${formatStrapName(n, cargoModel.formatLocation(n))}鬆脫`
+    : st === 'confirming'
+      ? `角度超標，確認中（${alarmHoldNow()} ms）`
+      : '束帶張力正常';
 }
 
 function renderRoadModeUi(){
   const lim = alarmDegNow(), hold = alarmHoldNow();
   $('roadNormal')?.setAttribute('aria-pressed', String(roadMode === 0));
   $('roadRough')?.setAttribute('aria-pressed', String(roadMode === 1));
-  if($('roadModeBadge')) $('roadModeBadge').textContent = `${lim.toFixed(1)}° / ${hold}ms`;
+  if($('roadModeBadge')) $('roadModeBadge').textContent = `${lim.toFixed(1)}° / ${hold} ms`;
   if($('bleMetricLimit1')) $('bleMetricLimit1').textContent = `門檻 ±${lim}°`;
   if($('bleMetricLimit2')) $('bleMetricLimit2').textContent = `門檻 ±${lim}°`;
   if($('bleRiskLimit1')) $('bleRiskLimit1').textContent = `門檻 ${lim}°`;
   if($('bleRiskLimit2')) $('bleRiskLimit2').textContent = `門檻 ${lim}°`;
-  if($('thrNormalTxt')) $('thrNormalTxt').textContent = `變化 < ${lim}°`;
-  if($('thrWarnTxt')) $('thrWarnTxt').textContent = `變化 ≥ ${lim}°，未滿 ${hold} ms`;
-  if($('thrAlarmTxt')) $('thrAlarmTxt').textContent = `變化 ≥ ${lim}°，持續 ${hold} ms`;
+  if($('thrNormalTxt')) $('thrNormalTxt').textContent = `< ${lim}°`;
+  if($('thrWarnTxt')) $('thrWarnTxt').textContent = `≥ ${lim}°，未滿 ${hold} ms`;
+  if($('thrAlarmTxt')) $('thrAlarmTxt').textContent = `≥ ${lim}°，持續 ${hold} ms`;
   trendChart.setThreshold(lim, roadMode === 1 ? '顛簸山路' : '一般道路');
 }
 
 function renderPreTrip(s1, s2, fresh1, fresh2){
-  const ok1 = !!(fresh1 && s1 && s1.fault === 0);
-  const ok2 = !!(fresh2 && s2 && s2.fault === 0);
+  const ok1 = !!(fresh1 && s1 && s1.fault === 0 && s1.state !== 'A');
+  const ok2 = !!(fresh2 && s2 && s2.fault === 0 && s2.state !== 'A');
   const calOk = !!(ok1 && ok2 && s1.calibrated && s2.calibrated && s1.state === 'N' && s2.state === 'N');
-  const alertOk = alerts.isAudioArmed();
-  const setItem = (boxId, txtId, ok, txt) => {
+  const physicalChecked = !!$('tight')?.checked;
+  const anyAlarm = unresolvedAlarms.size > 0 || (fresh1 && s1?.state === 'A') || (fresh2 && s2?.state === 'A');
+
+  const setItem = (boxId, txtId, ok, tone, txt) => {
     const b = $(boxId), t = $(txtId);
-    if(b) b.dataset.ok = String(ok);
+    if(b){ b.dataset.ok = String(ok); b.dataset.tone = tone; }
     if(t) t.textContent = txt;
   };
-  setItem('ptS1', 'ptS1Text', ok1, ok1 ? `${cargoModel.formatLocation(1)} · 正常` : !fresh1 ? '未連線' : FAULTS[s1?.fault] || '異常');
-  setItem('ptS2', 'ptS2Text', ok2, ok2 ? `${cargoModel.formatLocation(2)} · 正常` : !fresh2 ? '未連線' : FAULTS[s2?.fault] || '異常');
-  setItem('ptCal', 'ptCalText', calOk, calOk ? `已歸零（< ${alarmDegNow()}°）` : (ok1 || ok2) ? '未歸零或超標' : '待資料');
-  setItem('ptAlert', 'ptAlertText', alertOk, alertOk ? '已啟用' : '未啟用');
-  const ready = ok1 && ok2 && calOk;
+
+  // 1) 感知器自檢
+  const sensorTone = anyAlarm ? 'err' : calOk ? 'ok' : (fresh1 || fresh2) ? 'warn' : 'muted';
+  const sensorMsg = anyAlarm
+    ? '鬆脫警報中（禁止出車與歸零）'
+    : calOk
+      ? `一號（${cargoModel.formatLocation(1)}）與二號（${cargoModel.formatLocation(2)}）正常且已歸零（< ${alarmDegNow()}°）`
+      : (fresh1 || fresh2)
+        ? '感知器異常、確認中或尚未雙側歸零'
+        : (lastKnown[0] || lastKnown[1]) ? '裝置離線或資料逾時（僅顯示最後已知值）' : '尚無資料（請連接裝置）';
+  setItem('ptSensors', 'ptSensorsText', calOk && !anyAlarm, sensorTone, sensorMsg);
+
+  // 2) 束帶實體已檢查
+  setItem('ptPhysical', 'ptPhysicalText', physicalChecked, physicalChecked ? 'ok' : 'warn',
+    physicalChecked ? '已人工拉緊束帶並勾選確認' : '尚未勾選（需人工確認實體束帶拉緊）');
+
+  // 3) 4G 回報
+  setItem('ptWan', 'ptWanText', false, demoMode ? 'muted' : 'muted',
+    demoMode ? '免裝置試用（模擬資料，未連 4G）' : '藍牙本機頁未驗證 4G；請至「4G 遠端」頁確認回報');
+
+  // 4) LINE 通知
+  setItem('ptLine', 'ptLineText', false, demoMode ? 'muted' : 'muted',
+    demoMode ? '展示模式未外送外部通知' : '由 4G／裝置端發送；請於「4G 遠端」頁確認收發與人員確認');
+
+  const deviceSelfCheckOk = ok1 && ok2 && calOk && !anyAlarm;
+  const localReady = deviceSelfCheckOk && physicalChecked && !demoMode;
   const pill = $('preTripPill');
   if(pill){
-    pill.dataset.ready = String(ready);
-    pill.textContent = ready ? '安檢通過' : '待確認';
+    pill.dataset.ready = String(localReady);
+    pill.textContent = anyAlarm
+      ? '▲ 警報中・禁止出車'
+      : demoMode
+        ? (deviceSelfCheckOk && physicalChecked ? '模擬檢核完成（非實車）' : '模擬待檢查')
+        : localReady
+          ? '本機檢核完成（4G／LINE 另於遠端頁確認）'
+          : deviceSelfCheckOk
+            ? '感測正常・待實體檢查'
+            : '待檢查';
   }
   if($('ptSummary')){
-    $('ptSummary').textContent = ready
-      ? `可出車（${roadMode===1?'顛簸山路':'一般道路'} ${alarmDegNow()}° / ${alarmHoldNow()} ms）`
-      : '雙側磁場正常且完成歸零後通過';
+    $('ptSummary').textContent = anyAlarm
+      ? '束帶處於鬆脫警報中，請立即停車檢查實體束帶；警報期間禁止歸零。'
+      : demoMode
+        ? '目前為本機展示模式（不呼叫實機控制與外部推播），僅供介面體驗，不代表實車安檢。'
+        : localReady
+          ? `感知器自檢與實體束帶均已確認（${roadMode===1?'顛簸山路':'一般道路'} ${alarmDegNow()}°/${alarmHoldNow()} ms）；4G 回報與 LINE 通知請至 4G 遠端頁確認。`
+          : deviceSelfCheckOk
+            ? '感知器讀值正常不等於可出車：請實體拉緊束帶並勾選確認。'
+            : '需分別確認「感知器自檢」「束帶實體已檢查」「4G 回報」「LINE 通知」四項。';
   }
+}
+
+function syncUnresolvedAlarms(s1, s2, fresh1, fresh2, nowMs){
+  const check = (id, s, fresh) => {
+    if(!fresh || !s) return; // NEVER auto-clear unresolved alarm on disconnect or timeout!
+    if(s.fault === 0 && s.calibrated && s.state === 'A'){
+      const prev = unresolvedAlarms.get(id);
+      if(!prev){
+        bleAlarmEpisodeSeq++;
+        unresolvedAlarms.set(id, { id, loc: cargoModel.formatLocation(id), angle: s.angle, at: lastAt[id - 1] || nowMs, episodeId: bleAlarmEpisodeSeq });
+      } else {
+        prev.loc = cargoModel.formatLocation(id);
+        prev.angle = s.angle;
+        prev.at = lastAt[id - 1] || nowMs;
+      }
+    } else if(s.fault === 0 && s.calibrated && s.state === 'N'){
+      unresolvedAlarms.delete(id);
+    }
+  };
+  check(1, s1, fresh1);
+  check(2, s2, fresh2);
 }
 
 function update(){
@@ -282,17 +520,19 @@ function update(){
   const fresh1 = demoMode ? (!!sensors[0] && !demoStale) : (connected && !suspended && !!sensors[0] && isFresh(lastAt[0], now));
   const fresh2 = demoMode ? (!!sensors[1] && !demoStale) : (connected && !suspended && !!sensors[1] && isFresh(lastAt[1], now));
   const anyFresh = fresh1 || fresh2 || (connected && !suspended && !!statusCombined && isFresh(lastCombined, now));
-  const lastAny = Math.max(lastAt[0], lastAt[1], lastCombined);
+  const lastAny = Math.max(lastAt[0], lastAt[1], lastCombined, lastKnown[0]?.at || 0, lastKnown[1]?.at || 0);
 
-  $('connectionText').textContent = demoMode ? '模擬運作中' : busy ? '連線中…' : connected ? (dualSupported ? '已連線 · 雙感知器' : '已連線 · 單感知器') : '未連線';
+  if($('demoFixedBanner')) $('demoFixedBanner').hidden = !demoMode;
+  $('connectionText').textContent = demoMode ? '免裝置試用中（模擬資料）' : busy ? '藍牙連線中…' : connected ? (dualSupported ? '藍牙已連線 · 雙感知器' : '藍牙已連線 · 單感知器') : '未連線';
   $('connect').disabled = demoMode || busy || connected || !navigator.bluetooth || !isSecureContext;
-  $('connect').textContent = busy ? '連線中…' : attempted && !connected ? '重新連接' : '連接裝置';
+  $('connect').textContent = busy ? '連線中…' : attempted && !connected ? '重新連接裝置' : '連接裝置（藍牙）';
   $('connection').dataset.connected = String(isLive);
   $('disconnect').disabled = !connected && !busy;
 
+  syncUnresolvedAlarms(sensors[0], sensors[1], fresh1, fresh2, now);
   renderRoadModeUi();
-  renderBleSensor(0, sensors[0], fresh1);
-  renderBleSensor(1, sensors[1], fresh2);
+  renderBleSensor(0, sensors[0], fresh1, now);
+  renderBleSensor(1, sensors[1], fresh2, now);
   renderPreTrip(sensors[0], sensors[1], fresh1, fresh2);
 
   cargoModel.updateSensors([
@@ -314,64 +554,149 @@ function update(){
   }
 
   const s1 = sensors[0], s2 = sensors[1];
-  const alarms = [];
-  if(fresh1 && s1 && s1.fault===0 && s1.calibrated && s1.state==='A') alarms.push(`一號（${cargoModel.formatLocation(1)}）${s1.angle>=0?'+':''}${s1.angle.toFixed(1)}°`);
-  if(fresh2 && s2 && s2.fault===0 && s2.calibrated && s2.state==='A') alarms.push(`二號（${cargoModel.formatLocation(2)}）${s2.angle>=0?'+':''}${s2.angle.toFixed(1)}°`);
+  const liveAlarms = [];
+  if(fresh1 && s1 && s1.fault===0 && s1.calibrated && s1.state==='A') liveAlarms.push({ id: 1, loc: cargoModel.formatLocation(1), angle: s1.angle });
+  if(fresh2 && s2 && s2.fault===0 && s2.calibrated && s2.state==='A') liveAlarms.push({ id: 2, loc: cargoModel.formatLocation(2), angle: s2.angle });
+  const activeAlarms = liveAlarms.length ? liveAlarms : [...unresolvedAlarms.values()];
+  const isUnresolvedStale = !liveAlarms.length && activeAlarms.length > 0;
 
-  let overallCode = 'offline', overallText = '未連線', detailText = '連接 CargoAlert 或開啟展示模擬';
-  if(isLive){
-    if(!anyFresh){ overallCode='E'; overallText='資料逾時'; detailText='逾 3.5 秒無新封包，請確認裝置電源'; }
-    else if(alarms.length){ overallCode='A'; overallText='束帶鬆脫警報'; detailText=`異常位置：${alarms.join('、')}`; }
-    else if((fresh1 && s1?.fault) || (fresh2 && s2?.fault)){
-      const bad = [];
-      if(fresh1 && s1?.fault) bad.push(`一號：${FAULTS[s1.fault]}`);
-      if(fresh2 && s2?.fault) bad.push(`二號：${FAULTS[s2.fault]}`);
-      overallCode='E'; overallText='感測異常'; detailText=bad.join('；');
-    } else if((fresh1 && s1?.state==='T') || (fresh2 && s2?.state==='T')){
-      overallCode='T'; overallText='超標確認中'; detailText=`偏移達 ${alarmDegNow()}°，計時確認 ${alarmHoldNow()} ms`;
-    } else if((fresh1 && !s1?.calibrated) || (fresh2 && !s2?.calibrated)){
-      overallCode='U'; overallText='未校正基準'; detailText='拉緊雙側束帶後點選「重設基準值」';
-    } else {
-      overallCode='N'; overallText='雙側固定正常'; detailText=demoMode?'拖曳滑桿或模型節點測試警報與歸零':`門檻 ±${alarmDegNow()}° · ${alarmHoldNow()} ms 確認`;
+  let overallState = 'no_data', overallText = statusBadgeText('no_data'), detailText = '請選擇下方「連接裝置（藍牙）」或「免裝置試用」。';
+  if(activeAlarms.length){
+    overallState = 'alarm';
+    overallText = statusBadgeText('alarm');
+    detailText = formatOverallAlarmLine(activeAlarms, lastAny, now, {
+      unresolved: isUnresolvedStale,
+      freshnessTag: !isLive ? '裝置已離線' : '資料逾時',
+    });
+  } else if(!isLive){
+    if(lastAny > 0){
+      overallState = 'offline';
+      overallText = statusBadgeText('offline');
+      detailText = `裝置已離線（最後回報 ${formatRelativeAge(lastAny, now)}），卡片僅顯示最後已知值。`;
     }
+  } else if(!anyFresh){
+    overallState = 'stale';
+    overallText = statusBadgeText('stale');
+    detailText = `資料逾時（最後回報 ${formatRelativeAge(lastAny, now)}），請確認裝置電源或連線。`;
+  } else if((fresh1 && s1?.fault) || (fresh2 && s2?.fault)){
+    const bad = [];
+    if(fresh1 && s1?.fault) bad.push(`${formatStrapName(1, cargoModel.formatLocation(1))}：${FAULTS[s1.fault]}`);
+    if(fresh2 && s2?.fault) bad.push(`${formatStrapName(2, cargoModel.formatLocation(2))}：${FAULTS[s2.fault]}`);
+    overallState = 'sensor_error';
+    overallText = statusBadgeText('sensor_error');
+    detailText = `${bad.join('；')}｜最後回報 ${formatRelativeAge(lastAny, now)}`;
+  } else if((fresh1 && s1?.state==='T') || (fresh2 && s2?.state==='T')){
+    overallState = 'confirming';
+    overallText = statusBadgeText('confirming');
+    detailText = `偏移達 ${alarmDegNow()}°，確認中（${alarmHoldNow()} ms）｜最後回報 ${formatRelativeAge(lastAny, now)}`;
+  } else if((fresh1 && !s1?.calibrated) || (fresh2 && !s2?.calibrated)){
+    overallState = 'uncalibrated';
+    overallText = statusBadgeText('uncalibrated');
+    detailText = '尚未完成基準歸零，請至下方「出車前安檢」確認束帶拉緊後歸零。';
+  } else {
+    overallState = 'normal';
+    overallText = statusBadgeText('normal');
+    detailText = `雙側束帶固定正常｜最後回報 ${formatRelativeAge(lastAny, now)}${demoMode ? '（模擬資料）' : ''}`;
   }
-  $('state').dataset.state = overallCode;
+
+  $('state').dataset.state = overallState;
   $('state').textContent = overallText;
   $('stateDetail').textContent = detailText;
-  $('liveBadge').textContent = demoMode ? '模擬中' : anyFresh ? '20 Hz 連線中' : connected ? '待資料' : '未連線';
+  if($('overallStatusBar')) $('overallStatusBar').dataset.state = overallState;
+  if($('heroFreshnessLine')){
+    $('heroFreshnessLine').textContent = lastAny
+      ? `最後回報：${formatRelativeAge(lastAny, now)}${!anyFresh && isLive ? '（資料逾時・最後已知值）' : !isLive ? '（裝置離線・最後已知值）' : demoMode ? '（本機展示中）' : '（即時連線中）'}`
+      : '最後回報：尚無資料';
+  }
+  const badge = $('liveBadge');
+  if(badge){
+    badge.dataset.state = overallState;
+    badge.textContent = demoMode ? (demoStale ? '⏱ 資料逾時' : '展示模式') : anyFresh ? '✓ 即時連線中' : connected ? '⏱ 資料逾時' : lastAny ? '– 已離線' : '○ 尚無資料';
+  }
+
+  // Persistent alarm banner (3 independent states: 束帶警報 / 網頁靜音 / LINE 確認)
+  const banner = $('alarmBanner');
+  if(banner && banner.dataset.test !== 'true'){
+    if(activeAlarms.length){
+      const epKey = activeAlarms.map(a => `${a.id}:${unresolvedAlarms.get(a.id)?.episodeId || 0}`).join(',');
+      if(bleAlarmEpisodeKey !== epKey){
+        bleAlarmEpisodeKey = epKey;
+        bleAlarmMuted = false;
+        alerts.clearMute();
+      }
+      banner.hidden = false;
+      banner.dataset.unresolved = 'true';
+      banner.dataset.muted = String(bleAlarmMuted);
+      $('alarmTitle').textContent = formatOverallAlarmLine(activeAlarms, lastAny, now, {
+        unresolved: isUnresolvedStale,
+        freshnessTag: !isLive ? '目前離線' : '目前資料逾時',
+        muted: bleAlarmMuted,
+      });
+      const angleDetails = activeAlarms.map(a => `${formatStrapName(a.id, a.loc)} ${a.angle>=0?'+':''}${a.angle.toFixed(1)}°`).join('；');
+      $('alarmText').textContent = isUnresolvedStale
+        ? `${angleDetails}。最後回報有鬆脫，目前狀態未知；斷線、逾時或靜音皆不會自動解除警報，請安全停車檢查實體束帶。`
+        : `${angleDetails}，請安全停車檢查固定束帶。`;
+      if($('bleChipAlarm')){
+        $('bleChipAlarm').textContent = isUnresolvedStale
+          ? `束帶警報：最後回報有鬆脫（目前狀態未知${bleAlarmMuted ? '・已靜音' : ''}）`
+          : bleAlarmMuted ? '束帶警報：鬆脫中・已靜音' : '束帶警報：鬆脫中';
+      }
+      if($('bleChipMute')){
+        $('bleChipMute').dataset.chip = bleAlarmMuted ? 'muted' : 'active';
+        $('bleChipMute').textContent = bleAlarmMuted ? '網頁聲音：已靜音（警報未解除）' : '網頁聲音：未靜音';
+      }
+      if($('bleChipLine')){
+        const latestSim = demoMode ? demoEvents.find(e => e.type === 'alarm') : null;
+        if(demoMode && latestSim){
+          const acked = latestSim.ackState === 'acknowledged';
+          $('bleChipLine').dataset.chip = acked ? 'acked' : 'wait';
+          $('bleChipLine').textContent = acked ? 'LINE 確認：已確認收到（不等於束帶已處理）' : 'LINE 確認：尚未確認';
+        } else {
+          $('bleChipLine').dataset.chip = 'wait';
+          $('bleChipLine').textContent = 'LINE 確認：請於 4G 頁查看（藍牙頁不代發）';
+        }
+      }
+      if($('ackAlarm')){
+        $('ackAlarm').textContent = bleAlarmMuted ? '已靜音（僅停聲音）' : '僅靜音';
+      }
+    } else {
+      banner.dataset.unresolved = 'false';
+      banner.dataset.muted = 'false';
+      banner.hidden = true;
+      bleAlarmMuted = false;
+      bleAlarmEpisodeKey = '';
+      if($('ackAlarm')) $('ackAlarm').textContent = '僅靜音';
+    }
+  }
 
   const calDesc = [];
-  if(s1) calDesc.push(`一號 ${s1.calibrated?'已校正':'未校正'}`);
-  if(s2) calDesc.push(`二號 ${s2.calibrated?'已校正':'未校正'}`);
-  $('baseline').textContent = calDesc.length ? calDesc.join(' · ') : '未知';
-  $('updated').textContent = lastAny ? new Date(lastAny).toLocaleTimeString('zh-TW',{hour12:false}) + (anyFresh?'':'（逾時）') : '無資料';
+  if(s1) calDesc.push(`一號 ${s1.calibrated?'已歸零':'未歸零'}`);
+  if(s2) calDesc.push(`二號 ${s2.calibrated?'已歸零':'未歸零'}`);
+  $('baseline').textContent = calDesc.length ? calDesc.join(' · ') : '尚無資料';
+  $('updated').textContent = lastAny ? `${new Date(lastAny).toLocaleTimeString('zh-TW',{hour12:false})}（${formatRelativeAge(lastAny, now)}）` : '尚無資料';
 
-  const bothFault = isLive && (!s1 || s1.fault!==0) && (!s2 || s2.fault!==0);
-  let baseReason = '';
-  if(!isLive) baseReason = '請先連接裝置或開啟展示模擬';
-  else if(!demoMode && !control) baseReason = '韌體不支援網頁校正指令';
-  else if(pending) baseReason = '等待裝置回覆校正結果…';
-  else if(!anyFresh) baseReason = '等待感測資料…';
-  else if(bothFault) baseReason = '雙側感測異常，請檢查磁鐵位置';
+  // P1 Single formal calibration entry safety lock:
+  // Block real calibration when offline, stale, sensor error, or alarm!
+  const anyAlarmOrFault = activeAlarms.length > 0 || (fresh1 && s1?.fault) || (fresh2 && s2?.fault);
+  let reason = '';
+  if(!isLive) reason = '離線中禁止實機歸零，請先連接裝置';
+  else if(!demoMode && !control) reason = '韌體不支援網頁校正指令';
+  else if(pending) reason = '命令已送出，等待 ESP32 確認回覆…';
+  else if(!anyFresh) reason = '資料逾時中禁止實機歸零，請等待恢復即時回報';
+  else if(anyAlarmOrFault) reason = '目前處於鬆脫警報或感知器異常狀態，禁止歸零；請先安全停車檢查並恢復束帶';
+  else if(!$('tight').checked) reason = '請先完成上方「實體束帶已檢查」勾選，再執行歸零';
 
-  const canQuickCal = !baseReason;
-  const reason = baseReason || (!$('tight').checked ? '勾選上方確認後可重設基準值' : '');
-
-  if($('quickCalibrate')){
-    $('quickCalibrate').disabled = !canQuickCal;
-    $('quickCalibrate').textContent = pending ? '校正中…' : '重設基準值';
-  }
-  if($('headerCalibrate')){
-    $('headerCalibrate').disabled = !canQuickCal;
-    $('headerCalibrate').textContent = pending ? '校正中…' : '重設基準值';
-  }
   $('calibrate').disabled = !!reason;
-  $('calibrate').textContent = pending ? '校正中…' : '重設基準值';
-  $('controlNote').textContent = reason || '就緒，點選「重設基準值」寫入雙側 0° 基準';
+  $('calibrate').textContent = pending ? '等待裝置確認…' : demoMode ? '模擬重設基準（不控制實機）' : '重設基準值（寫入 0°）';
+  $('controlNote').textContent = reason || (demoMode ? '模擬就緒（不呼叫實機控制）' : '就緒，點選後送出命令並等待 ESP32 確認');
   $('controlNote').dataset.tone = reason ? '' : 'ok';
 
-  if(connected && lastAny > 0 && !anyFresh && !wasStale){ alerts.unavailable(); record('感測資料過期：暫停顯示即時狀態。'); wasStale=true; }
-  if(anyFresh) wasStale=false;
+  if(connected && lastAny > 0 && !anyFresh && !wasStale){
+    alerts.unavailable();
+    record('感測資料逾時：保留最後已知值，未清除未解除警報。');
+    wasStale = true;
+  }
+  if(anyFresh) wasStale = false;
 }
 
 function acceptSensor(idx, value){
@@ -382,14 +707,14 @@ function acceptSensor(idx, value){
     suspended = false;
     const sk = `${parsed.state}:${parsed.fault}:${parsed.calibrated}`;
     if(sk !== lastKeys[idx]){
-      const name = idx===0 ? `一號感知器（${cargoModel.formatLocation(1)}）` : `二號感知器（${cargoModel.formatLocation(2)}）`;
-      record(`[${name}] ${parsed.fault ? '感測異常 · ' + FAULTS[parsed.fault] : STATES[parsed.state]}`, undefined, parsed);
+      const name = formatStrapName(idx + 1, cargoModel.formatLocation(idx + 1));
+      record(`[${name}] ${parsed.fault ? '感知器異常 · ' + FAULTS[parsed.fault] : STATES[parsed.state]}`, undefined, parsed);
       lastKeys[idx] = sk;
     }
     const nowMs = Date.now();
     const aS1 = sensors[0] && isFresh(lastAt[0], nowMs) ? sensors[0] : null;
     const aS2 = sensors[1] && isFresh(lastAt[1], nowMs) ? sensors[1] : null;
-    if(connected) alerts.observeDual(aS1, aS2, cargoModel.formatLocation(1), cargoModel.formatLocation(2));
+    if(connected) alerts.observeDual(aS1, aS2, cargoModel.formatLocation(1), cargoModel.formatLocation(2), { demo: false });
     update();
   } catch(e){
     message(e.message, true);
@@ -421,14 +746,15 @@ function acceptReply(value){
 }
 
 function cleanup(reason){
-  alerts.reset();
+  alerts.unavailable();
   session++; connected=false; busy=false; control=false; dualSupported=false;
   sensors=[null,null]; statusCombined=null; lastAt=[0,0]; lastCombined=0; lastKeys=['',''];
   if(pending){
     clearTimeout(pending.timer);
-    pending.reject(new Error('連線已中斷；校正結果未知。'));
+    pending.reject(new Error('連線已中斷；裝置是否完成歸零未知。'));
     pending=null;
-    calFeedback('連線已中斷，校正結果未知。', true);
+    setCalStage('逾時或失敗', 'err');
+    calFeedback('連線已中斷，歸零結果未知。', true);
   }
   statusChar=sensor1Char=sensor2Char=commandChar=replyChar=null;
   $('tight').checked=false;
@@ -436,9 +762,9 @@ function cleanup(reason){
 }
 
 async function connect(){
-  if(busy||connected) return;
+  if(busy||connected||demoMode) return;
   alerts.reset(); attempted=true; busy=true; sensors=[null,null]; statusCombined=null; lastAt=[0,0]; lastCombined=0; lastKeys=['',''];
-  $('calFeedback').textContent=''; update();
+  $('calFeedback').textContent=''; setCalStage('待命', 'muted'); update();
   message('請在藍牙選單選擇 CargoAlert。');
   const token = ++session;
   try {
@@ -447,8 +773,8 @@ async function connect(){
     device = chosen;
     device.addEventListener('gattserverdisconnected',()=>{
       if(device===chosen && token===session){
-        record('藍牙連線中斷。');
-        cleanup('裝置已斷線；感測、蜂鳴器與 4G LINE 仍由 ESP32 獨立運作。');
+        record('藍牙連線中斷（保留最後已知值與未解除警報）。', 'connection');
+        cleanup('裝置已斷線；卡片保留最後已知值，感測、蜂鳴器與 4G LINE 仍由 ESP32 獨立運作。');
       }
     },{once:true});
     const server = await device.gatt.connect();
@@ -497,21 +823,24 @@ async function connect(){
   } catch(e){
     if(token!==session) return;
     const cancelled = e.name === 'NotFoundError';
-    const text = cancelled ? '已取消選擇裝置，可再次按「重新連接」。' : '連線失敗：' + e.message;
+    const text = cancelled ? '已取消選擇裝置，可再次按「重新連接裝置」。' : '連線失敗：' + e.message;
     cleanup(text); device?.gatt?.disconnect();
     record(cancelled?'取消選擇裝置。':'連線失敗。', 'connection');
     message(text, !cancelled);
   }
 }
 
-async function calibrate(force = false){
-  if(!force && $('calibrate').disabled) return;
+async function calibrate(){
+  if($('calibrate').disabled) return;
   if(demoMode){
+    // Demo mode NEVER calls real device commands or real persistent log!
     $('bleDemoS1').value = '0'; $('bleDemoS2').value = '0';
     $('tight').checked = false;
+    unresolvedAlarms.clear();
     applyBleDemo();
-    record('展示模擬：雙側基準重設為 0.0°', 'calibration');
-    calFeedback('模擬重設完成：雙側基準已歸零為 0.0°');
+    recordDemoEvent({ type: 'calibration', sensorId: 0, angle: 0, state: 'N', eventLabel: '雙側基準模擬歸零' });
+    setCalStage('模擬完成', 'demo');
+    calFeedback('模擬重設完成：雙側基準已歸零為 0.0°（展示模式未呼叫實機控制）。');
     return;
   }
   const id = nextCommandId, token = session;
@@ -523,10 +852,11 @@ async function calibrate(force = false){
   pending.timer = setTimeout(async()=>{
     if(!pending || pending.id!==id || token!==session) return;
     try { acceptReply(await replyChar.readValue()); } catch {}
-    if(pending && pending.id===id) reject(new Error('未收到校正回覆，請確認裝置讀值'));
+    if(pending && pending.id===id) reject(new Error('等待裝置確認逾時，歸零結果未知'));
   }, 8000);
   update();
-  calFeedback('傳送重設基準指令至 ESP32…');
+  setCalStage('命令已送出', 'wait');
+  calFeedback('命令已送出至 ESP32，等待裝置確認（未收到確認前不視為成功）…');
   try {
     const bytes = encoder.encode(`CAL,${id}`);
     const write = commandChar.writeValueWithResponse ? commandChar.writeValueWithResponse(bytes) : commandChar.writeValue(bytes);
@@ -535,27 +865,35 @@ async function calibrate(force = false){
     if(token!==session) return;
     if(result === 'OK'){
       $('tight').checked = false;
-      record('重設基準完成：雙側基準已寫入 NVS', 'calibration');
-      calFeedback('重設基準完成：雙側基準已更新並存入 NVS');
+      setCalStage('裝置已確認', 'ok');
+      record('重設基準完成：ESP32 已確認並寫入雙側 NVS 基準', 'calibration');
+      calFeedback('裝置已確認：雙側基準已更新並存入 NVS');
     } else if(/^S([12])E([1-5])$/.test(result)){
       const [,sn,fc] = /^S([12])E([1-5])$/.exec(result);
-      const msg = `部分重設未完成：${sn==='1'?'一號':'二號'}發生「${FAULTS[Number(fc)]||result}」（正常側已更新）`;
+      const msg = `部分歸零未完成：${sn==='1'?'一號':'二號'}發生「${FAULTS[Number(fc)]||result}」`;
+      setCalStage('逾時或失敗', 'err');
       record(msg, 'calibration');
       calFeedback(msg, true);
     } else if(result === 'LOCKED'){
-      calFeedback('韌體為鎖定模式，請長按 GPIO27 或更新韌體', true);
+      setCalStage('逾時或失敗', 'err');
+      calFeedback('韌體為鎖定模式，請長按實體鍵 GPIO27 或更新韌體', true);
     } else {
+      setCalStage('逾時或失敗', 'err');
       calFeedback('重設失敗：' + result, true);
     }
   } catch(e){
-    if(token===session){ calFeedback(e.message, true); record('重設基準結果未知：' + e.message, 'calibration'); }
+    if(token===session){
+      setCalStage('逾時或失敗', 'err');
+      calFeedback(e.message, true);
+      record('重設基準逾時或失敗：' + e.message, 'calibration');
+    }
   } finally {
     if(pending?.id===id){ clearTimeout(pending.timer); pending=null; }
     update();
   }
 }
 
-function applyBleDemo(){
+function applyBleDemo({ logScenario = null } = {}){
   demoStale = false;
   const a1 = Number($('bleDemoS1').value), a2 = Number($('bleDemoS2').value);
   $('bleDemoV1').textContent = `${a1>=0?'+':''}${a1.toFixed(1)}°`;
@@ -568,134 +906,184 @@ function applyBleDemo(){
   lastAt = [ts, ts]; lastCombined = ts;
   lastTrendPush = ts;
   trendChart.pushSample({
-    ts,
-    a1, a2,
+    ts, a1, a2,
     loc1: cargoModel.formatLocation(1),
     loc2: cargoModel.formatLocation(2),
     alarm1: Math.abs(a1) >= lim,
     alarm2: Math.abs(a2) >= lim,
   });
-  alerts.observeDual(sensors[0], sensors[1], cargoModel.formatLocation(1), cargoModel.formatLocation(2));
+  if(logScenario === 'alarm1'){
+    recordDemoEvent({ type: 'alarm', sensorId: 1, angle: a1, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
+  } else if(logScenario === 'alarm2'){
+    recordDemoEvent({ type: 'alarm', sensorId: 2, angle: a2, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
+  } else if(logScenario === 'both'){
+    recordDemoEvent({ type: 'alarm', sensorId: 1, angle: a1, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
+    recordDemoEvent({ type: 'alarm', sensorId: 2, angle: a2, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
+  } else if(logScenario === 'normal'){
+    recordDemoEvent({ type: 'status', sensorId: 0, angle: 0, state: 'N', eventLabel: '雙側束帶恢復正常' });
+  }
+  alerts.observeDual(sensors[0], sensors[1], cargoModel.formatLocation(1), cargoModel.formatLocation(2), { demo: true });
   update();
 }
+
 function setRoadMode(nextMode){
   roadMode = nextMode === 1 ? 1 : 0;
   try { localStorage.setItem(ROAD_KEY, String(roadMode)); } catch {}
   buildDialGauge(document.getElementById('bleGauge1'), 'bleDial1', alarmDegNow());
   buildDialGauge(document.getElementById('bleGauge2'), 'bleDial2', alarmDegNow());
-  record(`切換防震動路況模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（4.0° / 800ms）'}。`, 'status');
+  if(!demoMode) record(`切換防震路況模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（4.0° / 800ms）'}。`, 'status');
   if(demoMode) applyBleDemo();
   else update();
-  if(connected && control) void syncSettingsToEsp32();
+  if(connected && control && !demoMode) void syncSettingsToEsp32();
 }
 $('roadNormal')?.addEventListener('click', ()=> setRoadMode(0));
 $('roadRough')?.addEventListener('click', ()=> setRoadMode(1));
+
 $('exportPreTrip')?.addEventListener('click', ()=>{
   const now = new Date();
   const s1 = sensors[0], s2 = sensors[1];
-  const fmt = s => s && s.fault === 0 && s.calibrated && s.angle !== null ? `${s.angle>=0?'+':''}${s.angle.toFixed(1)}° (${STATES[s.state]||s.state})` : !s ? '未連線' : s.fault ? `異常(${FAULTS[s.fault]})` : '未校正';
+  const fmt = s => s && s.fault === 0 && s.calibrated && s.angle !== null ? `${s.angle>=0?'+':''}${s.angle.toFixed(1)}° (${STATES[s.state]||s.state})` : !s ? '尚無資料' : s.fault ? `感知器異常(${FAULTS[s.fault]})` : '未歸零';
   const lines = [
     'CargoAlert 出車前安全檢查紀錄（Pre-Trip Check）',
     `檢查時間：${now.toLocaleString('zh-TW',{hour12:false})}`,
-    `檢查模式：${demoMode?'展示模擬':connected?'BLE 實體連線':'未連線'}`,
-    `路況防震模式：${roadMode===1?'顛簸山路（5.0° / 1200ms / EMA 強化濾波）':'一般道路（4.0° / 800ms / EMA 標準濾波）'}`,
+    `檢查模式：${demoMode?'免裝置試用（模擬資料）':connected?'藍牙實體連線':'未連線'}`,
+    `路況防震模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（4.0° / 800ms）'}`,
     `一號感知器（${cargoModel.formatLocation(1)}）：${fmt(s1)}`,
     `二號感知器（${cargoModel.formatLocation(2)}）：${fmt(s2)}`,
+    `實體束帶已檢查勾選：${$('tight')?.checked ? '已勾選' : '未勾選'}`,
     `聲音／中文語音警報：${alerts.isAudioArmed()?'已啟用':'未啟用'}`,
-    `總判定：${$('preTripPill')?.textContent || '未確認'}`,
+    `總判定：${$('preTripPill')?.textContent || '待檢查'}`,
   ];
   const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/plain;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url; a.download = `CargoAlert-PreTrip-${now.toISOString().slice(0,10)}.txt`; a.click();
   setTimeout(()=>URL.revokeObjectURL(url), 1000);
-  record('已匯出出車前安檢紀錄。', 'system');
+  if(!demoMode) record('已匯出出車前安檢紀錄。', 'system');
 });
-$('bleDemoToggle')?.addEventListener('click', ()=>{
-  demoMode = !demoMode;
+
+function setDemoMode(next){
+  demoMode = !!next;
   demoStale = false;
   $('bleDemoToggle').setAttribute('aria-pressed', String(demoMode));
-  $('bleDemoToggle').textContent = demoMode ? '結束模擬' : '展示模擬';
+  $('bleDemoToggle').textContent = demoMode ? '結束免裝置試用' : '免裝置試用';
   $('bleDemoPanel').hidden = !demoMode;
+  if($('demoFixedBanner')) $('demoFixedBanner').hidden = !demoMode;
   if(demoMode){
-    if(connected){ const c=device; cleanup('已切換至展示模擬'); c?.gatt?.disconnect(); }
+    if(connected){ const c=device; cleanup('已切換至免裝置試用'); c?.gatt?.disconnect(); }
     dualSupported = true;
+    demoEvents = [];
+    unresolvedAlarms.clear();
+    lastKnown = [null, null];
+    if(!currentRoad.roadName){
+      currentRoad = { ...DEMO_ROADS[0], source: 'preset' };
+      renderRoadLocatorUi();
+    }
+    setCalStage('模擬待命', 'demo');
     trendChart.seedDemoHistory(cargoModel.formatLocation(1), cargoModel.formatLocation(2));
     applyBleDemo();
-    message('展示模擬中：可切換鬆脫情境、點選趨勢圖紅點查看超標組別，或測試資料過期');
+    renderEvents();
+    message('免裝置試用中（模擬資料・不發送 LINE）：按「模擬前左鬆脫」即可看到車斗標亮與模擬事件紀錄。');
   } else {
-    alerts.reset(); sensors=[null,null]; statusCombined=null; lastAt=[0,0]; lastCombined=0;
-    message('模擬已關閉，卡片保留最後已知值；點選「連接裝置」配對 ESP32');
+    unresolvedAlarms.clear();
+    lastKnown = [null, null];
+    demoEvents = [];
+    alerts.reset();
+    sensors=[null,null]; statusCombined=null; lastAt=[0,0]; lastCombined=0;
+    setCalStage('待命', 'muted');
+    message('已結束免裝置試用；正式事件紀錄未受影響。');
+    renderEvents();
     update();
   }
-});
+}
+
+$('bleDemoToggle')?.addEventListener('click', ()=> setDemoMode(!demoMode));
+$('exitBleDemoTop')?.addEventListener('click', ()=> setDemoMode(false));
 $('bleDemoS1')?.addEventListener('input', ()=> demoMode && applyBleDemo());
 $('bleDemoS2')?.addEventListener('input', ()=> demoMode && applyBleDemo());
+
 document.querySelectorAll('[data-bledemo]').forEach(btn => {
   btn.addEventListener('click', ()=>{
     if(!demoMode) return;
     const m = btn.dataset.bledemo;
-    if(m==='stale'){
+    if(m === 'stale'){
       demoStale = true;
-      const oldTs = Date.now() - 12000;
+      const oldTs = Date.now() - 18000;
       if(lastKnown[0]) lastKnown[0].at = oldTs;
       if(lastKnown[1]) lastKnown[1].at = oldTs;
       lastAt = [oldTs, oldTs]; lastCombined = oldTs;
+      recordDemoEvent({ type: 'status', sensorId: 0, angle: null, state: 'E', eventLabel: '模擬資料逾時（保留最後已知值與未解除警報）' });
       update();
       return;
     }
-    if(m==='normal'){ $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-0.3'; }
-    else if(m==='alarm1'){ $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-0.3'; }
-    else if(m==='alarm2'){ $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-6.4'; }
-    else if(m==='both'){ $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-6.4'; }
-    applyBleDemo();
+    if(m === 'ack'){
+      const target = demoEvents.find(e => e.type === 'alarm' && e.ackState === 'unacknowledged');
+      if(target){
+        target.ackState = 'acknowledged';
+        target.ackMs = Date.now();
+        target.text = buildEventOneLiner({
+          locationLabel: target.locationLabel,
+          sensorId: target.sensorId,
+          eventLabel: target.eventLabel || '鬆脫',
+          deliveryState: target.lineDeliveryState,
+          acceptedMs: target.acceptedMs,
+          ackState: 'acknowledged',
+          ackMs: target.ackMs,
+          simulated: true,
+        });
+        renderEvents();
+        message('已標記模擬事件為「已確認收到（模擬）」（不等於束帶已處理或警報已解除）。');
+      } else {
+        message('請先按「模擬前左鬆脫」產生模擬警報，再測試「我已收到」確認。');
+      }
+      return;
+    }
+    if(m==='normal'){ $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-0.3'; applyBleDemo({ logScenario: 'normal' }); }
+    else if(m==='alarm1'){ bleAlarmEpisodeSeq++; unresolvedAlarms.delete(1); $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-0.3'; applyBleDemo({ logScenario: 'alarm1' }); }
+    else if(m==='alarm2'){ bleAlarmEpisodeSeq++; unresolvedAlarms.delete(2); $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-6.4'; applyBleDemo({ logScenario: 'alarm2' }); }
+    else if(m==='both'){ bleAlarmEpisodeSeq++; unresolvedAlarms.clear(); $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-6.4'; applyBleDemo({ logScenario: 'both' }); }
   });
 });
 
-function promptQuickCalibrate(){
-  if($('tight')?.checked){
-    void calibrate(true);
-    return;
-  }
-  const dlg = $('calConfirmDialog');
-  if(dlg && typeof dlg.showModal === 'function') dlg.showModal();
-  else if(confirm('確認一號與二號束帶已拉緊，將目前角度重設為 0.0° 基準？')) void calibrate(true);
-}
-
 $('connect').addEventListener('click', connect);
-$('disconnect').addEventListener('click', ()=>{ const c=device; cleanup('連線已中斷'); c?.gatt?.disconnect(); record('中斷藍牙連線','connection'); });
-$('calibrate').addEventListener('click', ()=> void calibrate(false));
-$('quickCalibrate')?.addEventListener('click', promptQuickCalibrate);
-$('headerCalibrate')?.addEventListener('click', promptQuickCalibrate);
-$('cancelCalDialog')?.addEventListener('click', ()=> $('calConfirmDialog')?.close());
-$('confirmCalDialog')?.addEventListener('click', ()=>{
-  $('calConfirmDialog')?.close();
-  void calibrate(true);
-});
+$('disconnect').addEventListener('click', ()=>{ const c=device; cleanup('連線已中斷；卡片保留最後已知值。'); c?.gatt?.disconnect(); record('中斷藍牙連線','connection'); });
+$('calibrate').addEventListener('click', ()=> void calibrate());
 $('tight').addEventListener('change', update);
 $('eventFilter').addEventListener('change', renderEvents);
+
 $('exportEvents').addEventListener('click', ()=>{
   const list=filteredEvents(); if(!list.length) return;
   const url=URL.createObjectURL(new Blob([eventsCSV(list)],{type:'text/csv;charset=utf-8'}));
-  const a=document.createElement('a'); a.href=url; a.download=`CargoAlert-events-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+  const a=document.createElement('a'); a.href=url; a.download=`CargoAlert-${demoMode?'demo-':''}events-${new Date().toISOString().slice(0,10)}.csv`; a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
   $('eventFeedback').textContent=`已匯出 ${list.length} 筆紀錄。`;
 });
-function clearEvents(){ events=[]; try{localStorage.removeItem(key);}catch{} renderEvents(); $('eventFeedback').textContent='已清除全部事件紀錄。'; }
-$('clearEvents').addEventListener('click', ()=>{ if(!events.length) return; if(typeof $('clearDialog').showModal==='function') $('clearDialog').showModal(); else if(confirm('清除全部事件紀錄？')) clearEvents(); });
+
+function clearEvents(){
+  if(demoMode){ demoEvents = []; renderEvents(); $('eventFeedback').textContent = '已清除模擬事件紀錄。'; return; }
+  events=[]; try{localStorage.removeItem(key);}catch{} renderEvents(); $('eventFeedback').textContent='已清除全部正式事件紀錄。';
+}
+$('clearEvents').addEventListener('click', ()=>{
+  if(!activeEventSource().length) return;
+  if(demoMode){ clearEvents(); return; }
+  if(typeof $('clearDialog').showModal==='function') $('clearDialog').showModal();
+  else if(confirm('清除全部正式事件紀錄？')) clearEvents();
+});
 $('confirmClear').addEventListener('click', ()=>{ clearEvents(); $('clearDialog').close(); });
 $('cancelClear').addEventListener('click', ()=>$('clearDialog').close());
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ alerts.unavailable(); suspended=true; update(); } else { suspended=false; update(); } });
 
 const help = connectionHelp({secure:isSecureContext,bluetooth:!!navigator.bluetooth,userAgent:navigator.userAgent,platform:navigator.platform,touchPoints:navigator.maxTouchPoints});
 $('compatibility').textContent = help.text;
-$('iphoneHelp').hidden = !help.iphoneHelp;
+// Show alternative connection & hotspot steps whenever Web Bluetooth is unavailable (not only iOS!)
+$('iphoneHelp').hidden = !(!navigator.bluetooth || !isSecureContext || help.iphoneHelp);
 $('copySiteAddress')?.addEventListener('click', async()=>{
   try{ await navigator.clipboard.writeText($('siteAddress').value); $('copyAddressResult').textContent='網址已複製。'; }
   catch{ $('copyAddressResult').textContent='請手動複製上方網址。'; }
 });
+
 renderEvents(); update();
 setInterval(()=>{
   const trimmed=pruneEvents(events,Date.now());
-  if(trimmed.length!==events.length){ events=trimmed; try{localStorage.setItem(key,JSON.stringify(events));}catch{} renderEvents(); }
+  if(trimmed.length!==events.length){ events=trimmed; try{localStorage.setItem(key,JSON.stringify(events));}catch{} if(!demoMode) renderEvents(); }
   update();
-}, 500);
+}, 1000);

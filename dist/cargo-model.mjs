@@ -56,7 +56,7 @@ export const PRESETS = {
 };
 
 const STORAGE_PREFIX = 'cargoalert.model.layout.v1.';
-const THEME_KEY = 'cargoalert.theme.v1';
+const THEME_KEY = 'cargoalert.theme.v2';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const VB_W = 600, VB_H = 420;
 
@@ -69,19 +69,30 @@ function el(tag, attrs = {}, text = null) {
 
 export function initThemeToggle(btnId = 'themeToggle') {
   const apply = theme => {
-    document.documentElement.dataset.theme = theme;
+    const resolved = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = resolved;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#12161B' : '#E9ECEF');
     const btn = document.getElementById(btnId);
     if (btn) {
-      const dark = theme !== 'light';
-      btn.textContent = dark ? '淺色外觀' : '深色外觀';
-      btn.setAttribute('aria-pressed', String(!dark));
+      const dark = resolved === 'dark';
+      const lightOpt = btn.querySelector('[data-theme-opt="light"]');
+      const darkOpt = btn.querySelector('[data-theme-opt="dark"]');
+      if (lightOpt && darkOpt) {
+        lightOpt.classList.toggle('is-active', !dark);
+        darkOpt.classList.toggle('is-active', dark);
+      } else {
+        btn.textContent = dark ? '切換淺色' : '切換深色';
+      }
+      btn.setAttribute('aria-pressed', String(dark));
+      btn.setAttribute('aria-label', dark ? '目前為深色主題，點選切換為淺色主題' : '目前為淺色主題，點選切換為深色主題');
     }
   };
-  let saved = 'dark';
-  try { saved = localStorage.getItem(THEME_KEY) || 'dark'; } catch {}
+  let saved = 'light';
+  try { saved = localStorage.getItem(THEME_KEY) || 'light'; } catch {}
   apply(saved);
   document.getElementById(btnId)?.addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(THEME_KEY, next); } catch {}
     apply(next);
   });
@@ -96,8 +107,10 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
   let activeSensor = 1;
   let draggingSensor = 0;
   let hoverSlotId = '';
+  const isMobileViewport = () => typeof window !== 'undefined' && Number.isFinite(window.innerWidth) && window.innerWidth <= 768;
+  let cargo3dRequested = false;
   let config = {
-    view: 'cargo',
+    view: 'truck',
     s1: 'front-left',
     s2: 'rear-right',
     note1: '',
@@ -111,10 +124,13 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
 
   function load(devId) {
     deviceKey = devId || 'default';
+    config.view = 'truck';
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_PREFIX + deviceKey) || 'null');
       if (saved && typeof saved === 'object') {
-        if (saved.view === 'truck' || saved.view === 'cargo') config.view = saved.view;
+        if ((saved.view === 'truck' || saved.view === 'cargo') && !(isMobileViewport() && !cargo3dRequested && saved.view === 'cargo')) {
+          config.view = saved.view;
+        }
         if (MODEL_SLOTS.some(s => s.id === saved.s1)) config.s1 = saved.s1;
         if (MODEL_SLOTS.some(s => s.id === saved.s2) && saved.s2 !== config.s1) config.s2 = saved.s2;
         if (typeof saved.note1 === 'string') config.note1 = saved.note1.slice(0, 20);
@@ -161,6 +177,7 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
 
   function setView(view) {
     if (view !== 'truck' && view !== 'cargo') return;
+    if (view === 'cargo') cargo3dRequested = true;
     config.view = view;
     save();
     render();
@@ -191,7 +208,9 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
   }
 
   function sensorVisualState(s) {
-    if (!s || liveStale) return 'offline';
+    if (!s) return 'offline';
+    if (s.preserveOnStale && s.state === 'alarm') return 'alarm';
+    if (liveStale) return 'offline';
     if (!s.valid || s.fault) return 'sensor_error';
     if (!s.calibrated) return 'uncalibrated';
     return s.state || 'normal';
@@ -272,14 +291,20 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
     lampGlow.append(merge);
     defs.append(softShadow, tightShadow, lampGlow);
 
-    // Studio stage radial spotlight backdrop (neutral dark concrete)
-    const stageBg = el('radialGradient', { id: 'cmStageBg', cx: '50%', cy: '48%', r: '62%' });
+    // Studio stage radial backdrop (graphite-navy #0B111B) + fine technical grid ONLY on truck diagram
+    const stageBg = el('radialGradient', { id: 'cmStageBg', cx: '50%', cy: '44%', r: '65%' });
     stageBg.append(
-      el('stop', { offset: '0%', 'stop-color': '#1d2026' }),
-      el('stop', { offset: '62%', 'stop-color': '#13151a' }),
-      el('stop', { offset: '100%', 'stop-color': '#0b0c0f' }),
+      el('stop', { offset: '0%', 'stop-color': '#132033' }),
+      el('stop', { offset: '62%', 'stop-color': '#0D1523' }),
+      el('stop', { offset: '100%', 'stop-color': '#0B111B' }),
     );
     defs.append(stageBg);
+
+    const fineGrid = el('pattern', { id: 'cmTruckFineGrid', width: 20, height: 20, patternUnits: 'userSpaceOnUse' });
+    fineGrid.append(
+      el('path', { d: 'M 20 0 L 0 0 0 20', fill: 'none', stroke: 'rgba(148, 184, 224, 0.065)', 'stroke-width': 0.8 }),
+    );
+    defs.append(fineGrid);
 
     // Diamond-plate steel flatbed deck pattern
     const diamond = el('pattern', { id: 'cmDiamondPlate', width: 10, height: 10, patternUnits: 'userSpaceOnUse' });
@@ -427,6 +452,7 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
 
     appendDefs(svg);
     svg.append(el('rect', { x: 0, y: 0, width: VB_W, height: VB_H, rx: 12, fill: 'url(#cmStageBg)' }));
+    svg.append(el('rect', { x: 0, y: 0, width: VB_W, height: VB_H, rx: 12, fill: 'url(#cmTruckFineGrid)' }));
 
     // Subtle concrete loading-bay parking markings
     svg.append(el('rect', { x: 150, y: 32, width: 300, height: 364, rx: 8, fill: 'none', stroke: 'rgba(255,255,255,0.06)', 'stroke-width': 1.5, 'stroke-dasharray': '10 8' }));
@@ -582,6 +608,7 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
 
     appendDefs(svg);
     svg.append(el('rect', { x: 0, y: 0, width: VB_W, height: VB_H, rx: 12, fill: 'url(#cmStageBg)' }));
+    svg.append(el('rect', { x: 0, y: 0, width: VB_W, height: VB_H, rx: 12, fill: 'url(#cmTruckFineGrid)' }));
     appendHud(svg);
     svg.append(el('text', { x: 300, y: 24, class: 'cm-dir-label', 'text-anchor': 'middle' }, '3.5T 貨車 3D 實景模型'));
 
@@ -1007,12 +1034,15 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
         class: `cm-leader cm-leader-${st}`,
       }));
 
-      const hasAngle = !liveStale && sensor?.valid && sensor?.calibrated && Number.isFinite(sensor.delta);
+      const hasAngle = (!liveStale || sensor?.preserveOnStale) && sensor?.valid && sensor?.calibrated && Number.isFinite(sensor.delta);
       const bigVal = hasAngle ? `${sensor.delta > 0 ? '+' : ''}${sensor.delta.toFixed(1)}°`
                    : st === 'sensor_error' ? '異常'
                    : st === 'uncalibrated' ? '未校正'
                    : '—';
-      const sub = st === 'alarm' ? `${slot.label} · 鬆脫` : st === 'confirming' ? `${slot.label} · 確認` : slot.label;
+      const sub = (liveStale && sensor?.preserveOnStale && st === 'alarm') ? `${slot.label} · 逾時鬆脫`
+                : st === 'alarm' ? `${slot.label} · 鬆脫`
+                : st === 'confirming' ? `${slot.label} · 確認`
+                : slot.label;
 
       const cardG = el('g', { class: 'cm-callout-card' });
       cardG.append(el('rect', { x: bx, y: by, width: cardW, height: cardH, rx: 10, class: `cm-callout cm-callout-${st}` }));
@@ -1026,12 +1056,13 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
     const root = document.getElementById(containerId);
     if (!root) return;
     const canvas = root.querySelector('#cargoModelCanvas');
-    if (canvas) canvas.replaceChildren(config.view === 'truck' ? buildTruckSvg() : buildCargoSvg());
+    const use3d = config.view === 'cargo' && (!isMobileViewport() || cargo3dRequested);
+    if (canvas) canvas.replaceChildren(use3d ? buildCargoSvg() : buildTruckSvg());
 
     root.querySelector('#pickSensor1')?.setAttribute('aria-pressed', String(activeSensor === 1));
     root.querySelector('#pickSensor2')?.setAttribute('aria-pressed', String(activeSensor === 2));
-    root.querySelector('#viewTruck')?.setAttribute('aria-pressed', String(config.view === 'truck'));
-    root.querySelector('#viewCargo')?.setAttribute('aria-pressed', String(config.view === 'cargo'));
+    root.querySelector('#viewTruck')?.setAttribute('aria-pressed', String(!use3d));
+    root.querySelector('#viewCargo')?.setAttribute('aria-pressed', String(use3d));
 
     const sel1 = root.querySelector('#slotSelect1'), sel2 = root.querySelector('#slotSelect2');
     if (sel1) sel1.value = config.s1;
