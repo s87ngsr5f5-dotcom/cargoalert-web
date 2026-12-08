@@ -13,7 +13,6 @@ import {
   describeLineDelivery,
   describeHumanAck,
   buildEventOneLiner,
-  resolveOfficialRemoteUrl,
 } from './status-model.mjs?v=6.2';
 
 const ROAD_KEY='cargoalert.roadmode.v1';
@@ -1361,7 +1360,6 @@ function setRemoteDemoMode(next){
 
 $('toggleDemoMode')?.addEventListener('click',()=>setRemoteDemoMode(!demoMode));
 $('exitRemoteDemoTop')?.addEventListener('click',()=>setRemoteDemoMode(false));
-$('staticTryDemoBtn')?.addEventListener('click',()=>setRemoteDemoMode(true));
 
 $('demoSlider1')?.addEventListener('input',()=>demoMode&&updateDemoFromSliders());
 $('demoSlider2')?.addEventListener('input',()=>demoMode&&updateDemoFromSliders());
@@ -1735,24 +1733,11 @@ async function initRemoteHostAndSession(){
 
  if(!healthOk){
   staticHost=true;backendReady=false;
-  const notice=$('staticHostNotice'),link=$('officialWorkerLink');
-  const officialUrl=resolveOfficialRemoteUrl();
-  if(notice)notice.hidden=false;
-  if(officialUrl&&link){
-   link.href=officialUrl;
-   link.hidden=false;
-   if($('staticHostTitle'))$('staticHostTitle').textContent='目前為公開展示／靜態站點，不在此主機呼叫 4G API';
-   if($('staticHostDesc'))$('staticHostDesc').textContent='GitHub Pages 僅提供公開展示與藍牙入口；正式 4G 連線、D1 資料庫與 LINE Webhook 請前往已驗證的 Cloudflare Worker 控制台。';
-  }else{
-   if(link)link.hidden=true;
-   if($('staticHostTitle'))$('staticHostTitle').textContent='真機入口尚未設定';
-   if($('staticHostDesc'))$('staticHostDesc').textContent='尚未確認正式 Cloudflare Worker HTTPS 網址，本頁不猜測網址亦不向靜態主機呼叫 API；可先使用「免裝置試用」。';
-  }
   for(const id of ['remoteId','remoteKey','rememberDevice30d','remoteSubmitBtn']){
    if($(id))$(id).disabled=true;
   }
   renderAuthUi();
-  $('remoteMessage').textContent=officialUrl?'本頁為公開展示站點；請按「前往正式 4G 遠端控制台」連線真機，或點選「免裝置試用」。':'真機入口尚未設定，可點選「免裝置試用」測試介面。';
+  $('remoteMessage').textContent='目前為公開展示站點（無 4G 雲端資料庫），請點選上方「免裝置試用」或切換「車隊多車追蹤」預覽完整功能。';
   state();
   return;
  }

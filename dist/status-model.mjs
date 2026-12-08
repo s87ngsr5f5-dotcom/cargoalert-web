@@ -1,9 +1,8 @@
 // Shared status vocabulary, formatting, official Worker URL helper, and LINE/Ack presentation helpers
 // Used by both index.html (app.mjs) and remote.html (remote.mjs) for 100% consistent wording.
 
-// Verified via GET https://cargoalert-arm-monitor.alondragallard.chatgpt.site/api/v1/health (HTTP 200, storageReady=true).
-// Leave empty ('') only if no official Worker HTTPS origin has been verified yet.
-export const OFFICIAL_WORKER_ORIGIN = 'https://cargoalert-arm-monitor.alondragallard.chatgpt.site';
+// No external legacy Worker link is hardcoded by default; static hosts use local demo mode cleanly.
+export const OFFICIAL_WORKER_ORIGIN = '';
 
 export function resolveOfficialRemoteUrl(origin = OFFICIAL_WORKER_ORIGIN) {
   if (typeof origin !== 'string') return '';
