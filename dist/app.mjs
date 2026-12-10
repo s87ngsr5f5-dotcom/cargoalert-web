@@ -931,7 +931,7 @@ function setRoadMode(nextMode){
   try { localStorage.setItem(ROAD_KEY, String(roadMode)); } catch {}
   buildDialGauge(document.getElementById('bleGauge1'), 'bleDial1', alarmDegNow());
   buildDialGauge(document.getElementById('bleGauge2'), 'bleDial2', alarmDegNow());
-  if(!demoMode) record(`切換防震路況模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（4.0° / 800ms）'}。`, 'status');
+  if(!demoMode) record(`切換防震路況模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（3.0° / 800ms）'}。`, 'status');
   if(demoMode) applyBleDemo();
   else update();
   if(connected && control && !demoMode) void syncSettingsToEsp32();
@@ -947,7 +947,7 @@ $('exportPreTrip')?.addEventListener('click', ()=>{
     'CargoAlert 出車前安全檢查紀錄（Pre-Trip Check）',
     `檢查時間：${now.toLocaleString('zh-TW',{hour12:false})}`,
     `檢查模式：${demoMode?'免裝置試用（模擬資料）':connected?'藍牙實體連線':'未連線'}`,
-    `路況防震模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（4.0° / 800ms）'}`,
+    `路況防震模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（3.0° / 800ms）'}`,
     `一號感知器（${cargoModel.formatLocation(1)}）：${fmt(s1)}`,
     `二號感知器（${cargoModel.formatLocation(2)}）：${fmt(s2)}`,
     `實體束帶已檢查勾選：${$('tight')?.checked ? '已勾選' : '未勾選'}`,

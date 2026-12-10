@@ -3,7 +3,7 @@
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CX = 170, CY = 160, R = 116;
-const MAX_DEG = 12; // -12°..+12° -> 1° = 7.5° dial sweep (±4° = wide 60° safe zone)
+const MAX_DEG = 12; // -12°..+12° -> 1° = 7.5° dial sweep (±3° safe zone)
 const ALARM_DEG = 3;
 const WARN_DEG = 2.5;
 
