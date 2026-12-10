@@ -1,3 +1,4 @@
+import {initRoadMap} from './road-minimap.mjs';
 import {connectionHelp} from './compatibility.mjs';
 import {UUID,STATES,FAULTS,parseStatus,parseReply,parseWanReply,isFresh,pruneEvents} from './protocol.mjs?v=6.3';
 import {createAlerts} from './alerts.mjs?v=6.9';
@@ -113,8 +114,15 @@ $('clearTrendBtn')?.addEventListener('click', () => trendChart.reset());
   });
 });
 
+const updateRoadMap = initRoadMap($('bleRoadMap'));
+let roadRevision = 0;
+let lastFix = null;
 function renderRoadLocatorUi(){
+  roadRevision++;
+  const label = demoMode ? '試用路段' : currentRoad.source === 'preset' ? '快選參考點' : currentRoad === lastFix ? '本次手機定位' : '上次紀錄位置';
+  updateRoadMap(currentRoad,label);
   const input = $('bleRoadInput'), status = $('bleRoadStatus');
+  $('bleLocateRoadBtn').textContent = demoMode ? '顯示示例位置' : '定位目前位置';
   if(input && input.value !== currentRoad.roadName) input.value = currentRoad.roadName || '';
   if(status){
     if(currentRoad.roadName){
@@ -151,7 +159,15 @@ $('bleLocateRoadBtn')?.addEventListener('click', async () => {
   if(btn) btn.disabled = true;
   if(st) st.textContent = '正在取得定位並轉換為附近路名…';
   try {
-    currentRoad = await locateNearbyRoad({ allowWorkerApi: true });
+    if(demoMode){
+      currentRoad = { ...DEMO_ROADS[0], source: 'preset' };
+    } else {
+      const revision = roadRevision;
+      const fix = await locateNearbyRoad({ allowWorkerApi: true, persist: false });
+      if(revision !== roadRevision) return;
+      currentRoad = lastFix = fix;
+      saveRoad(fix);
+    }
     renderRoadLocatorUi();
   } catch (err) {
     if(st) st.textContent = err?.message || '無法偵測定位，請直接快選或輸入附近路名。';
@@ -568,7 +584,7 @@ function update(){
   if($('demoFixedBanner')) $('demoFixedBanner').hidden = !demoMode;
   $('connectionText').textContent = demoMode ? '免裝置試用中（模擬資料）' : busy ? '藍牙連線中…' : connected ? (dualSupported ? '藍牙已連線 · 雙感知器' : '藍牙已連線 · 單感知器') : '未連線';
   $('connect').disabled = demoMode || busy || connected || !navigator.bluetooth || !isSecureContext;
-  $('connect').textContent = busy ? '連線中…' : attempted && !connected ? '重新連接裝置' : '連接裝置（藍牙）';
+  $('connect').textContent = busy ? '連線中…' : attempted && !connected ? '重新連接裝置' : '連接藍牙';
   $('connection').dataset.connected = String(isLive);
   $('disconnect').disabled = !connected && !busy;
 
@@ -1236,10 +1252,8 @@ function setDemoMode(next){
     demoEvents = [];
     unresolvedAlarms.clear();
     lastKnown = [null, null];
-    if(!currentRoad.roadName){
-      currentRoad = { ...DEMO_ROADS[0], source: 'preset' };
-      renderRoadLocatorUi();
-    }
+    currentRoad = { ...DEMO_ROADS[0], source: 'preset' };
+    renderRoadLocatorUi();
     setCalStage('模擬待命', 'demo');
     trendChart.seedDemoHistory(cargoModel.formatLocation(1), cargoModel.formatLocation(2));
     applyBleDemo();

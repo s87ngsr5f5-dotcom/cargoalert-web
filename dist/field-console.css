@@ -1,0 +1,120 @@
+/* Field console surfaces and type are shared by local and fleet monitoring. */
+html[data-theme] body.console {
+  --sheet:#fff; --canvas:#f3f4ef; --ink:#172637; --secondary-ink:#465970;
+  --border:#c9d3de; --action:#006757; --on-action:#fff; --tint:#e0f3ec;
+  --rail:#143730; --quiet:#45566b; --quiet-bg:#ecf0f5;
+  --ok:#08704b; --ok-bg:#e2f5eb; --warn:#825000; --warn-bg:#fff2cd;
+  --danger:#b42318; --danger-bg:#fee4e2;
+  --ui-font:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+  --apple-font-display:var(--ui-font); --apple-font-text:var(--ui-font);
+  --apple-ink:var(--ink); --apple-muted:var(--secondary-ink); --apple-caption:var(--secondary-ink);
+  background:var(--canvas)!important; color:var(--ink);
+  font:500 16px/1.55 var(--ui-font); letter-spacing:normal;
+}
+html[data-theme="dark"] body.console {
+  --sheet:#1c232c; --canvas:#12171d; --ink:#f2f5fa; --secondary-ink:#c2cddb;
+  --border:#4b5969; --action:#79dfbf; --on-action:#07352a; --tint:#193c33;
+  --rail:#181f27; --quiet:#dde6f1; --quiet-bg:#334154;
+  --ok:#adf5ce; --ok-bg:#173e2d; --warn:#ffdc92; --warn-bg:#493615;
+  --danger:#ffc6bf; --danger-bg:#552923;
+}
+.console .console-layout {max-width:1500px;margin:auto;padding:24px clamp(14px,3vw,44px);display:grid;grid-template-columns:208px minmax(0,1fr);gap:24px;}
+.console-content {min-width:0;}
+html[data-theme] body.console > header {background:var(--sheet)!important;border-bottom:1px solid var(--border)!important;backdrop-filter:none;}
+html[data-theme] .console header .brandmark {background:var(--action)!important;color:var(--on-action)!important;border-radius:7px;}
+html[data-theme] .console header .brand strong {font:700 21px/1.2 var(--ui-font);letter-spacing:0;}
+html[data-theme] .console :is(button,input,select,label,textarea,nav a) {font-family:var(--ui-font);letter-spacing:0;}
+html[data-theme] .console :is(button,nav a) {font-size:16px;font-weight:600;}
+html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu).workspace-menu {
+  position:sticky;top:84px;align-self:start;display:flex;flex-direction:column;align-items:stretch;
+  background:var(--rail)!important;padding:14px 8px!important;border:1px solid var(--border)!important;
+  border-radius:10px!important;gap:4px;margin:0!important;box-shadow:none!important;
+}
+.console .workspace-label {color:#c5d1df;font-size:14px;font-weight:600;padding:2px 10px 8px;}
+html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab {
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;
+  min-height:44px!important;padding:8px 10px;border:0!important;border-radius:5px!important;
+  background:transparent!important;color:#edf3fa!important;font:600 16px/1.4 var(--ui-font)!important;box-shadow:none!important;
+}
+html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab[aria-selected="true"] {
+  background:var(--action)!important;color:var(--on-action)!important;
+}
+.console .workspace-tab svg {width:18px;height:18px;flex:none;}
+.console .nav-short {display:none;}
+.console .ops-asymmetric-grid {grid-template-columns:minmax(0,1fr);}
+.console #remoteEntry {scroll-margin-top:8rem;}
+.console .work-heading {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  padding:6px 0 18px;margin:0 0 16px;border-bottom:2px solid var(--border);
+}
+html[data-theme] .console :is(.work-heading h1,#connect-title) {
+  margin:0;color:var(--ink);font:700 36px/1.3 var(--ui-font);letter-spacing:0;
+}
+.console .work-device {margin:4px 0 0;font-size:16px;color:var(--secondary-ink);overflow-wrap:anywhere;}
+html[data-theme] .console :is(.work-action,#connect,#toggleDemoMode) {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  background:var(--action)!important;color:var(--on-action)!important;border:1px solid var(--action)!important;
+  border-radius:7px!important;text-decoration:none;padding:8px 16px;font:600 16px/1.45 var(--ui-font)!important;
+}
+html[data-theme] .console #bleDemoToggle {background:var(--tint)!important;color:var(--action)!important;border:1px solid var(--action)!important;border-radius:7px!important;font:600 16px/1.45 var(--ui-font)!important;min-height:44px;}
+html[data-theme] .console :is(.work-action,button):focus-visible {outline:3px solid var(--action);outline-offset:3px;}
+html[data-theme] .console :is(#remoteHero.card,#connection.card,.remote-login.card) {background:var(--sheet)!important;border:1px solid var(--border)!important;border-radius:12px!important;}
+html[data-theme] .console #connection.card {display:block;padding:clamp(16px,2vw,24px);}
+.console .hud-command-ident {display:block;}
+.console .hud-command-ident .hud-conn-meta {margin:4px 0;}
+html[data-theme] .console #connection .hud-command-row {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+html[data-theme] .console #connection :is(.message,.notice,.hud-conn-meta) {font:500 16px/1.55 var(--ui-font);color:var(--secondary-ink)!important;}
+html[data-theme] .console :is(#monitor-title,.sensor-overview-title) {color:var(--ink);font:700 22px/1.4 var(--ui-font);letter-spacing:0;margin:0;}
+html[data-theme] .console :is(.hero-freshness,.summary-k,.sensor-last-seen,.angle-status-note,.summary-tile small) {font:500 14px/1.5 var(--ui-font);color:var(--secondary-ink);}
+html[data-theme] .console :is(.overall-status-bar p,.remote-summary-strip strong) {font:600 16px/1.5 var(--ui-font);}
+.console .angle-readout-text {font-variant-numeric:tabular-nums;}
+html[data-theme] .console :is(#bleCard1,#bleCard2,#sensorCard1,#sensorCard2) {border-radius:10px!important;}
+html[data-theme] .console :is(.sensor-state-pill,.state,.pill)[data-state="normal"] {background:var(--ok-bg)!important;color:var(--ok)!important;}
+html[data-theme] .console :is(.sensor-state-pill,.state,.pill):is([data-state="warning"],[data-state="confirming"]) {background:var(--warn-bg)!important;color:var(--warn)!important;}
+html[data-theme] .console :is(.sensor-state-pill,.state,.pill)[data-state="alarm"] {background:var(--danger-bg)!important;color:var(--danger)!important;}
+html[data-theme] .console :is(.sensor-state-pill,.pill):is([data-state="no_data"],[data-state="offline"],[data-state="stale"]) {background:var(--quiet-bg)!important;color:var(--quiet)!important;}
+@media(max-width:880px){
+  .console .console-layout {display:block;padding:12px;}
+  html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu).workspace-menu {position:static;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px;padding:5px!important;margin:0 0 14px!important;}
+  html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab {justify-content:center;min-width:0;padding:5px;gap:4px;font-size:15px!important;white-space:normal;}
+  .console .workspace-tab svg {width:15px;height:15px;}
+  .console .workspace-label,.console .nav-full {display:none;}
+  .console .nav-short {display:inline;}
+  html[data-theme] .console :is(.work-heading h1,#connect-title) {font-size:28px;}
+  .console .work-heading {gap:10px;padding:0 0 14px;}
+  html[data-theme] .console .hud-command-actions {display:flex;flex-wrap:wrap;gap:8px;width:100%;}
+  .console .hud-command-actions button {flex:1 1 auto;min-width:0;}
+}
+@media(max-width:380px){
+  .console .workspace-tab svg {display:none;}
+  .console .work-heading {align-items:flex-start;}
+}
+/* Use the same CJK face for live values, including units and stale labels. */
+html[data-theme] body.console main :is(.sensor-last-seen,.angle-limit-chip,.hero-freshness,.summary-tile small,.risk-meter-head,.sensor-focus-hint,.work-device) {
+  font-family:var(--ui-font)!important;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:normal!important;
+}
+html[data-theme] body.console :is(#monitor,#remoteHero) :is(.summary-k,.sensor-last-seen,.hero-freshness,.angle-status-note,.sensor-focus-hint,.angle-limit-chip,.sensor-state-pill) {
+  font-size:14px!important;
+  font-family:var(--ui-font)!important;
+}
+html[data-theme] body.console #remoteHero :is(.summary-tile strong,.overall-status-bar p) {
+  font:600 16px/1.5 var(--ui-font)!important;
+}
+html[data-theme] body.console #remoteHero .sensor-overview-title {font:700 22px/1.4 var(--ui-font)!important;}
+html[data-theme] body.console #monitor .sensor-focus-hint {color:var(--action)!important;}
+#bleLocation {scroll-margin-top:7rem;}
+.road-map {margin-top:12px;border:1px solid var(--border);border-radius:10px;background:var(--sheet);overflow:hidden;}
+.road-map-view {position:relative;height:200px;background:#e4ece4;overflow:hidden;}
+.road-map-view svg {width:100%;height:100%;display:block;}
+.road-map-pin {position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);background:#005e58;border:3px solid white;border-radius:50%;box-shadow:0 0 0 5px #00867840,0 1px 4px #15352a;}
+.map-offline {position:absolute;background:white;color:#233b39;padding:3px 6px;font-size:12px;}
+.console #bleRoadMap .map-credit {display:block;width:fit-content;max-width:100%;margin:2px 8px 0 auto;padding:2px 0;color:var(--secondary-ink);font:500 12px/1.4 var(--ui-font);text-decoration:underline;text-underline-offset:2px;}
+.console #bleRoadMap[data-located="false"] .map-credit {display:none;}
+.map-offline {left:8px;top:8px;}
+.map-caption {display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:center;padding:10px 14px;color:var(--ink);font-size:15px;}
+.map-caption a {color:var(--action);font-weight:650;}
+.road-map[data-located="false"] .road-map-view {display:none;}
+/* Physical webbing remains visible while a sensor is waiting for a reading. */
+.console .cargo-model-svg .cm-strap-standby {stroke:#e39843;stroke-width:4;}

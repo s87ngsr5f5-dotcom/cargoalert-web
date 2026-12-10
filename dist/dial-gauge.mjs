@@ -151,6 +151,25 @@ export function buildDialGauge(svgEl, prefix, alarmDeg = ALARM_DEG) {
   svgEl.append(needleGroup);
 }
 
+const needleTweens = new WeakMap();
+
+function animateNeedle(needle, rotDeg) {
+  if (!needle) return;
+  const gsap = typeof window !== 'undefined' ? window.gsap : null;
+  const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (gsap && !reduced) {
+    let rotTo = needleTweens.get(needle);
+    if (!rotTo) {
+      gsap.set(needle, { svgOrigin: `${CX} ${CY}` });
+      rotTo = gsap.quickTo(needle, 'rotation', { duration: 0.28, ease: 'power3.out' });
+      needleTweens.set(needle, rotTo);
+    }
+    rotTo(rotDeg);
+  } else {
+    needle.setAttribute('transform', `rotate(${rotDeg.toFixed(1)} ${CX} ${CY})`);
+  }
+}
+
 export function setDialGauge(svgEl, prefix, delta, stateName) {
   if (!svgEl) return;
   const valid = typeof delta === 'number' && Number.isFinite(delta);
@@ -160,14 +179,14 @@ export function setDialGauge(svgEl, prefix, delta, stateName) {
   const readout = document.getElementById(`${prefix}Readout`);
 
   if (!valid) {
-    needle?.setAttribute('transform', `rotate(0 ${CX} ${CY})`);
+    animateNeedle(needle, 0);
     sweep?.setAttribute('d', '');
     if (readout) readout.textContent = '—';
     return;
   }
   const clamped = Math.max(-MAX_DEG, Math.min(MAX_DEG, delta));
   const rot = (clamped / MAX_DEG) * 90;
-  needle?.setAttribute('transform', `rotate(${rot.toFixed(1)} ${CX} ${CY})`);
+  animateNeedle(needle, rot);
   sweep?.setAttribute('d', Math.abs(rot) > 0.6 ? arcPath(0, rot, R - 18) : '');
   if (readout) {
     const sign = delta > 0 ? '+' : '';

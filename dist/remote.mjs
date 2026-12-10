@@ -1023,7 +1023,7 @@ async function poll(run){
   if(data.authMode==='cookie'&&!token)authMode='cookie';
   renderAuthUi();
 
-  $('remoteName').textContent=`${data.name}（4G 遠端監測）`;
+  $('remoteName').textContent=`${data.name || data.deviceId || device}`;
   $('simulationBadge').hidden=!data.simulation;
   $('remoteReceived').textContent=time(data.receivedMs);
   $('remoteUptime').textContent=uptime(data.snapshot?.uptimeMs);
@@ -1079,7 +1079,7 @@ function clearProtectedData(){
  setRecalStatus('先讀取 4G 裝置狀態並確認束帶拉緊');
  const banner=$('remoteAlarmBanner');if(banner){banner.hidden=true;banner.dataset.muted='false';}
  control.reset();
- $('remoteName').textContent='4G 遠端即時監測';
+ $('remoteName').textContent='尚未連線';
  for(const id of ['remoteAngle','remoteReceived','remoteUptime','remoteFirmware'])$(id).textContent='—';
  $('remoteLine').textContent='尚無雲端處理紀錄';$('remoteMetrics').textContent='尚無統計資料';
  $('remoteCsv').disabled=true;$('simulationBadge').hidden=true;

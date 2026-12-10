@@ -76,7 +76,7 @@ export function saveRoad(info) {
  * Request browser geolocation and resolve it to a human-readable nearby road name
  * (never presenting raw decimal coordinates as the primary label).
  */
-export async function locateNearbyRoad({ allowWorkerApi = true } = {}) {
+export async function locateNearbyRoad({ allowWorkerApi = true, persist = true } = {}) {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     throw new Error('此瀏覽器不支援定位，請改用下方快選或手動輸入附近路名');
   }
@@ -117,7 +117,7 @@ export async function locateNearbyRoad({ allowWorkerApi = true } = {}) {
 
   if (!roadName) roadName = fallbackNearbyRoad(lat, lng);
   const info = { roadName, lat, lng, source };
-  saveRoad(info);
+  if (persist) saveRoad(info);
   return info;
 }
 
@@ -138,6 +138,7 @@ export function initWorkspaceTabs({ menuSelector = '#workspaceMenu', defaultTab 
     for (const btn of buttons) {
       const isMatch = btn.dataset.tabTarget === tabId;
       btn.setAttribute('aria-selected', String(isMatch));
+      btn.tabIndex = isMatch ? 0 : -1;
       btn.classList.toggle('is-active', isMatch);
     }
     for (const panel of panels) {
@@ -153,6 +154,18 @@ export function initWorkspaceTabs({ menuSelector = '#workspaceMenu', defaultTab 
 
   for (const btn of buttons) {
     btn.addEventListener('click', () => activate(btn.dataset.tabTarget));
+    btn.addEventListener('keydown', event => {
+      const index = buttons.indexOf(btn);
+      const offsets = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1};
+      let next;
+      if (event.key === 'Home') next = buttons[0];
+      else if (event.key === 'End') next = buttons[buttons.length - 1];
+      else if (event.key in offsets) next = buttons[(index + offsets[event.key] + buttons.length) % buttons.length];
+      else return;
+      event.preventDefault();
+      activate(next.dataset.tabTarget);
+      next.focus();
+    });
   }
 
   function setBadge(tabId, text, tone = 'info') {

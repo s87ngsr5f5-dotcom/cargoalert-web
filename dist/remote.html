@@ -1,29 +1,40 @@
 <!doctype html>
-<html lang="zh-Hant" data-theme="dark">
+<html lang="zh-Hant" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090E17">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://cargoalert-dual-monitor.skybound-global-ops.workers.dev; object-src 'none'; base-uri 'none'">
-<title>貨物鬆脫警示器｜4G 遠端監測面板</title>
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote-control.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=7.0">
+<meta name="theme-color" content="#F5F5F5">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://cargoalert-dual-monitor.skybound-global-ops.workers.dev; object-src 'none'; base-uri 'none'">
+<title>貨物鬆脫警示器｜4G 遠端遙測面板</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote-control.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=8.1"><link rel="stylesheet" href="hud-theme.css?v=8.1">
+<link rel="stylesheet" href="field-console.css">
 </head>
-<body>
+<body class="console">
 <header>
   <div class="brand">
     <span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M5.6 6.6l2.8 2.8M18.4 6.6l-2.8 2.8M4 15a8 8 0 0 1 16 0"/><circle cx="12" cy="15" r="2.2"/><path d="M12 12.8V9.5"/></svg></span>
-    <div><strong>貨物鬆脫警示器</strong><small>CargoAlert · 4G 遠端</small></div>
+    <div><strong>CargoAlert</strong><small>束帶監測 · 4G 遠端</small></div>
   </div>
   <nav aria-label="主要導覽">
     <a href="./">即時監測</a>
     <a class="nav-active" href="./remote.html">4G 遠端與車隊</a>
-    <button id="themeToggle" type="button" class="theme-toggle-btn theme-switch" aria-pressed="true" aria-label="淺色 深色 主題切換" title="切換淺色／深色介面">
-      <span class="theme-opt" data-theme-opt="light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>淺色</span>
-      <span class="theme-opt is-active" data-theme-opt="dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z"/></svg>深色</span>
+    <button id="themeToggle" type="button" class="theme-toggle-btn theme-switch" aria-pressed="false" aria-label="淺色 深色 主題切換" title="切換淺色／深色介面">
+      <span class="theme-opt is-active" data-theme-opt="light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>淺色</span>
+      <span class="theme-opt" data-theme-opt="dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z"/></svg>深色</span>
     </button>
   </nav>
 </header>
 
-<main>
+<main class="console-layout">
+<div id="remoteWorkspaceMenu" class="workspace-menu" role="tablist" aria-label="4G 與車隊功能分頁">
+  <span class="workspace-label" aria-hidden="true">功能導覽</span>
+  <button type="button" class="workspace-tab is-active" role="tab" aria-selected="true" data-tab-target="monitor" aria-label="即時監控"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l2-7 4 14 2-7h7"/></svg><span class="nav-full">即時監控</span><span aria-hidden="true" class="nav-short">即時監控</span></button>
+  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="fleet" aria-label="車隊多車追蹤"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h7v6H3z M14 4h7v6h-7z M3 14h7v6H3z M14 14h7v6h-7z"/></svg><span class="nav-full">車隊多車追蹤</span><span aria-hidden="true" class="nav-short">車隊追蹤</span><span class="tab-badge" hidden></span></button>
+  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="truck" aria-label="3D 貨車與配置"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v11H2z M14 10h4l4 4v3h-8 M5 19h2m10 0h2"/></svg><span class="nav-full">3D 貨車與配置</span><span aria-hidden="true" class="nav-short">貨車配置</span></button>
+  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="analytics" aria-label="波形與 LINE 紀錄"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v17h18 M6 15l4-5 4 2 6-7"/></svg><span class="nav-full">波形與 LINE 紀錄</span><span aria-hidden="true" class="nav-short">波形紀錄</span><span class="tab-badge" hidden></span></button>
+  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="pretrip" aria-label="出車安檢與歸零"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5z M8 12l3 3 5-6"/></svg><span class="nav-full">出車安檢與歸零</span><span aria-hidden="true" class="nav-short">出車安檢</span></button>
+  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="engineering" aria-label="工程設定與診斷"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h7m4 0h7 M3 17h11m4 0h3 M10 4v6m6 4v6"/></svg><span class="nav-full">工程設定與診斷</span><span aria-hidden="true" class="nav-short">工程設定</span></button>
+</div>
+<div class="console-content">
 <div id="simulationBadge" class="demo-fixed-banner" role="status" hidden>
   <div>
     <strong>本機試用模式・不連動實機</strong>
@@ -49,21 +60,19 @@
 </section>
 
 <!-- 輕工業五分頁工作台菜單 -->
-<div id="remoteWorkspaceMenu" class="workspace-menu" role="tablist" aria-label="4G 與車隊功能分頁">
-  <button type="button" class="workspace-tab is-active" role="tab" aria-selected="true" data-tab-target="monitor">即時監控</button>
-  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="fleet">車隊多車追蹤<span class="tab-badge" hidden></span></button>
-  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="truck">3D 貨車與配置</button>
-  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="analytics">波形與 LINE 紀錄<span class="tab-badge" hidden></span></button>
-  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="engineering">工程設定與診斷</button>
-</div>
+
 
 <!-- 分頁一：單車即時監控 -->
 <div class="workspace-panel is-active-panel" data-tab-panel="monitor">
+<div class="work-heading">
+  <div><h1>遠端車隊監測</h1><p id="remoteName" class="work-device">尚未連線</p></div>
+  <a class="work-action" href="#remoteEntry">連線與試用</a>
+</div>
 <!-- 1. 首屏：4G 頂部摘要（裝置回報／資料新鮮度／最近 LINE 警報結果）→ 兩張束帶狀態卡 -->
 <section class="card remote-monitor hero-monitor" id="remoteHero">
   <div class="section-head">
     <div>
-      <h1 id="remoteName" class="hero-h1">4G 遠端即時監測</h1>
+      <h2 class="sensor-overview-title">束帶監測概況</h2>
       <p id="remoteHeroFreshLine" class="hero-freshness">最後回報：尚無資料</p>
     </div>
     <div class="head-badges">
@@ -151,7 +160,7 @@
 <!-- 2 & 3. 桌機非對稱操作列（左 5：4G 連線與 30 天記憶｜右 7：出車前安檢與遠端歸零），手機維持單欄順序 -->
 <div class="ops-asymmetric-grid">
 <!-- 2. 連接 4G 裝置 ／ 免裝置試用 -->
-<section class="card remote-login entry-card">
+<section id="remoteEntry" class="card remote-login entry-card">
   <div class="entry-head">
     <div>
       <h2>連線與試用入口</h2>
@@ -221,6 +230,48 @@
 </section>
 
 <!-- 3. 出車前安檢（本頁唯一正式歸零入口） -->
+
+</div>
+</div>
+
+<!-- 分頁二：車隊多車追蹤（獨立分頁，不干擾單車主畫面） -->
+<div class="workspace-panel" data-tab-panel="fleet" hidden>
+<section class="card fleet-board-card" id="fleetSection" aria-labelledby="fleet-title">
+  <div class="section-head">
+    <div>
+      <h2 id="fleet-title">車隊多車即時追蹤看板</h2>
+      <p id="fleetSubtitle" class="footnote">集中檢視各車束帶狀態與行駛路段，點選車輛可切換查看單車儀表與波形。</p>
+    </div>
+    <div class="entry-actions">
+      <button id="fleetDemoBtn" type="button" class="secondary">啟動 3 車模擬追蹤</button>
+      <button id="fleetRefreshBtn" type="button" class="secondary">重新整理車隊</button>
+    </div>
+  </div>
+
+  <div class="fleet-kpi-strip" aria-label="車隊總覽計數">
+    <div class="fleet-kpi"><span>追蹤車輛</span><strong id="fleetTotal">0</strong></div>
+    <div class="fleet-kpi" data-tone="ok"><span>正常行駛</span><strong id="fleetNormal">0</strong></div>
+    <div class="fleet-kpi" data-tone="err"><span>異常警示</span><strong id="fleetAlarm">0</strong></div>
+    <div class="fleet-kpi" data-tone="muted"><span>離線／逾時</span><strong id="fleetOffline">0</strong></div>
+  </div>
+
+  <div id="fleetGrid" class="fleet-grid" aria-live="polite"></div>
+
+  <details class="fleet-add-box" id="fleetAddDetails">
+    <summary>加入其他 4G 車輛至本頁追蹤清單</summary>
+    <form id="fleetAddForm" class="fleet-add-form">
+      <label for="fleetAddId">車輛裝置識別碼<input id="fleetAddId" required maxlength="48" placeholder="cargoalert-02" autocomplete="off"></label>
+      <label for="fleetAddName">顯示車名（選填）<input id="fleetAddName" maxlength="32" placeholder="二號 5T 物流車" autocomplete="off"></label>
+      <label for="fleetAddKey">該車查看金鑰<input id="fleetAddKey" type="password" required minlength="32" maxlength="128" autocomplete="off"></label>
+      <button type="submit">加入追蹤</button>
+    </form>
+    <p id="fleetAddMsg" class="footnote" role="status" aria-live="polite"></p>
+  </details>
+</section>
+</div>
+
+<!-- 分頁三：3D 貨車與配置 -->
+<div class="workspace-panel" data-tab-panel="pretrip" hidden>
 <section class="card pretrip-card" id="remotePreTripSection" aria-labelledby="r-pretrip-title">
   <div class="section-head">
     <div>
@@ -272,45 +323,6 @@
   </div>
 </section>
 </div>
-</div>
-
-<!-- 分頁二：車隊多車追蹤（獨立分頁，不干擾單車主畫面） -->
-<div class="workspace-panel" data-tab-panel="fleet" hidden>
-<section class="card fleet-board-card" id="fleetSection" aria-labelledby="fleet-title">
-  <div class="section-head">
-    <div>
-      <h2 id="fleet-title">車隊多車即時追蹤看板</h2>
-      <p id="fleetSubtitle" class="footnote">集中檢視各車束帶狀態與行駛路段，點選車輛可切換查看單車儀表與波形。</p>
-    </div>
-    <div class="entry-actions">
-      <button id="fleetDemoBtn" type="button" class="secondary">啟動 3 車模擬追蹤</button>
-      <button id="fleetRefreshBtn" type="button" class="secondary">重新整理車隊</button>
-    </div>
-  </div>
-
-  <div class="fleet-kpi-strip" aria-label="車隊總覽計數">
-    <div class="fleet-kpi"><span>追蹤車輛</span><strong id="fleetTotal">0</strong></div>
-    <div class="fleet-kpi" data-tone="ok"><span>正常行駛</span><strong id="fleetNormal">0</strong></div>
-    <div class="fleet-kpi" data-tone="err"><span>異常警示</span><strong id="fleetAlarm">0</strong></div>
-    <div class="fleet-kpi" data-tone="muted"><span>離線／逾時</span><strong id="fleetOffline">0</strong></div>
-  </div>
-
-  <div id="fleetGrid" class="fleet-grid" aria-live="polite"></div>
-
-  <details class="fleet-add-box" id="fleetAddDetails">
-    <summary>加入其他 4G 車輛至本頁追蹤清單</summary>
-    <form id="fleetAddForm" class="fleet-add-form">
-      <label for="fleetAddId">車輛裝置識別碼<input id="fleetAddId" required maxlength="48" placeholder="cargoalert-02" autocomplete="off"></label>
-      <label for="fleetAddName">顯示車名（選填）<input id="fleetAddName" maxlength="32" placeholder="二號 5T 物流車" autocomplete="off"></label>
-      <label for="fleetAddKey">該車查看金鑰<input id="fleetAddKey" type="password" required minlength="32" maxlength="128" autocomplete="off"></label>
-      <button type="submit">加入追蹤</button>
-    </form>
-    <p id="fleetAddMsg" class="footnote" role="status" aria-live="polite"></p>
-  </details>
-</section>
-</div>
-
-<!-- 分頁三：3D 貨車與配置 -->
 <div class="workspace-panel" data-tab-panel="truck" hidden>
 <!-- 4. 貨車束帶位置配置（手機預設俯視圖，3D 按需載入） -->
 <section id="cargoModelSection" class="card cargo-model-card" aria-labelledby="cargo-model-title">
@@ -491,8 +503,11 @@
     <button id="confirmLineTest" type="button">確認發送</button>
   </div>
 </dialog>
+</div>
 </main>
 
 <footer>貨物鬆脫警示器 · 4G 雲端監測系統</footer>
-<script type="module" src="remote.mjs?v=7.0"></script>
+<script src="vendor/gsap.min.js" defer></script>
+<script type="module" src="remote.mjs?v=8.0"></script>
+<script type="module" src="hud-motion.mjs?v=8.0"></script>
 </body></html>

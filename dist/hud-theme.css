@@ -1,0 +1,1273 @@
+/* Hallmark v2.0.0 | Apple HIG Style Recipe (web-design-engineer/references/style-recipes/apple-hig.md) */
+/* Palette: #FFFFFF ground, #F5F5F7 soft surface, #1D1D1F ink, #86868B muted, #0071E3 system blue, #D2D2D7 hairline. */
+
+:root,
+html[data-theme="light"] {
+  --apple-bg: #FFFFFF;
+  --apple-surface: #F5F5F7;
+  --apple-surface-elevated: #FFFFFF;
+  --apple-surface-hover: #ECECEF;
+  --apple-ink: #1D1D1F;
+  --apple-muted: #6E6E73;
+  --apple-caption: #86868B;
+  --apple-hairline: #D2D2D7;
+  --apple-hairline-soft: #E8E8ED;
+
+  --apple-blue: #0071E3;
+  --apple-blue-hover: #0077ED;
+  --apple-blue-soft: rgba(0, 113, 227, 0.09);
+
+  --apple-green: #1D8348;
+  --apple-green-bright: #34C759;
+  --apple-green-soft: rgba(52, 199, 89, 0.12);
+
+  --apple-amber: #B25000;
+  --apple-amber-soft: rgba(255, 149, 0, 0.12);
+
+  --apple-red: #D70015;
+  --apple-red-bright: #FF3B30;
+  --apple-red-soft: rgba(255, 59, 48, 0.08);
+  --apple-red-border: rgba(215, 0, 21, 0.28);
+
+  --apple-nav-bg: rgba(255, 255, 255, 0.78);
+  --apple-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  --apple-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --apple-font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --apple-font-mono: ui-monospace, "SF Mono", "Menlo", monospace;
+
+  --apple-radius-sm: 12px;
+  --apple-radius-md: 18px;
+  --apple-radius-lg: 22px;
+  --apple-radius-pill: 980px;
+}
+
+html[data-theme="dark"] {
+  --apple-bg: #000000;
+  --apple-surface: #1D1D1F;
+  --apple-surface-elevated: #141416;
+  --apple-surface-hover: #2C2C2E;
+  --apple-ink: #F5F5F7;
+  --apple-muted: #A1A1A6;
+  --apple-caption: #86868B;
+  --apple-hairline: #38383A;
+  --apple-hairline-soft: #2C2C2E;
+
+  --apple-blue: #2997FF;
+  --apple-blue-hover: #40A4FF;
+  --apple-blue-soft: rgba(41, 151, 255, 0.16);
+
+  --apple-green: #30D158;
+  --apple-green-bright: #30D158;
+  --apple-green-soft: rgba(48, 209, 88, 0.16);
+
+  --apple-amber: #FF9F0A;
+  --apple-amber-soft: rgba(255, 159, 10, 0.16);
+
+  --apple-red: #FF453A;
+  --apple-red-bright: #FF453A;
+  --apple-red-soft: rgba(255, 69, 58, 0.14);
+  --apple-red-border: rgba(255, 69, 58, 0.42);
+
+  --apple-nav-bg: rgba(0, 0, 0, 0.72);
+  --apple-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Browser surfaces */
+::selection {
+  background: var(--apple-blue);
+  color: #FFFFFF;
+}
+
+html,
+body {
+  overflow-x: clip;
+  background: var(--apple-bg) !important;
+  background-image: none !important;
+  color: var(--apple-ink);
+  font-family: var(--apple-font-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Focus ring — Apple system blue, instant */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--apple-blue);
+  outline-offset: 2px;
+  transition: none;
+}
+
+/* Tabular numbers for sensor values */
+.angle-readout-text,
+.angle-limit-chip,
+.risk-meter-head,
+.sensor-last-seen,
+.hero-freshness,
+.dial-lbl,
+.dial-lbl-limit,
+.dial-lbl-zero,
+td,
+code {
+  font-variant-numeric: tabular-nums;
+}
+
+main {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+/* Apple.com Translucent Sticky Header */
+html[data-theme="light"] header,
+html[data-theme="dark"] header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--apple-nav-bg);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--apple-hairline);
+  box-shadow: none;
+}
+
+html[data-theme="light"] header .brandmark,
+html[data-theme="dark"] header .brandmark {
+  background: var(--apple-ink);
+  color: var(--apple-bg);
+  border: 0;
+  border-radius: 10px;
+}
+
+html[data-theme="light"] header .brand strong,
+html[data-theme="dark"] header .brand strong {
+  font-family: var(--apple-font-display);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--apple-ink);
+}
+
+html[data-theme="light"] header .brand small,
+html[data-theme="dark"] header .brand small {
+  font-family: var(--apple-font-text);
+  color: var(--apple-caption);
+  font-size: 0.75rem;
+}
+
+html[data-theme="light"] header nav a,
+html[data-theme="dark"] header nav a {
+  color: var(--apple-muted);
+  border-radius: var(--apple-radius-pill);
+  border: 0;
+  font-weight: 500;
+  padding: 7px 14px;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+
+html[data-theme="light"] header nav a:hover,
+html[data-theme="dark"] header nav a:hover {
+  color: var(--apple-ink);
+  background: var(--apple-surface);
+}
+
+html[data-theme="light"] header nav a.nav-active,
+html[data-theme="dark"] header nav a.nav-active {
+  color: var(--apple-ink);
+  background: var(--apple-surface);
+  font-weight: 600;
+  border-bottom: 0;
+}
+
+html[data-theme="light"] .theme-toggle-btn.theme-switch,
+html[data-theme="dark"] .theme-toggle-btn.theme-switch {
+  background: var(--apple-surface);
+  border: 1px solid var(--apple-hairline-soft);
+  border-radius: var(--apple-radius-pill);
+  padding: 3px;
+}
+
+html[data-theme="light"] .theme-toggle-btn .theme-opt.is-active,
+html[data-theme="dark"] .theme-toggle-btn .theme-opt.is-active {
+  background: var(--apple-surface-elevated);
+  color: var(--apple-ink);
+  border-radius: var(--apple-radius-pill);
+  border: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10);
+}
+
+/* Segmented Control Workspace Tabs (iOS / macOS Segmented Style) */
+html[data-theme="light"] .workspace-menu,
+html[data-theme="dark"] .workspace-menu {
+  background: var(--apple-surface);
+  border: 0;
+  border-radius: var(--apple-radius-pill);
+  padding: 4px;
+  gap: 4px;
+  box-shadow: none;
+  margin-top: 18px;
+  margin-bottom: 22px;
+}
+
+html[data-theme="light"] .workspace-tab,
+html[data-theme="dark"] .workspace-tab {
+  border-radius: var(--apple-radius-pill);
+  font-family: var(--apple-font-text);
+  font-weight: 500;
+  color: var(--apple-muted);
+  background: transparent;
+  border: 0;
+  padding: 9px 18px;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+
+html[data-theme="light"] .workspace-tab:hover,
+html[data-theme="dark"] .workspace-tab:hover {
+  color: var(--apple-ink);
+}
+
+html[data-theme="light"] .workspace-tab.is-active,
+html[data-theme="dark"] .workspace-tab.is-active {
+  background: var(--apple-surface-elevated);
+  color: var(--apple-ink);
+  font-weight: 600;
+  border: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* Apple Soft Surface Panels — Generous Radius, Zero Corner Brackets, Whisper Elevation */
+html[data-theme="light"] .card,
+html[data-theme="dark"] .card,
+html[data-theme="light"] .hud-command-deck,
+html[data-theme="dark"] .hud-command-deck,
+html[data-theme="light"] .hud-telemetry-stage,
+html[data-theme="dark"] .hud-telemetry-stage,
+html[data-theme="light"] .hud-telemetry-tools,
+html[data-theme="dark"] .hud-telemetry-tools,
+html[data-theme="light"] .hud-pretrip-deck,
+html[data-theme="dark"] .hud-pretrip-deck {
+  background: var(--apple-surface);
+  background-image: none;
+  border: 1px solid var(--apple-hairline-soft);
+  border-radius: var(--apple-radius-lg);
+  box-shadow: var(--apple-shadow);
+}
+
+.hud-command-deck::before,
+.hud-telemetry-stage::before {
+  display: none;
+}
+
+/* 1. Top Connection & Trial Bar — Clean Apple Product Action Strip */
+.hud-command-deck {
+  padding: 18px 24px;
+  margin-bottom: 24px;
+}
+
+.hud-command-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
+.hud-command-ident {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.hud-command-ident h2 {
+  margin: 0;
+  font-family: var(--apple-font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--apple-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-conn-meta {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--apple-caption);
+}
+
+.hud-sep {
+  margin-inline: 6px;
+  color: var(--apple-hairline);
+}
+
+.hud-command-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Apple Pill Buttons (#0071E3 Primary + Clean Tinted Secondary) */
+html[data-theme="light"] button,
+html[data-theme="dark"] button,
+html[data-theme="light"] .primary-entry-btn,
+html[data-theme="dark"] .primary-entry-btn,
+html[data-theme="light"] .secondary,
+html[data-theme="dark"] .secondary {
+  min-height: 44px;
+  border-radius: var(--apple-radius-pill);
+  font-family: var(--apple-font-text);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding-inline: 20px;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 150ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+html[data-theme="light"] .hud-btn-primary,
+html[data-theme="light"] .primary-entry-btn,
+html[data-theme="light"] button#calibrate:not(:disabled),
+html[data-theme="dark"] .hud-btn-primary,
+html[data-theme="dark"] .primary-entry-btn,
+html[data-theme="dark"] button#calibrate:not(:disabled) {
+  background: var(--apple-blue);
+  color: #FFFFFF;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+
+html[data-theme="light"] .hud-btn-primary:hover:not(:disabled),
+html[data-theme="light"] .primary-entry-btn:hover:not(:disabled),
+html[data-theme="dark"] .hud-btn-primary:hover:not(:disabled),
+html[data-theme="dark"] .primary-entry-btn:hover:not(:disabled) {
+  background: var(--apple-blue-hover);
+}
+
+html[data-theme="light"] .hud-btn-primary:disabled,
+html[data-theme="light"] .primary-entry-btn:disabled,
+html[data-theme="dark"] .hud-btn-primary:disabled,
+html[data-theme="dark"] .primary-entry-btn:disabled {
+  background: var(--apple-surface-hover);
+  color: var(--apple-caption);
+  border-color: transparent;
+  opacity: 0.72;
+}
+
+html[data-theme="light"] .hud-btn-demo,
+html[data-theme="light"] .demo-entry-btn,
+html[data-theme="dark"] .hud-btn-demo,
+html[data-theme="dark"] .demo-entry-btn {
+  background: var(--apple-surface-elevated);
+  color: var(--apple-blue);
+  border: 1px solid var(--apple-blue);
+}
+
+html[data-theme="light"] .hud-btn-demo:hover:not(:disabled),
+html[data-theme="light"] .demo-entry-btn:hover:not(:disabled),
+html[data-theme="dark"] .hud-btn-demo:hover:not(:disabled),
+html[data-theme="dark"] .demo-entry-btn:hover:not(:disabled) {
+  background: var(--apple-blue);
+  color: #FFFFFF;
+}
+
+html[data-theme="light"] .hud-btn-demo[aria-pressed="true"],
+html[data-theme="dark"] .hud-btn-demo[aria-pressed="true"] {
+  background: var(--apple-ink);
+  color: var(--apple-bg);
+  border-color: var(--apple-ink);
+}
+
+html[data-theme="light"] .secondary,
+html[data-theme="dark"] .secondary {
+  background: var(--apple-surface-elevated);
+  color: var(--apple-ink);
+  border: 1px solid var(--apple-hairline);
+}
+
+html[data-theme="light"] .secondary:hover:not(:disabled),
+html[data-theme="dark"] .secondary:hover:not(:disabled) {
+  background: var(--apple-surface-hover);
+  border-color: var(--apple-hairline);
+  color: var(--apple-ink);
+}
+
+html[data-theme="light"] .hud-status-line,
+html[data-theme="dark"] .hud-status-line {
+  margin: 12px 0 0;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--apple-muted);
+  background: transparent;
+  border: 0;
+}
+
+html[data-theme="light"] #connection .notice,
+html[data-theme="dark"] #connection .notice {
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 0.82rem;
+  color: var(--apple-caption);
+  border: 0;
+  background: transparent;
+}
+
+/* Demo Console — Clean Inset White Sheet */
+html[data-theme="light"] .hud-demo-console,
+html[data-theme="dark"] .hud-demo-console {
+  margin-top: 16px;
+  padding: 16px 18px;
+  background: var(--apple-surface-elevated);
+  border: 1px solid var(--apple-hairline);
+  border-radius: var(--apple-radius-md);
+  color: var(--apple-ink);
+}
+
+.hud-demo-console .demo-step-hint {
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 0.88rem;
+  color: var(--apple-muted);
+  background: transparent;
+  border: 0;
+}
+
+.hud-demo-console .demo-buttons {
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.hud-demo-console .demo-buttons button {
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+html[data-theme="light"] .hud-demo-console .demo-alarm-btn.demo-primary-step,
+html[data-theme="dark"] .hud-demo-console .demo-alarm-btn.demo-primary-step {
+  background: var(--apple-red-soft);
+  color: var(--apple-red);
+  border-color: var(--apple-red-border);
+}
+
+html[data-theme="light"] .hud-demo-console .demo-alarm-btn.demo-primary-step:hover,
+html[data-theme="dark"] .hud-demo-console .demo-alarm-btn.demo-primary-step:hover {
+  background: var(--apple-red);
+  color: #FFFFFF;
+}
+
+html[data-theme="light"] .hud-demo-console .demo-sensor-ctrl label,
+html[data-theme="light"] .hud-demo-console .demo-sensor-ctrl strong,
+html[data-theme="light"] .hud-demo-console .demo-sensor-ctrl span,
+html[data-theme="dark"] .hud-demo-console .demo-sensor-ctrl label,
+html[data-theme="dark"] .hud-demo-console .demo-sensor-ctrl strong,
+html[data-theme="dark"] .hud-demo-console .demo-sensor-ctrl span {
+  color: var(--apple-ink);
+  font-size: 0.86rem;
+}
+
+/* 2. Hero Monitor Stage — Pure White Showcase with Generous Breathing Room */
+html[data-theme="light"] .hud-telemetry-stage,
+html[data-theme="dark"] .hud-telemetry-stage {
+  background: var(--apple-bg);
+  border: 0;
+  box-shadow: none;
+  padding: 8px 0 24px;
+  margin-bottom: 24px;
+}
+
+.hud-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--apple-hairline);
+}
+
+.hud-stage-head .hero-h1 {
+  margin: 0;
+  font-family: var(--apple-font-display);
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
+  color: var(--apple-ink);
+  text-wrap: balance;
+}
+
+.hud-stage-head .hero-freshness {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: var(--apple-caption);
+}
+
+html[data-theme="light"] .hud-overall-strip,
+html[data-theme="dark"] .hud-overall-strip {
+  margin: 16px 0 24px;
+  padding: 14px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  background: var(--apple-surface);
+  border: 0;
+  border-radius: var(--apple-radius-md);
+}
+
+html[data-theme="light"] .hud-overall-strip[data-state="ok"],
+html[data-theme="light"] .hud-overall-strip[data-state="normal"],
+html[data-theme="dark"] .hud-overall-strip[data-state="ok"],
+html[data-theme="dark"] .hud-overall-strip[data-state="normal"] {
+  background: var(--apple-green-soft);
+}
+
+html[data-theme="light"] .hud-overall-strip[data-state="alarm"],
+html[data-theme="dark"] .hud-overall-strip[data-state="alarm"] {
+  background: var(--apple-red-soft);
+}
+
+.hud-overall-strip .state {
+  font-family: var(--apple-font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--apple-ink);
+}
+
+.hud-overall-strip[data-state="ok"] .state,
+.hud-overall-strip[data-state="normal"] .state {
+  color: var(--apple-green);
+}
+
+.hud-overall-strip[data-state="alarm"] .state {
+  color: var(--apple-red);
+}
+
+.hud-overall-strip p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--apple-muted);
+}
+
+/* Dual Apple Product Sensor Tiles (#F5F5F7 soft surface, zero harsh borders) */
+.hud-gauge-deck {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+html[data-theme="light"] .hud-channel-unit,
+html[data-theme="dark"] .hud-channel-unit {
+  position: relative;
+  padding: 24px 26px 20px;
+  background: var(--apple-surface);
+  border: 1px solid transparent;
+  border-radius: var(--apple-radius-lg);
+  box-shadow: none;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, background-color 200ms ease;
+}
+
+html[data-theme="light"] .hud-channel-unit:hover,
+html[data-theme="dark"] .hud-channel-unit:hover {
+  transform: translateY(-2px);
+  border-color: var(--apple-hairline);
+}
+
+html[data-theme="light"] .hud-channel-unit[data-state="ok"],
+html[data-theme="light"] .hud-channel-unit[data-state="normal"],
+html[data-theme="dark"] .hud-channel-unit[data-state="ok"],
+html[data-theme="dark"] .hud-channel-unit[data-state="normal"] {
+  border-color: rgba(52, 199, 89, 0.35);
+}
+
+html[data-theme="light"] .hud-channel-unit[data-state="alarm"],
+html[data-theme="dark"] .hud-channel-unit[data-state="alarm"] {
+  background: var(--apple-red-soft);
+  border-color: var(--apple-red-border);
+}
+
+html[data-theme="light"] .sensor-chip.s1,
+html[data-theme="light"] .sensor-chip.s2,
+html[data-theme="dark"] .sensor-chip.s1,
+html[data-theme="dark"] .sensor-chip.s2 {
+  font-family: var(--apple-font-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--apple-radius-pill);
+  background: var(--apple-surface-elevated);
+  color: var(--apple-ink);
+  border: 1px solid var(--apple-hairline-soft);
+}
+
+html[data-theme="light"] .loc-badge,
+html[data-theme="dark"] .loc-badge {
+  font-weight: 600;
+  color: var(--apple-muted);
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  font-size: 0.88rem;
+}
+
+html[data-theme="light"] .hud-readout-row,
+html[data-theme="dark"] .hud-readout-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 8px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.hud-readout-primary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+html[data-theme="light"] .hud-channel-unit .angle-readout-text,
+html[data-theme="dark"] .hud-channel-unit .angle-readout-text {
+  font-family: var(--apple-font-display);
+  font-size: clamp(2.4rem, 4.5vw, 3.25rem);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--apple-ink);
+}
+
+.hud-channel-unit[data-state="ok"] .angle-readout-text,
+.hud-channel-unit[data-state="normal"] .angle-readout-text {
+  color: var(--apple-ink);
+}
+
+.hud-channel-unit[data-state="alarm"] .angle-readout-text {
+  color: var(--apple-red);
+}
+
+.hud-channel-unit .angle-status-note {
+  font-size: 0.86rem;
+  color: var(--apple-caption);
+}
+
+html[data-theme="light"] .hud-channel-unit .angle-limit-chip,
+html[data-theme="dark"] .hud-channel-unit .angle-limit-chip {
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--apple-radius-pill);
+  background: var(--apple-surface-elevated);
+  border: 1px solid var(--apple-hairline-soft);
+  color: var(--apple-muted);
+  white-space: nowrap;
+}
+
+/* Apple-Refined Dial Gauge SVG */
+html[data-theme="light"] .crisp-dial-svg .dial-bezel-outer {
+  fill: #ECECEF;
+  stroke: #DCDCE1;
+  stroke-width: 1;
+}
+
+html[data-theme="light"] .crisp-dial-svg .dial-face-bg {
+  fill: #FFFFFF;
+}
+
+html[data-theme="dark"] .crisp-dial-svg .dial-bezel-outer {
+  fill: #2C2C2E;
+  stroke: #3A3A3C;
+  stroke-width: 1;
+}
+
+html[data-theme="dark"] .crisp-dial-svg .dial-face-bg {
+  fill: #141416;
+}
+
+.crisp-dial-svg .dial-inner-ring {
+  stroke: var(--apple-hairline);
+  stroke-width: 1;
+  stroke-dasharray: none;
+  opacity: 0.55;
+  fill: none;
+}
+
+.crisp-dial-svg .dial-track {
+  stroke: var(--apple-hairline-soft);
+  stroke-width: 7;
+  fill: none;
+}
+
+.crisp-dial-svg .dial-zone-ok {
+  stroke: var(--apple-green-bright);
+  stroke-width: 7;
+  fill: none;
+}
+
+.crisp-dial-svg .dial-zone-warn {
+  stroke: #FF9500;
+  stroke-width: 7;
+  fill: none;
+}
+
+.crisp-dial-svg .dial-zone-alarm {
+  stroke: var(--apple-red-bright);
+  stroke-width: 7;
+  fill: none;
+}
+
+.crisp-dial-svg .dial-live-sweep {
+  stroke: var(--apple-blue);
+  stroke-width: 10;
+  opacity: 0.25;
+  fill: none;
+}
+
+.crisp-dial-svg[data-state="alarm"] .dial-live-sweep {
+  stroke: var(--apple-red-bright);
+  opacity: 0.4;
+}
+
+.crisp-dial-svg .dial-needle-blade {
+  fill: var(--apple-ink);
+}
+
+.crisp-dial-svg[data-state="alarm"] .dial-needle-blade {
+  fill: var(--apple-red);
+}
+
+.crisp-dial-svg .dial-tick-major {
+  stroke: var(--apple-muted);
+  stroke-width: 1.4;
+}
+
+.crisp-dial-svg .dial-tick-minor {
+  stroke: var(--apple-hairline);
+  stroke-width: 1;
+}
+
+.crisp-dial-svg .dial-tick-limit,
+.crisp-dial-svg .dial-limit-line {
+  stroke: var(--apple-red-bright);
+  stroke-width: 1.4;
+}
+
+.crisp-dial-svg .dial-lbl,
+.crisp-dial-svg .dial-lbl-zero {
+  fill: var(--apple-caption);
+  font-size: 10px;
+}
+
+.crisp-dial-svg .dial-lbl-limit {
+  fill: var(--apple-red);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Risk Meter */
+.risk-svg .risk-bg {
+  fill: var(--apple-hairline-soft);
+}
+.risk-svg .risk-bar[data-level="ok"] {
+  fill: var(--apple-green-bright);
+}
+.risk-svg .risk-bar[data-level="warn"] {
+  fill: #FF9500;
+}
+.risk-svg .risk-bar[data-level="alarm"] {
+  fill: var(--apple-red-bright);
+}
+
+.sensor-card-foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--apple-hairline);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--apple-caption);
+}
+
+.sensor-focus-hint {
+  color: var(--apple-blue);
+  font-weight: 500;
+}
+
+/* 3. Bottom Operations Grid — Hairline Divided Soft Surface */
+.hud-ops-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.hud-telemetry-tools {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hud-tool-band {
+  margin: 0;
+  padding: 22px 24px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.hud-tool-band + .hud-tool-band {
+  border-top: 1px solid var(--apple-hairline);
+}
+
+.hud-pretrip-deck {
+  padding: 22px 24px;
+}
+
+html[data-theme="light"] .hud-pretrip-deck .pretrip-item,
+html[data-theme="dark"] .hud-pretrip-deck .pretrip-item {
+  background: var(--apple-surface-elevated);
+  border: 1px solid var(--apple-hairline-soft);
+  border-radius: var(--apple-radius-sm);
+}
+
+html[data-theme="light"] .hud-pretrip-deck .pretrip-item[data-ok="true"],
+html[data-theme="dark"] .hud-pretrip-deck .pretrip-item[data-ok="true"] {
+  border-color: rgba(52, 199, 89, 0.4);
+  background: var(--apple-green-soft);
+}
+
+.hud-pretrip-deck .pretrip-group {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.hud-pretrip-deck .pretrip-physical {
+  padding-top: 16px;
+  border-top: 1px solid var(--apple-hairline);
+}
+
+/* Global Alarm Banner — Preserves rgb(185, 28, 28) safety & E2E rail */
+html[data-theme="light"] #alarmBanner.alarm-banner,
+html[data-theme="light"] #alarmBanner.alarm-banner.is-muted,
+html[data-theme="light"] #remoteAlarmBanner.alarm-banner,
+html[data-theme="light"] #remoteAlarmBanner.alarm-banner.is-muted,
+html[data-theme="dark"] #alarmBanner.alarm-banner,
+html[data-theme="dark"] #alarmBanner.alarm-banner.is-muted,
+html[data-theme="dark"] #remoteAlarmBanner.alarm-banner,
+html[data-theme="dark"] #remoteAlarmBanner.alarm-banner.is-muted {
+  background: var(--apple-surface-elevated);
+  border: 1px solid var(--apple-red-border);
+  border-left: 5px solid rgb(185, 28, 28);
+  border-radius: var(--apple-radius-md);
+  color: var(--apple-ink);
+  box-shadow: 0 8px 24px rgba(185, 28, 28, 0.12);
+}
+
+#alarmBanner #alarmTitle,
+#remoteAlarmBanner #remoteAlarmTitle {
+  color: var(--apple-red);
+  font-family: var(--apple-font-display);
+  font-weight: 600;
+}
+
+.alarm-chip {
+  font-size: 0.8rem;
+  border-radius: var(--apple-radius-pill);
+  background: var(--apple-surface);
+  border: 1px solid var(--apple-hairline);
+  color: var(--apple-ink);
+}
+
+.demo-fixed-banner {
+  background: var(--apple-surface);
+  border: 1px solid var(--apple-hairline);
+  border-radius: var(--apple-radius-md);
+  color: var(--apple-ink);
+}
+
+/* Pills */
+html[data-theme="light"] .pill,
+html[data-theme="dark"] .pill {
+  font-family: var(--apple-font-text);
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-radius: var(--apple-radius-pill);
+  border: 1px solid var(--apple-hairline-soft);
+  background: var(--apple-surface-elevated);
+  color: var(--apple-muted);
+}
+
+html[data-theme="light"] .pill[data-state="ok"],
+html[data-theme="light"] .pill[data-state="normal"],
+html[data-theme="light"] .pill[data-tone="ok"],
+html[data-theme="light"] .pill[data-ready="true"],
+html[data-theme="dark"] .pill[data-state="ok"],
+html[data-theme="dark"] .pill[data-state="normal"],
+html[data-theme="dark"] .pill[data-tone="ok"],
+html[data-theme="dark"] .pill[data-ready="true"] {
+  color: var(--apple-green);
+  border-color: transparent;
+  background: var(--apple-green-soft);
+}
+
+html[data-theme="light"] .pill[data-state="alarm"],
+html[data-theme="light"] .pill[data-tone="alarm"],
+html[data-theme="dark"] .pill[data-state="alarm"],
+html[data-theme="dark"] .pill[data-tone="alarm"] {
+  color: var(--apple-red);
+  border-color: transparent;
+  background: var(--apple-red-soft);
+}
+
+/* Inputs & Selects */
+html[data-theme="light"] input[type="text"],
+html[data-theme="light"] input[type="url"],
+html[data-theme="light"] input[type="password"],
+html[data-theme="light"] select,
+html[data-theme="dark"] input[type="text"],
+html[data-theme="dark"] input[type="url"],
+html[data-theme="dark"] input[type="password"],
+html[data-theme="dark"] select {
+  background: var(--apple-surface-elevated);
+  color: var(--apple-ink);
+  border: 1px solid var(--apple-hairline);
+  border-radius: var(--apple-radius-sm);
+  font-family: var(--apple-font-text);
+}
+
+input[type="text"]:focus,
+select:focus {
+  border-color: var(--apple-blue);
+}
+
+/* ── High-Specificity Apple HIG Overrides (clears legacy #id borders/radius from v3-theme.css) ── */
+html[data-theme="light"] #workspaceMenu.workspace-menu,
+html[data-theme="dark"] #workspaceMenu.workspace-menu {
+  background: var(--apple-surface) !important;
+  border: 0 !important;
+  border-radius: var(--apple-radius-pill) !important;
+  padding: 5px !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] #workspaceMenu .workspace-tab,
+html[data-theme="dark"] #workspaceMenu .workspace-tab {
+  border-radius: var(--apple-radius-pill) !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--apple-muted) !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] #workspaceMenu .workspace-tab.is-active,
+html[data-theme="dark"] #workspaceMenu .workspace-tab.is-active {
+  background: var(--apple-surface-elevated) !important;
+  color: var(--apple-ink) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+}
+
+html[data-theme="light"] #connection.card,
+html[data-theme="dark"] #connection.card {
+  background: var(--apple-surface) !important;
+  border: 0 !important;
+  border-radius: var(--apple-radius-lg) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] #connection #message,
+html[data-theme="dark"] #connection #message {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  color: var(--apple-muted) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] #connect,
+html[data-theme="dark"] #connect {
+  background: var(--apple-blue) !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+  border-radius: var(--apple-radius-pill) !important;
+  padding: 0 22px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] #connect:hover:not(:disabled),
+html[data-theme="dark"] #connect:hover:not(:disabled) {
+  background: var(--apple-blue-hover) !important;
+}
+
+html[data-theme="light"] #bleDemoToggle,
+html[data-theme="dark"] #bleDemoToggle {
+  background: var(--apple-surface-elevated) !important;
+  color: var(--apple-blue) !important;
+  border: 1px solid var(--apple-blue) !important;
+  border-radius: var(--apple-radius-pill) !important;
+  padding: 0 22px !important;
+  font-weight: 500 !important;
+}
+
+html[data-theme="light"] #bleDemoToggle:hover:not(:disabled),
+html[data-theme="dark"] #bleDemoToggle:hover:not(:disabled) {
+  background: var(--apple-blue) !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="light"] #bleDemoToggle[aria-pressed="true"],
+html[data-theme="dark"] #bleDemoToggle[aria-pressed="true"] {
+  background: var(--apple-ink) !important;
+  color: var(--apple-bg) !important;
+  border-color: var(--apple-ink) !important;
+}
+
+html[data-theme="light"] #disconnect,
+html[data-theme="dark"] #disconnect {
+  border-radius: var(--apple-radius-pill) !important;
+  background: transparent !important;
+  border: 1px solid var(--apple-hairline) !important;
+  color: var(--apple-muted) !important;
+}
+
+html[data-theme="light"] #monitor.card,
+html[data-theme="dark"] #monitor.card {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 8px 0 20px !important;
+}
+
+html[data-theme="light"] #overallStatusBar,
+html[data-theme="dark"] #overallStatusBar {
+  background: var(--apple-surface) !important;
+  border: 0 !important;
+  border-radius: var(--apple-radius-md) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] #overallStatusBar[data-state="alarm"],
+html[data-theme="dark"] #overallStatusBar[data-state="alarm"] {
+  background: var(--apple-red-soft) !important;
+}
+
+/* Strip legacy blue/purple top bars from #bleCard1 & #bleCard2 — pure Apple #F5F5F7 product tiles */
+html[data-theme="light"] #bleCard1,
+html[data-theme="light"] #bleCard2,
+html[data-theme="dark"] #bleCard1,
+html[data-theme="dark"] #bleCard2 {
+  background: var(--apple-surface) !important;
+  border: 1px solid transparent !important;
+  border-top: 1px solid transparent !important;
+  border-radius: var(--apple-radius-lg) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] #bleCard1[data-state="alarm"],
+html[data-theme="light"] #bleCard2[data-state="alarm"],
+html[data-theme="dark"] #bleCard1[data-state="alarm"],
+html[data-theme="dark"] #bleCard2[data-state="alarm"] {
+  background: var(--apple-red-soft) !important;
+  border: 1px solid var(--apple-red-border) !important;
+}
+
+html[data-theme="light"] #preTripSection.card,
+html[data-theme="dark"] #preTripSection.card,
+html[data-theme="light"] .hud-telemetry-tools.card,
+html[data-theme="dark"] .hud-telemetry-tools.card {
+  background: var(--apple-surface) !important;
+  border: 0 !important;
+  border-radius: var(--apple-radius-lg) !important;
+  box-shadow: none !important;
+}
+
+/* OpenStreetMap Interactive Road Minimap (matches user map reference with teal halo marker) */
+.road-minimap {
+  margin: 12px 0 8px;
+  border-radius: var(--apple-radius-md);
+  border: 1px solid var(--apple-hairline);
+  background: var(--apple-surface-elevated);
+  overflow: hidden;
+}
+
+.road-minimap-canvas,
+.road-map .road-map-view {
+  position: relative;
+  width: 100%;
+  height: 300px !important;
+  background: var(--apple-surface);
+  overflow: hidden;
+}
+
+.road-minimap[data-located="false"] .road-minimap-canvas,
+.road-map[data-located="false"] .road-map-view {
+  height: 110px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.road-map .map-credit,
+.road-map [data-map-link] {
+  display: none !important;
+}
+
+.road-map .road-map-caption-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 1px solid var(--apple-hairline-soft);
+  font-size: 0.84rem;
+  color: var(--apple-muted);
+}
+
+.road-minimap-tiles {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.road-minimap-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #0F766E;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 0 0 7px rgba(15, 118, 110, 0.24), 0 4px 12px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  display: none;
+}
+
+.road-minimap[data-located="true"] .road-minimap-pin {
+  display: block;
+}
+
+.road-minimap-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.road-minimap[data-located="true"] .road-minimap-zoom,
+.road-map[data-located="true"] .road-minimap-zoom {
+  display: flex;
+}
+
+.road-zoom-btn {
+  width: 30px;
+  height: 30px;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #1D1D1F !important;
+  border: 1px solid rgba(0, 0, 0, 0.14) !important;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.road-minimap-offline {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(245, 245, 247, 0.88);
+  color: var(--apple-muted);
+  font-size: 0.85rem;
+}
+
+.road-minimap-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--apple-hairline-soft);
+  font-size: 0.82rem;
+  color: var(--apple-muted);
+}
+
+.road-minimap-foot a {
+  color: var(--apple-blue);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .hud-ops-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  main {
+    padding-inline: 14px;
+  }
+
+  .hud-command-deck {
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+
+  .hud-command-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .hud-command-actions #disconnect {
+    grid-column: 1 / -1;
+    min-height: 40px;
+  }
+
+  .hud-telemetry-stage {
+    padding: 4px 0 16px;
+  }
+
+  .hud-channel-unit {
+    padding: 16px 14px 14px;
+  }
+
+  .hud-channel-unit .angle-readout-text {
+    font-size: 2rem;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -38,14 +38,14 @@ const C_RR = iso(298, 124, 62);  // Rear-right flatbed rail hook
 const C_RC = iso(336, 62, 65);   // Rear tailgate top center
 
 export const MODEL_SLOTS = [
-  { id: 'front-left',   label: '前左', truck: { x: 194, y: 178, strap: 'h-front', side: 'left'   }, cargo: { x: C_FL[0], y: C_FL[1], strap: 'c-front', side: 'top-left'     } },
-  { id: 'front-center', label: '前中', truck: { x: 300, y: 152, strap: 'v-front', side: 'top'    }, cargo: { x: C_FC[0], y: C_FC[1], strap: 'c-top-f', side: 'top-left'     } },
-  { id: 'front-right',  label: '前右', truck: { x: 406, y: 178, strap: 'h-front', side: 'right'  }, cargo: { x: C_FR[0], y: C_FR[1], strap: 'c-front', side: 'bottom-right' } },
-  { id: 'mid-left',     label: '中左', truck: { x: 194, y: 248, strap: 'h-mid',   side: 'left'   }, cargo: { x: C_ML[0], y: C_ML[1], strap: 'c-mid',   side: 'top-left'     } },
-  { id: 'mid-right',    label: '中右', truck: { x: 406, y: 248, strap: 'h-mid',   side: 'right'  }, cargo: { x: C_MR[0], y: C_MR[1], strap: 'c-mid',   side: 'bottom-right' } },
-  { id: 'rear-left',    label: '後左', truck: { x: 194, y: 318, strap: 'h-rear',  side: 'left'   }, cargo: { x: C_RL[0], y: C_RL[1], strap: 'c-rear',  side: 'top-left'     } },
-  { id: 'rear-center',  label: '後尾', truck: { x: 300, y: 348, strap: 'v-rear',  side: 'bottom' }, cargo: { x: C_RC[0], y: C_RC[1], strap: 'c-top-r', side: 'tail'         } },
-  { id: 'rear-right',   label: '後右', truck: { x: 406, y: 318, strap: 'h-rear',  side: 'right'  }, cargo: { x: C_RR[0], y: C_RR[1], strap: 'c-rear',  side: 'bottom-right' } },
+  { id: 'front-left',   label: '前左', truck: { x: 239, y: 194, strap: 'h-front', side: 'left'   }, cargo: { x: C_FL[0], y: C_FL[1], strap: 'c-front', side: 'top-left'     } },
+  { id: 'front-center', label: '前中', truck: { x: 300, y: 153, strap: 'v-front', side: 'top'    }, cargo: { x: C_FC[0], y: C_FC[1], strap: 'c-top-f', side: 'top-left'     } },
+  { id: 'front-right',  label: '前右', truck: { x: 361, y: 194, strap: 'h-front', side: 'right'  }, cargo: { x: C_FR[0], y: C_FR[1], strap: 'c-front', side: 'bottom-right' } },
+  { id: 'mid-left',     label: '中左', truck: { x: 239, y: 261, strap: 'h-mid',   side: 'left'   }, cargo: { x: C_ML[0], y: C_ML[1], strap: 'c-mid',   side: 'top-left'     } },
+  { id: 'mid-right',    label: '中右', truck: { x: 361, y: 261, strap: 'h-mid',   side: 'right'  }, cargo: { x: C_MR[0], y: C_MR[1], strap: 'c-mid',   side: 'bottom-right' } },
+  { id: 'rear-left',    label: '後左', truck: { x: 239, y: 330, strap: 'h-rear',  side: 'left'   }, cargo: { x: C_RL[0], y: C_RL[1], strap: 'c-rear',  side: 'top-left'     } },
+  { id: 'rear-center',  label: '後尾', truck: { x: 300, y: 373, strap: 'v-rear',  side: 'bottom' }, cargo: { x: C_RC[0], y: C_RC[1], strap: 'c-top-r', side: 'tail'         } },
+  { id: 'rear-right',   label: '後右', truck: { x: 361, y: 330, strap: 'h-rear',  side: 'right'  }, cargo: { x: C_RR[0], y: C_RR[1], strap: 'c-rear',  side: 'bottom-right' } },
 ];
 
 export const PRESETS = {
@@ -56,7 +56,7 @@ export const PRESETS = {
 };
 
 const STORAGE_PREFIX = 'cargoalert.model.layout.v1.';
-const THEME_KEY = 'cargoalert.theme.v3';
+const THEME_KEY = 'cargoalert.theme.v4';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const VB_W = 600, VB_H = 420;
 
@@ -72,7 +72,7 @@ export function initThemeToggle(btnId = 'themeToggle') {
     const resolved = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.theme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#090E17' : '#F3F6FA');
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0D1117' : '#F5F5F5');
     const btn = document.getElementById(btnId);
     if (btn) {
       const dark = resolved === 'dark';
@@ -88,8 +88,8 @@ export function initThemeToggle(btnId = 'themeToggle') {
       btn.setAttribute('aria-label', dark ? '淺色 深色 主題切換，目前為深色主題' : '淺色 深色 主題切換，目前為淺色主題');
     }
   };
-  let saved = 'dark';
-  try { saved = localStorage.getItem(THEME_KEY) || 'dark'; } catch {}
+  let saved = 'light';
+  try { saved = localStorage.getItem(THEME_KEY) || 'light'; } catch {}
   apply(saved);
   document.getElementById(btnId)?.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -216,11 +216,11 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
     return s.state || 'normal';
   }
 
-  function strapStateFor(strapKey) {
+  function strapStateFor(strapKey, view) {
     const states = [];
     for (const [idx, slotId] of [[0, config.s1], [1, config.s2]]) {
       const slot = slotById(slotId);
-      const key = config.view === 'truck' ? slot.truck.strap : slot.cargo.strap;
+      const key = slot[view].strap;
       if (key === strapKey) states.push(sensorVisualState(liveSensors[idx]));
     }
     if (!states.length) return 'idle';
@@ -338,17 +338,17 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
     );
     defs.append(cabRoof, cabFront, cabSide);
 
-    // Taiwanese commercial steel-blue drop-side flatbed panels
+    // Silver-white metallic commercial flatbed drop-side panels (matching top-down flatbed truck)
     const railSide = el('linearGradient', { id: 'railSide', x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
     railSide.append(
-      el('stop', { offset: '0%', 'stop-color': '#35668c' }),
-      el('stop', { offset: '48%', 'stop-color': '#234c6b' }),
-      el('stop', { offset: '100%', 'stop-color': '#16334a' }),
+      el('stop', { offset: '0%', 'stop-color': '#e2e6ec' }),
+      el('stop', { offset: '48%', 'stop-color': '#c5ccd6' }),
+      el('stop', { offset: '100%', 'stop-color': '#99a3b0' }),
     );
     const railFar = el('linearGradient', { id: 'railFar', x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
     railFar.append(
-      el('stop', { offset: '0%', 'stop-color': '#1d3f59' }),
-      el('stop', { offset: '100%', 'stop-color': '#112738' }),
+      el('stop', { offset: '0%', 'stop-color': '#adb5c0' }),
+      el('stop', { offset: '100%', 'stop-color': '#7e8896' }),
     );
     defs.append(railSide, railFar);
 
@@ -381,27 +381,27 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
     );
     defs.append(bedDeck);
 
-    // Natural corrugated kraft cardboard & timber crate shading
+    // Natural pine plywood shipping crates with metal corner brackets (matching top-down photo)
     const crateTop = el('linearGradient', { id: 'crateTop', x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
     crateTop.append(
-      el('stop', { offset: '0%', 'stop-color': '#e2c290' }),
-      el('stop', { offset: '55%', 'stop-color': '#cfa56a' }),
-      el('stop', { offset: '100%', 'stop-color': '#b88b4f' }),
+      el('stop', { offset: '0%', 'stop-color': '#ebd3ab' }),
+      el('stop', { offset: '55%', 'stop-color': '#d7b582' }),
+      el('stop', { offset: '100%', 'stop-color': '#c19a63' }),
     );
     const crateSideL = el('linearGradient', { id: 'crateSideL', x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
     crateSideL.append(
-      el('stop', { offset: '0%', 'stop-color': '#a87d47' }),
-      el('stop', { offset: '100%', 'stop-color': '#7d592c' }),
+      el('stop', { offset: '0%', 'stop-color': '#bd955e' }),
+      el('stop', { offset: '100%', 'stop-color': '#8f6b3c' }),
     );
     const crateSideR = el('linearGradient', { id: 'crateSideR', x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
     crateSideR.append(
-      el('stop', { offset: '0%', 'stop-color': '#8f6736' }),
-      el('stop', { offset: '100%', 'stop-color': '#63431e' }),
+      el('stop', { offset: '0%', 'stop-color': '#a67f4c' }),
+      el('stop', { offset: '100%', 'stop-color': '#78572d' }),
     );
     const woodCrateTop = el('linearGradient', { id: 'woodCrateTop', x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
     woodCrateTop.append(
-      el('stop', { offset: '0%', 'stop-color': '#d9bc8c' }),
-      el('stop', { offset: '100%', 'stop-color': '#b4925e' }),
+      el('stop', { offset: '0%', 'stop-color': '#ebd3ab' }),
+      el('stop', { offset: '100%', 'stop-color': '#c19a63' }),
     );
     defs.append(crateTop, crateSideL, crateSideR, woodCrateTop);
 
@@ -461,137 +461,30 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
     svg.append(el('text', { x: 300, y: 24, class: 'cm-dir-label', 'text-anchor': 'middle' }, '▲ 車頭方向'));
     svg.append(el('text', { x: 300, y: 408, class: 'cm-dir-label', 'text-anchor': 'middle' }, '車尾'));
 
-    const truck = el('g');
-
-    // Soft blurred ground ambient shadow
-    truck.append(el('rect', { x: 186, y: 48, width: 232, height: 342, rx: 26, fill: 'rgba(0,0,0,0.62)', filter: 'url(#cmSoftShadow)' }));
-    truck.append(el('polygon', { points: '216,44 198,8 250,8 242,44', fill: 'url(#beamGrad)' }));
-    truck.append(el('polygon', { points: '358,44 350,8 402,8 384,44', fill: 'url(#beamGrad)' }));
-
-    // Tires (Front single steer + Rear dual drive wheels with realistic tread)
-    const drawTire = (x, y, w, h) => {
-      truck.append(el('rect', { x, y, width: w, height: h, rx: 4, fill: 'url(#tireGrad)', stroke: '#3a4048', 'stroke-width': 1 }));
-      for (let ty = y + 6; ty < y + h - 4; ty += 6) {
-        truck.append(el('line', { x1: x + 1.5, y1: ty, x2: x + w - 1.5, y2: ty, stroke: 'rgba(255,255,255,0.12)', 'stroke-width': 1.2 }));
-      }
-    };
-    drawTire(182, 74, 15, 44);
-    drawTire(403, 74, 15, 44);
-    drawTire(174, 272, 11, 54);
-    drawTire(186, 272, 11, 54);
-    drawTire(403, 272, 11, 54);
-    drawTire(415, 272, 11, 54);
-
-    // Side underrun safety bars & brushed aluminum fuel tank
-    truck.append(el('rect', { x: 184, y: 170, width: 6, height: 88, rx: 2, fill: '#6c7580', stroke: '#9aa3ad', 'stroke-width': 0.8 }));
-    truck.append(el('rect', { x: 410, y: 170, width: 6, height: 88, rx: 2, fill: '#6c7580', stroke: '#9aa3ad', 'stroke-width': 0.8 }));
-    truck.append(el('rect', { x: 404, y: 190, width: 12, height: 42, rx: 3, fill: 'url(#metalCyl)', stroke: '#2c3138', 'stroke-width': 1 }));
-
-    // Dual-arm commercial side mirrors
-    truck.append(el('path', { d: 'M198 66 L172 55 L170 63 L182 70', fill: 'none', stroke: '#5a626c', 'stroke-width': 2.4, 'stroke-linecap': 'round' }));
-    truck.append(el('rect', { x: 162, y: 49, width: 11, height: 22, rx: 3, fill: '#191c21', stroke: '#8c95a0', 'stroke-width': 1.1 }));
-    truck.append(el('path', { d: 'M402 66 L428 55 L430 63 L418 70', fill: 'none', stroke: '#5a626c', 'stroke-width': 2.4, 'stroke-linecap': 'round' }));
-    truck.append(el('rect', { x: 427, y: 49, width: 11, height: 22, rx: 3, fill: '#191c21', stroke: '#8c95a0', 'stroke-width': 1.1 }));
-
-    // Front Bumper + Matte Grille + LED Headlamps
-    truck.append(el('path', { d: 'M208 42 Q300 33 392 42 L398 54 Q300 47 202 54 Z', fill: '#1b1e24', stroke: '#5a626c', 'stroke-width': 1.2 }));
-    truck.append(el('rect', { x: 256, y: 40, width: 88, height: 7, rx: 3, fill: '#0f1114', stroke: '#3c424a', 'stroke-width': 1 }));
-    truck.append(el('line', { x1: 264, y1: 43.5, x2: 336, y2: 43.5, stroke: '#aeb6c0', 'stroke-width': 1.1 }));
-    truck.append(el('rect', { x: 214, y: 42, width: 28, height: 8, rx: 3, fill: '#fff8d6', stroke: '#d6b45a', 'stroke-width': 0.9, filter: 'url(#cmLampGlow)' }));
-    truck.append(el('rect', { x: 204, y: 45, width: 9, height: 6, rx: 2, fill: '#e88b25' }));
-    truck.append(el('rect', { x: 358, y: 42, width: 28, height: 8, rx: 3, fill: '#fff8d6', stroke: '#d6b45a', 'stroke-width': 0.9, filter: 'url(#cmLampGlow)' }));
-    truck.append(el('rect', { x: 387, y: 45, width: 9, height: 6, rx: 2, fill: '#e88b25' }));
-
-    // Sculpted Pearl-White Commercial Cab Body
-    truck.append(el('path', {
-      d: 'M202 56 Q204 45 224 44 L376 44 Q396 45 398 56 L402 124 Q402 132 392 132 L208 132 Q198 132 198 124 Z',
-      fill: 'url(#cabRoof)', stroke: '#7a838e', 'stroke-width': 1.5,
+    // Photorealistic top-down 3.5T flatbed truck with twin plywood crates (live SVG pins & straps overlay)
+    svg.append(el('image', {
+      href: new URL('./assets/truck-top.png', import.meta.url).href,
+      x: 218, y: 31, width: 164, height: 360, preserveAspectRatio: 'xMidYMid meet', 'pointer-events': 'none',
     }));
-    // Roof rib stampings & wind deflector crease
-    truck.append(el('rect', { x: 222, y: 80, width: 156, height: 42, rx: 10, fill: 'rgba(255,255,255,0.42)', stroke: '#aeb6c2', 'stroke-width': 1 }));
-    for (const rx of [252, 276, 300, 324, 348]) {
-      truck.append(el('line', { x1: rx, y1: 86, x2: rx, y2: 116, stroke: 'rgba(100,110,124,0.22)', 'stroke-width': 2, 'stroke-linecap': 'round' }));
-    }
-
-    // Panoramic Windshield + Interior Silhouette + Wipers
-    truck.append(el('path', { d: 'M216 58 Q300 48 384 58 L376 82 Q300 75 224 82 Z', fill: 'url(#glassGrad)', stroke: '#101318', 'stroke-width': 2 }));
-    truck.append(el('path', { d: 'M232 61 Q264 57 288 60 L278 74 Q256 72 228 74 Z', fill: 'rgba(255,255,255,0.14)' }));
-    truck.append(el('line', { x1: 244, y1: 60, x2: 280, y2: 65, stroke: '#0c0e12', 'stroke-width': 2, 'stroke-linecap': 'round' }));
-    truck.append(el('line', { x1: 312, y1: 60, x2: 348, y2: 65, stroke: '#0c0e12', 'stroke-width': 2, 'stroke-linecap': 'round' }));
-    truck.append(el('path', { d: 'M203 78 L213 84 L213 114 L203 118 Z', fill: '#1a2029', opacity: 0.78 }));
-    truck.append(el('path', { d: 'M397 78 L387 84 L387 114 L397 118 Z', fill: '#1a2029', opacity: 0.78 }));
-    truck.append(el('rect', { x: 246, y: 127, width: 108, height: 4, rx: 2, fill: '#22262e' }));
-
-    // Steel Headboard Rack (龍門架)
-    truck.append(el('rect', { x: 188, y: 136, width: 224, height: 9, rx: 2.5, fill: '#2c323b', stroke: '#8b94a0', 'stroke-width': 1.3 }));
-    for (const bx of [214, 256, 300, 344, 386]) {
-      truck.append(el('rect', { x: bx - 3, y: 135, width: 6, height: 11, rx: 1, fill: '#adb5bf' }));
-    }
-
-    // Diamond-Plate Flatbed Deck & Steel-Blue Side Rails with Hinge Latches
-    truck.append(el('rect', { x: 188, y: 145, width: 224, height: 224, rx: 6, fill: 'url(#cmDiamondPlate)', stroke: '#6c7a88', 'stroke-width': 2 }));
-    truck.append(el('rect', { x: 188, y: 145, width: 10, height: 224, rx: 2, fill: '#244d6e', stroke: '#6f97b5', 'stroke-width': 1.1 }));
-    truck.append(el('rect', { x: 402, y: 145, width: 10, height: 224, rx: 2, fill: '#244d6e', stroke: '#6f97b5', 'stroke-width': 1.1 }));
-    for (let px = 212; px <= 388; px += 16) {
-      truck.append(el('line', { x1: px, y1: 149, x2: px, y2: 365, stroke: 'rgba(255,255,255,0.06)', 'stroke-width': 1 }));
-    }
-
-    // Cargo Crates on Wooden Pallets (with wood slats, corner guards, packing tape & manifest label)
-    const drawCrate = (x, y, w, h, label) => {
-      // Pallet shadow + slats
-      truck.append(el('rect', { x: x - 4, y: y - 2, width: w + 10, height: h + 8, rx: 3, fill: 'rgba(0,0,0,0.42)', filter: 'url(#cmTightShadow)' }));
-      truck.append(el('rect', { x: x - 5, y: y - 4, width: w + 10, height: h + 8, rx: 3, fill: '#573d24', stroke: '#7c5b3b', 'stroke-width': 1 }));
-      for (let sy = y; sy < y + h; sy += 14) {
-        truck.append(el('line', { x1: x - 5, y1: sy, x2: x + w + 5, y2: sy, stroke: 'rgba(30,18,8,0.45)', 'stroke-width': 1 }));
-      }
-      // Corrugated box body
-      truck.append(el('rect', { x, y, width: w, height: h, rx: 4, fill: 'url(#crateTop)', stroke: '#e8cfa6', 'stroke-width': 1.2 }));
-      // Packing tape strip & seam
-      truck.append(el('rect', { x, y: y + h / 2 - 5, width: w, height: 10, fill: 'rgba(255,244,218,0.34)' }));
-      truck.append(el('line', { x1: x, y1: y + h / 2, x2: x + w, y2: y + h / 2, stroke: 'rgba(84,56,26,0.42)', 'stroke-width': 1 }));
-      // Corner protectors
-      for (const [cx, cy] of [[x, y], [x + w - 9, y], [x, y + h - 9], [x + w - 9, y + h - 9]]) {
-        truck.append(el('rect', { x: cx, y: cy, width: 9, height: 9, rx: 1.5, fill: '#2a2e35', opacity: 0.72 }));
-      }
-      // Shipping manifest label with barcode lines
-      truck.append(el('rect', { x: x + 14, y: y + 10, width: 34, height: 16, rx: 1.5, fill: 'rgba(250,250,248,0.88)' }));
-      truck.append(el('line', { x1: x + 18, y1: y + 14, x2: x + 44, y2: y + 14, stroke: '#2b3138', 'stroke-width': 1.5 }));
-      truck.append(el('line', { x1: x + 18, y1: y + 18, x2: x + 36, y2: y + 18, stroke: '#626b75', 'stroke-width': 1.1 }));
-      truck.append(el('line', { x1: x + 18, y1: y + 22, x2: x + 42, y2: y + 22, stroke: '#2b3138', 'stroke-width': 2, 'stroke-dasharray': '2 1.5' }));
-      truck.append(el('text', { x: x + w / 2, y: y + h / 2 + 4, class: 'cm-crate-lbl', 'text-anchor': 'middle' }, label));
-    };
-    drawCrate(218, 170, 164, 72, '前段貨物');
-    drawCrate(218, 256, 164, 76, '後段貨物');
-
-    // Industrial Ratchet Straps + Steel Ratchet Tensioners
     const straps = [
-      { key: 'h-front', x1: 190, y1: 178, x2: 410, y2: 178, rx: 292, ry: 173 },
-      { key: 'h-mid',   x1: 190, y1: 248, x2: 410, y2: 248, rx: 292, ry: 243 },
-      { key: 'h-rear',  x1: 190, y1: 318, x2: 410, y2: 318, rx: 292, ry: 313 },
-      { key: 'v-front', x1: 300, y1: 152, x2: 300, y2: 248, rx: 296, ry: 196 },
-      { key: 'v-rear',  x1: 300, y1: 248, x2: 300, y2: 348, rx: 296, ry: 294 },
+      ['h-front',239,194,361,194], ['h-mid',239,261,361,261],
+      ['h-rear',239,330,361,330], ['v-front',300,153,300,261],
+      ['v-rear',300,261,300,373],
     ];
-    for (const st of straps) {
-      const stState = strapStateFor(st.key);
-      if (stState === 'idle' && (st.key === 'v-front' || st.key === 'v-rear')) continue;
-      truck.append(el('line', { x1: st.x1, y1: st.y1, x2: st.x2, y2: st.y2, class: `cm-strap cm-strap-${stState}` }));
-      if (stState !== 'idle') {
-        truck.append(el('rect', { x: st.rx, y: st.ry, width: 16, height: 10, rx: 2, class: 'cm-ratchet' }));
-        truck.append(el('line', { x1: st.rx + 4, y1: st.ry + 5, x2: st.rx + 12, y2: st.ry + 5, stroke: '#15181e', 'stroke-width': 1.6 }));
-      }
+    for (const [key,x1,y1,x2,y2] of straps) {
+      const state = strapStateFor(key,'truck');
+      if (state === 'idle') continue;
+      const band = el('g', { 'pointer-events':'none' });
+      const ends = {x1,y1,x2,y2};
+      band.append(el('line', {...ends,stroke:'#402b1c','stroke-width':5.5}));
+      band.append(el('line', {...ends,class: 'cm-strap cm-strap-' + state}));
+      band.append(el('line', {...ends,stroke:'#fff4cc','stroke-width':0.65,'stroke-dasharray':'2 2'}));
+      const x = x1 === x2 ? x1 : x2 - 16;
+      const y = y1 === y2 ? y1 : y1 + 22;
+      band.append(el('rect', {x:x-4,y:y-3.5,width:8,height:7,rx:1,fill:'#dbe1df',stroke:'#404846','stroke-width':1}));
+      band.append(el('path', {d:'M'+(x-2)+' '+y+'h4',stroke:'#535651','stroke-width':1.6}));
+      svg.append(band);
     }
-
-    // Rear Bumper + Multi-Chamber Tail Light Clusters + Plate
-    truck.append(el('rect', { x: 188, y: 366, width: 224, height: 15, rx: 3, fill: '#1c2026', stroke: '#6c7580', 'stroke-width': 1.2 }));
-    truck.append(el('rect', { x: 194, y: 369, width: 22, height: 7, rx: 1.5, class: 'cm-taillight' }));
-    truck.append(el('rect', { x: 218, y: 369, width: 10, height: 7, rx: 1.5, fill: '#e89b2d' }));
-    truck.append(el('rect', { x: 230, y: 369, width: 8, height: 7, rx: 1.5, fill: '#edf1f5' }));
-    truck.append(el('rect', { x: 384, y: 369, width: 22, height: 7, rx: 1.5, class: 'cm-taillight' }));
-    truck.append(el('rect', { x: 372, y: 369, width: 10, height: 7, rx: 1.5, fill: '#e89b2d' }));
-    truck.append(el('rect', { x: 362, y: 369, width: 8, height: 7, rx: 1.5, fill: '#edf1f5' }));
-    truck.append(el('rect', { x: 280, y: 370, width: 40, height: 6, rx: 1, fill: '#f1f3f6' }));
-
-    svg.append(truck);
     appendSlotMarkers(svg, 'truck');
     attachDragHandlers(svg, 'truck');
     return svg;
@@ -744,11 +637,11 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
     drawCargoPallet(232, 316, 260, '後段貨物', true);
     drawCargoPallet(124, 208, 178, '前段貨物', false);
 
-    // 7. Near-Side Drop-Side Steel Wall + Stamped Vertical Ribs + Hinge Latches + DOT Stripes
-    drawBox(108, 338, 120, 124, 48, 64, { front: '#18374f', side: 'url(#railSide)', top: '#578cb3' }, '#7aa6c4', 1.2);
+    // 7. Near-Side Silver-White Drop-Side Steel Wall + Stamped Vertical Ribs + Hinge Latches + DOT Stripes
+    drawBox(108, 338, 120, 124, 48, 64, { front: '#b4bcc7', side: 'url(#railSide)', top: '#eef2f6' }, '#8c96a3', 1.2);
     for (let ru = 136; ru <= 316; ru += 30) {
       const p1 = iso(ru, 124.2, 49.5), p2 = iso(ru, 124.2, 63);
-      g.append(el('line', { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: 'rgba(170,210,238,0.28)', 'stroke-width': 1.8 }));
+      g.append(el('line', { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: 'rgba(100,114,130,0.35)', 'stroke-width': 1.8 }));
       // Steel drop-side hinge clasp along bottom rail
       g.append(el('polygon', {
         points: isoPts([[ru - 2, 124.4, 46.5], [ru + 2, 124.4, 46.5], [ru + 2, 124.4, 50], [ru - 2, 124.4, 50]]),
@@ -899,7 +792,7 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
       { key: 'c-top-r', pts: [[232, 62, 89], [316, 62, 89], [336, 62, 65]], buckle: null },
     ];
     for (const st of isoStraps) {
-      const stState = strapStateFor(st.key);
+      const stState = strapStateFor(st.key,'cargo');
       if (stState === 'idle' && (st.key === 'c-top-f' || st.key === 'c-top-r')) continue;
       // If strap is in alarm state, add slight slack drop on the near-side run
       const pts = stState === 'alarm' && st.pts.length === 6
