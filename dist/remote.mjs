@@ -909,11 +909,25 @@ function renderEvents(rows){
  }
 }
 
+let _lastTrendPoints=null,_trendThemeBound=false;
 function trend(points){
+ _lastTrendPoints=points;
+ if(!_trendThemeBound&&typeof MutationObserver!=='undefined'&&typeof document!=='undefined'&&document.documentElement){
+  _trendThemeBound=true;
+  new MutationObserver(()=>{if(_lastTrendPoints)trend(_lastTrendPoints);}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ }
  const svg=$('remoteTrend');svg.replaceChildren();
  const list=points.filter(p=>Number.isFinite(p.receivedMs));
- const w=600,h=170,padX=38,padY=18,chartW=w-padX*2,chartH=h-padY*2;
- const yMid=padY+chartH/2;
+ const W=600,H=170,L=44,R=586,T=14,B=156,chartW=R-L,chartH=B-T;
+ const yMid=T+chartH/2;
+ const SVG_NS='http://www.w3.org/2000/svg';
+ const FONT='-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif';
+ const mk=(tag,attrs={},text='')=>{
+  const node=document.createElementNS(SVG_NS,tag);
+  for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));
+  if(text)node.textContent=text;
+  return node;
+ };
  const getSeriesSample=(p,idx)=>{
   if(Array.isArray(p.sensors)&&p.sensors.length)return p.sensors.find(x=>x.sensorId===idx)||p.sensors[idx-1]||null;
   return idx===1?p:null;
@@ -932,70 +946,210 @@ function trend(points){
  const maxDelta=Math.max(max1,max2);
  const ySpan=Math.min(90,Math.max(15,Math.ceil((maxDelta||ALARM_THRESHOLD_DEG)*1.25/5)*5));
  const toY=deg=>yMid-Math.max(-ySpan,Math.min(ySpan,deg))/ySpan*(chartH/2);
- const yPos6=toY(ALARM_THRESHOLD_DEG),yNeg6=toY(-ALARM_THRESHOLD_DEG);
- const mkBand=(y1,y2,fill)=>{
-  const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
-  rect.setAttribute('x',padX);rect.setAttribute('y',Math.min(y1,y2).toFixed(1));
-  rect.setAttribute('width',chartW);rect.setAttribute('height',Math.max(0,Math.abs(y2-y1)).toFixed(1));
-  rect.setAttribute('fill',fill);svg.append(rect);
+ const yPosThr=toY(ALARM_THRESHOLD_DEG),yNegThr=toY(-ALARM_THRESHOLD_DEG);
+ const isLight=typeof document!=='undefined'&&document.documentElement?.dataset?.theme==='light';
+ const pal=isLight?{
+  plotBg:'#FAFBFD',plotBorder:'#E2E8F0',
+  safeFill:'rgba(16, 185, 129, 0.085)',safeBorder:'rgba(16, 185, 129, 0.22)',safeText:'#0F766E',
+  gridH:'#E8EEF4',gridV:'#EEF3F8',zeroLine:'#94A3B8',
+  axisText:'#64748B',axisZero:'#334155',
+  thrLine:'#F43F5E',thrText:'#E11D48',
+  s1:'#0071E3',s1Op:'0.18',s2:'#8B5CF6',s2Op:'0.15',
+  dotStroke:'#FFFFFF',alarmCore:'#E11D48',alarmHalo:'rgba(225, 29, 72, 0.20)',
+  peakBg:'#FFF1F2',peakBorder:'#FDA4AF',peakText:'#9F1239',
+  emptyBg:'#FFFFFF',emptyBorder:'#CBD5E1',emptyTitle:'#1E293B',emptySub:'#64748B',emptyAccent:'#0D9488'
+ }:{
+  plotBg:'#0B1220',plotBorder:'rgba(148, 163, 184, 0.20)',
+  safeFill:'rgba(20, 184, 166, 0.10)',safeBorder:'rgba(45, 212, 191, 0.22)',safeText:'#5EEAD4',
+  gridH:'rgba(148, 163, 184, 0.13)',gridV:'rgba(148, 163, 184, 0.08)',zeroLine:'rgba(148, 163, 184, 0.38)',
+  axisText:'#94A3B8',axisZero:'#E2E8F0',
+  thrLine:'#FB7185',thrText:'#FDA4AF',
+  s1:'#38BDF8',s1Op:'0.22',s2:'#A78BFA',s2Op:'0.18',
+  dotStroke:'#0B1220',alarmCore:'#FB7185',alarmHalo:'rgba(251, 113, 133, 0.24)',
+  peakBg:'rgba(159, 18, 57, 0.85)',peakBorder:'rgba(251, 113, 133, 0.55)',peakText:'#FFE4E6',
+  emptyBg:'rgba(15, 23, 42, 0.90)',emptyBorder:'rgba(148, 163, 184, 0.24)',emptyTitle:'#E2E8F0',emptySub:'#94A3B8',emptyAccent:'#2DD4BF'
  };
- const isLight=document.documentElement.dataset.theme==='light';
- mkBand(padY,yPos6,isLight?'rgba(220,38,38,0.08)':'rgba(239,68,68,0.14)');
- mkBand(yPos6,yNeg6,isLight?'rgba(16,185,129,0.05)':'rgba(16,185,129,0.06)');
- mkBand(yNeg6,padY+chartH,isLight?'rgba(220,38,38,0.08)':'rgba(239,68,68,0.14)');
- const mkLine=(y,color,dash,label,labelY=y+4)=>{
-  const line=document.createElementNS('http://www.w3.org/2000/svg','line');
-  line.setAttribute('x1',padX);line.setAttribute('x2',w-padX);
-  line.setAttribute('y1',y.toFixed(1));line.setAttribute('y2',y.toFixed(1));
-  line.setAttribute('stroke',color);line.setAttribute('stroke-width',dash==='4,3'?'1.6':'1');
-  if(dash)line.setAttribute('stroke-dasharray',dash);
-  svg.append(line);
+
+ // SVG defs: clipPath + bipolar vertical gradients fading cleanly toward 0° center
+ const defs=mk('defs');
+ const clip=mk('clipPath',{id:'remote-wf-clip'});
+ clip.append(mk('rect',{x:L,y:T,width:chartW,height:chartH,rx:8}));
+ defs.append(clip);
+ const mkGrad=(id,col,op)=>{
+  const g=mk('linearGradient',{id,x1:'0%',y1:'0%',x2:'0%',y2:'100%'});
+  g.append(
+   mk('stop',{offset:'0%','stop-color':col,'stop-opacity':op}),
+   mk('stop',{offset:'50%','stop-color':col,'stop-opacity':'0.01'}),
+   mk('stop',{offset:'100%','stop-color':col,'stop-opacity':op})
+  );
+  return g;
+ };
+ defs.append(mkGrad('remote-wf-grad-s1',pal.s1,pal.s1Op),mkGrad('remote-wf-grad-s2',pal.s2,pal.s2Op));
+ svg.append(defs);
+
+ // Clean oscilloscope canvas frame
+ svg.append(mk('rect',{x:L,y:T,width:chartW,height:chartH,rx:8,fill:pal.plotBg,stroke:pal.plotBorder,'stroke-width':1}));
+
+ const gridLayer=mk('g',{'clip-path':'url(#remote-wf-clip)'});
+
+ // Soft pale-teal safe zone band (±threshold) — no harsh pink danger blocks
+ gridLayer.append(mk('rect',{
+  x:L,y:Math.min(yPosThr,yNegThr).toFixed(1),
+  width:chartW,height:Math.max(0,Math.abs(yNegThr-yPosThr)).toFixed(1),
+  fill:pal.safeFill
+ }));
+
+ // Subtle vertical oscilloscope division lines
+ for(let i=1;i<=5;i++){
+  const vx=L+(chartW*i)/6;
+  gridLayer.append(mk('line',{x1:vx.toFixed(1),y1:T,x2:vx.toFixed(1),y2:B,stroke:pal.gridV,'stroke-width':1,'stroke-dasharray':'3 3'}));
+ }
+
+ // Horizontal gridlines + Y-axis labels
+ const mkHLine=(y,color,width,dash,label,labelY,labelColor,labelWeight='500')=>{
+  const attrs={x1:L,x2:R,y1:y.toFixed(1),y2:y.toFixed(1),stroke:color,'stroke-width':width};
+  if(dash)attrs['stroke-dasharray']=dash;
+  gridLayer.append(mk('line',attrs));
   if(label){
-   const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
-   txt.setAttribute('x',padX-6);txt.setAttribute('y',labelY.toFixed(1));
-   txt.setAttribute('text-anchor','end');txt.setAttribute('font-size','10.5');
-   txt.setAttribute('font-weight','600');
-   txt.setAttribute('fill',color);txt.textContent=label;svg.append(txt);
+   svg.append(mk('text',{
+    x:L-7,y:labelY.toFixed(1),'text-anchor':'end',
+    'font-size':'10','font-weight':labelWeight,'font-family':FONT,
+    style:'font-variant-numeric: tabular-nums;',fill:labelColor
+   },label));
   }
  };
- const axisCol=isLight?'#475569':'#94a3b8';
- const midCol=isLight?'#64748b':'#cbd5e1';
- const thrCol=isLight?'#dc2626':'#f87171';
- mkLine(padY,axisCol,'2,3',`+${ySpan}°`,padY+3);
- mkLine(yPos6,thrCol,'4,3',`+${ALARM_THRESHOLD_DEG}°`,Math.min(yPos6+3,yMid-8));
- mkLine(yMid,midCol,'2,2','0°',yMid+3);
- mkLine(yNeg6,thrCol,'4,3',`-${ALARM_THRESHOLD_DEG}°`,Math.max(yNeg6+4,yMid+14));
- mkLine(padY+chartH,axisCol,'2,3',`-${ySpan}°`,padY+chartH+3);
 
- const drawSeries=(idx,strokeColor)=>{
-  let path='',drawing=false,lastPointMs=null;
+ const midStep=Math.round(ySpan/2);
+ mkHLine(T,pal.gridH,1,'',`+${ySpan}°`,T+4,pal.axisText);
+ if(midStep>ALARM_THRESHOLD_DEG+2){
+  mkHLine(toY(midStep),pal.gridH,1,'2 3',`+${midStep}°`,toY(midStep)+3.5,pal.axisText);
+  mkHLine(toY(-midStep),pal.gridH,1,'2 3',`-${midStep}°`,toY(-midStep)+3.5,pal.axisText);
+ }
+ mkHLine(yMid,pal.zeroLine,1.2,'','0°',yMid+3.5,pal.axisZero,'700');
+ mkHLine(yPosThr,pal.thrLine,1.4,'5 4',`+${ALARM_THRESHOLD_DEG}°`,Math.min(yPosThr+3,yMid-8),pal.thrText,'700');
+ mkHLine(yNegThr,pal.thrLine,1.4,'5 4',`-${ALARM_THRESHOLD_DEG}°`,Math.max(yNegThr+4,yMid+13),pal.thrText,'700');
+ mkHLine(B,pal.gridH,1,'',`-${ySpan}°`,B+3,pal.axisText);
+
+ // Inline safe-zone label on right inside safe band
+ const safeBandH=Math.abs(yNegThr-yPosThr);
+ if(safeBandH>=18){
+  gridLayer.append(mk('text',{
+   x:R-8,y:(yMid-3).toFixed(1),'text-anchor':'end',
+   fill:pal.safeText,'fill-opacity':'0.85',
+   'font-size':'9.5','font-weight':'600','font-family':FONT,
+   style:'font-variant-numeric: tabular-nums; letter-spacing: 0.02em;'
+  },`安全區 ±${ALARM_THRESHOLD_DEG}°`));
+ }
+
+ svg.append(gridLayer);
+
+ let peakAlarm=null;
+ const dataLayer=mk('g',{'clip-path':'url(#remote-wf-clip)'});
+ const overlayDots=[];
+
+ const drawSeries=(idx,strokeColor,gradId)=>{
+  let path='',segStartX=null,lastX=null,lastY=null,drawing=false,lastPointMs=null;
+  const areaSegments=[];
+  const flushArea=()=>{
+   if(segStartX!==null&&lastX!==null){
+    areaSegments.push(`${segPath} L ${lastX.toFixed(1)},${yMid.toFixed(1)} L ${segStartX.toFixed(1)},${yMid.toFixed(1)} Z`);
+   }
+   segStartX=null;segPath='';
+  };
+  let segPath='';
   list.forEach((p,i)=>{
    const sm=getSeriesSample(p,idx);
-   if(!sm||!sm.valid||!sm.calibrated||!Number.isFinite(sm.delta)||p.sampleAgeMs>60000){drawing=false;return;}
-   if(lastPointMs!==null&&(p.receivedMs-lastPointMs>60000||p.receivedMs<lastPointMs))drawing=false;lastPointMs=p.receivedMs;
-   const x=padX+i/Math.max(1,list.length-1)*chartW,y=toY(sm.delta);
-   path+=(drawing?'L':'M')+x.toFixed(1)+','+y.toFixed(1);
-   drawing=true;
+   if(!sm||!sm.valid||!sm.calibrated||!Number.isFinite(sm.delta)||p.sampleAgeMs>60000){
+    if(drawing)flushArea();
+    drawing=false;return;
+   }
+   if(lastPointMs!==null&&(p.receivedMs-lastPointMs>60000||p.receivedMs<lastPointMs)){
+    if(drawing)flushArea();
+    drawing=false;
+   }
+   lastPointMs=p.receivedMs;
+   const x=L+i/Math.max(1,list.length-1)*chartW,y=toY(sm.delta);
+   const pt=`${x.toFixed(1)},${y.toFixed(1)}`;
+   path+=(drawing?'L':'M')+pt;
+   if(!drawing){segStartX=x;segPath='M'+pt;}else{segPath+='L'+pt;}
+   lastX=x;lastY=y;drawing=true;
    if(Math.abs(sm.delta)>=ALARM_THRESHOLD_DEG){
-    const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
-    dot.setAttribute('cx',x.toFixed(1));dot.setAttribute('cy',y.toFixed(1));
-    dot.setAttribute('r','4');dot.setAttribute('fill',thrCol);dot.setAttribute('stroke',isLight?'#ffffff':'#0f172a');dot.setAttribute('stroke-width','1.4');
-    const title=document.createElementNS('http://www.w3.org/2000/svg','title');
-    title.textContent=`${sensorNameOf(idx)} ${time(p.receivedMs)}: ${sm.delta>0?'+':''}${sm.delta.toFixed(1)}°`;
-    dot.append(title);svg.append(dot);
+    overlayDots.push({x,y,idx,delta:sm.delta,receivedMs:p.receivedMs});
+    if(!peakAlarm||Math.abs(sm.delta)>Math.abs(peakAlarm.delta)){
+     peakAlarm={x,y,idx,delta:sm.delta};
+    }
    }
   });
+  if(drawing)flushArea();
+
+  for(const d of areaSegments){
+   dataLayer.append(mk('path',{d,fill:`url(#${gradId})`}));
+  }
   if(path){
-   const el=document.createElementNS('http://www.w3.org/2000/svg','path');
-   el.setAttribute('d',path);el.setAttribute('fill','none');
-   el.setAttribute('stroke',strokeColor);el.setAttribute('stroke-width','2.6');
-   el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');
-   svg.append(el);
+   dataLayer.append(mk('path',{
+    d:path,fill:'none',stroke:strokeColor,'stroke-width':'2.4',
+    'stroke-linecap':'round','stroke-linejoin':'round'
+   }));
+  }
+  if(lastX!==null&&lastY!==null){
+   overlayDots.push({live:true,x:lastX,y:lastY,color:strokeColor});
   }
   return !!path;
  };
- const has1=drawSeries(1,isLight?'#0284c7':'#38bdf8');
- const has2=drawSeries(2,isLight?'#7c3aed':'#c084fc');
+
+ const has1=drawSeries(1,pal.s1,'remote-wf-grad-s1');
+ const has2=drawSeries(2,pal.s2,'remote-wf-grad-s2');
+ svg.append(dataLayer);
+
+ // Render live endpoint beacons & alarm exceedance markers above curves
+ for(const item of overlayDots){
+  if(item.live){
+   svg.append(
+    mk('circle',{cx:item.x.toFixed(1),cy:item.y.toFixed(1),r:'6.5',fill:item.color,'fill-opacity':'0.20'}),
+    mk('circle',{cx:item.x.toFixed(1),cy:item.y.toFixed(1),r:'3.5',fill:item.color,stroke:pal.dotStroke,'stroke-width':'1.6'})
+   );
+  }else{
+   const dot=mk('circle',{cx:item.x.toFixed(1),cy:item.y.toFixed(1),r:'3.8',fill:pal.alarmCore,stroke:pal.dotStroke,'stroke-width':'1.4'});
+   dot.append(mk('title',{},`${sensorNameOf(item.idx)} ${time(item.receivedMs)}: ${item.delta>0?'+':''}${item.delta.toFixed(1)}°`));
+   svg.append(
+    mk('circle',{cx:item.x.toFixed(1),cy:item.y.toFixed(1),r:'7.5',fill:pal.alarmHalo}),
+    dot
+   );
+  }
+ }
+
+ // Peak exceedance callout pill
+ if(peakAlarm){
+  const sign=peakAlarm.delta>0?'+':'';
+  const lbl=`#${peakAlarm.idx} ${sign}${peakAlarm.delta.toFixed(1)}°`;
+  const pillW=Math.max(54,lbl.length*6.6+12),pillH=17;
+  const px=Math.max(L+4,Math.min(R-pillW-4,peakAlarm.x-pillW/2));
+  const py=peakAlarm.y-pillH-8<T+2?peakAlarm.y+9:peakAlarm.y-pillH-8;
+  svg.append(
+   mk('rect',{x:px.toFixed(1),y:py.toFixed(1),width:pillW.toFixed(1),height:pillH,rx:'8.5',fill:pal.peakBg,stroke:pal.peakBorder,'stroke-width':'1'}),
+   mk('text',{
+    x:(px+pillW/2).toFixed(1),y:(py+12).toFixed(1),'text-anchor':'middle',
+    fill:pal.peakText,'font-size':'9.5','font-weight':'700','font-family':FONT,
+    style:'font-variant-numeric: tabular-nums;'
+   },lbl)
+  );
+ }
+
+ // Standby empty state card when 0 valid points
+ if(!has1&&!has2){
+  const boxW=276,boxH=44;
+  const boxX=L+(chartW-boxW)/2,boxY=T+(chartH-boxH)/2;
+  const ix=boxX+18,iy=boxY+boxH/2;
+  svg.append(
+   mk('rect',{x:boxX.toFixed(1),y:boxY.toFixed(1),width:boxW,height:boxH,rx:'10',fill:pal.emptyBg,stroke:pal.emptyBorder,'stroke-width':'1','fill-opacity':'0.94'}),
+   mk('circle',{cx:ix,cy:iy,r:'4',fill:pal.emptyAccent,'fill-opacity':'0.22'}),
+   mk('circle',{cx:ix,cy:iy,r:'2.1',fill:pal.emptyAccent}),
+   mk('path',{d:`M ${ix+7} ${iy} L ${ix+11} ${iy} L ${ix+14} ${iy-5} L ${ix+17} ${iy+4} L ${ix+20} ${iy} L ${ix+24} ${iy}`,fill:'none',stroke:pal.emptyAccent,'stroke-width':'1.5','stroke-linecap':'round','stroke-linejoin':'round'}),
+   mk('text',{x:boxX+50,y:boxY+19.5,fill:pal.emptyTitle,'font-size':'11','font-weight':'700','font-family':FONT},'待命監測中 · 尚無回報資料'),
+   mk('text',{x:boxX+50,y:boxY+33.5,fill:pal.emptySub,'font-size':'9.5','font-weight':'500','font-family':FONT},'連線裝置或啟動模擬後即時繪製雙通道波形')
+  );
+ }
+
  svg.setAttribute('aria-label',has1||has2?`最近 ${points.length} 次雙感知器回報角度趨勢`:'尚無有效角度趨勢');
  const peakPill=$('trendPeak');
  if(peakPill)peakPill.textContent=validCount?`峰值 #1:${max1.toFixed(1)}° / #2:${max2.toFixed(1)}°`:'峰值 —';

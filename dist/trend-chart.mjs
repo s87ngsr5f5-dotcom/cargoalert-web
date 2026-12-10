@@ -1,5 +1,81 @@
 // Interactive Dual-Sensor Angle Trend Chart with Road Threshold & Clickable Alarm Events
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif';
+
+export function getWaveformPalette(isLight) {
+  if (isLight) {
+    return {
+      plotBg: '#FAFBFD',
+      plotBorder: '#E2E8F0',
+      safeFill: 'rgba(16, 185, 129, 0.08)',
+      safeStroke: 'rgba(16, 185, 129, 0.22)',
+      safeText: '#0F766E',
+      gridH: '#E8EEF4',
+      gridV: '#EEF3F8',
+      zeroLine: '#94A3B8',
+      axisText: '#64748B',
+      axisZeroText: '#334155',
+      thrLine: '#F43F5E',
+      thrBadgeBg: '#FFF1F2',
+      thrBadgeBorder: '#FECDD3',
+      thrBadgeText: '#BE123C',
+      s1: '#0071E3',
+      s1GradTop: '0.18',
+      s2: '#8B5CF6',
+      s2GradTop: '0.14',
+      dotStroke: '#FFFFFF',
+      alarmCore: '#E11D48',
+      alarmHalo: 'rgba(225, 29, 72, 0.20)',
+      alarmHaloSel: 'rgba(225, 29, 72, 0.34)',
+      alarmLabelBg: '#FFF1F2',
+      alarmLabelBorder: '#FDA4AF',
+      alarmLabelText: '#9F1239',
+      cursorLine: 'rgba(244, 63, 94, 0.45)',
+      emptyBg: '#FFFFFF',
+      emptyBorder: '#CBD5E1',
+      emptyTitle: '#1E293B',
+      emptySub: '#64748B',
+      emptyAccent: '#0D9488',
+    };
+  }
+  return {
+    plotBg: '#0B1220',
+    plotBorder: 'rgba(148, 163, 184, 0.20)',
+    safeFill: 'rgba(20, 184, 166, 0.10)',
+    safeStroke: 'rgba(45, 212, 191, 0.22)',
+    safeText: '#5EEAD4',
+    gridH: 'rgba(148, 163, 184, 0.13)',
+    gridV: 'rgba(148, 163, 184, 0.08)',
+    zeroLine: 'rgba(148, 163, 184, 0.38)',
+    axisText: '#94A3B8',
+    axisZeroText: '#E2E8F0',
+    thrLine: '#FB7185',
+    thrBadgeBg: 'rgba(244, 63, 94, 0.16)',
+    thrBadgeBorder: 'rgba(251, 113, 133, 0.44)',
+    thrBadgeText: '#FDA4AF',
+    s1: '#38BDF8',
+    s1GradTop: '0.24',
+    s2: '#A78BFA',
+    s2GradTop: '0.20',
+    dotStroke: '#0B1220',
+    alarmCore: '#FB7185',
+    alarmHalo: 'rgba(251, 113, 133, 0.24)',
+    alarmHaloSel: 'rgba(251, 113, 133, 0.40)',
+    alarmLabelBg: 'rgba(159, 18, 57, 0.85)',
+    alarmLabelBorder: 'rgba(251, 113, 133, 0.55)',
+    alarmLabelText: '#FFE4E6',
+    cursorLine: 'rgba(251, 113, 133, 0.52)',
+    emptyBg: 'rgba(15, 23, 42, 0.90)',
+    emptyBorder: 'rgba(148, 163, 184, 0.24)',
+    emptyTitle: '#E2E8F0',
+    emptySub: '#94A3B8',
+    emptyAccent: '#2DD4BF',
+  };
+}
+
+function isLightTheme() {
+  return typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'light';
+}
 
 function el(tag, attrs = {}, text = '') {
   const node = document.createElementNS(SVG_NS, tag);
@@ -157,9 +233,10 @@ export function createTrendChart({
     if (!svgEl) return;
     svgEl.innerHTML = '';
 
+    const pal = getWaveformPalette(isLightTheme());
     const W = 720, H = 236;
     svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const L = 48, R = 696, T = 20, B = 198;
+    const L = 48, R = 700, T = 18, B = 200;
     const plotW = R - L, plotH = B - T;
 
     let maxDeg = Math.max(8, currentThreshold + 3);
@@ -175,86 +252,189 @@ export function createTrendChart({
       return L + (idx / (points.length - 1)) * plotW;
     };
 
-    // Plot area background frame & danger zone
+    // SVG defs: plot clipPath + soft vertical area gradients
+    const defs = el('defs');
+    const clip = el('clipPath', { id: 'wf-plot-clip' });
+    clip.appendChild(el('rect', { x: L, y: T, width: plotW, height: plotH, rx: 8 }));
+    defs.appendChild(clip);
+
+    const mkGrad = (id, color, topOp) => {
+      const g = el('linearGradient', { id, x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
+      g.appendChild(el('stop', { offset: '0%', 'stop-color': color, 'stop-opacity': topOp }));
+      g.appendChild(el('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': '0' }));
+      return g;
+    };
+    defs.appendChild(mkGrad('wf-grad-s1', pal.s1, pal.s1GradTop));
+    defs.appendChild(mkGrad('wf-grad-s2', pal.s2, pal.s2GradTop));
+    svgEl.appendChild(defs);
+
+    // Clean oscilloscope plot frame
     svgEl.appendChild(el('rect', {
-      x: L, y: T, width: plotW, height: plotH, rx: 6,
-      class: 'trend-plot-bg',
+      x: L, y: T, width: plotW, height: plotH, rx: 8,
+      fill: pal.plotBg,
+      stroke: pal.plotBorder,
+      'stroke-width': 1,
+      class: 'wf-plot-bg',
     }));
 
+    const plotLayer = el('g', { 'clip-path': 'url(#wf-plot-clip)' });
+
+    // Soft teal safe zone band (0° to threshold) — replaces harsh pink danger block
     const yThr = yFor(currentThreshold);
-    svgEl.appendChild(el('rect', {
-      x: L, y: T, width: plotW, height: Math.max(0, yThr - T),
-      class: 'trend-danger-zone',
+    const safeH = Math.max(0, B - yThr);
+    plotLayer.appendChild(el('rect', {
+      x: L, y: yThr, width: plotW, height: safeH,
+      fill: pal.safeFill,
+      class: 'wf-safe-band',
     }));
 
-    // Subtle vertical guides (quarters) for easier time reading
-    for (let i = 1; i <= 3; i++) {
-      const vx = L + (plotW * i) / 4;
-      svgEl.appendChild(el('line', { x1: vx, y1: T, x2: vx, y2: B, class: 'trend-vgrid' }));
+    // Subtle vertical time-division guides
+    for (let i = 1; i <= 4; i++) {
+      const vx = L + (plotW * i) / 5;
+      plotLayer.appendChild(el('line', {
+        x1: vx.toFixed(1), y1: T, x2: vx.toFixed(1), y2: B,
+        stroke: pal.gridV,
+        'stroke-width': 1,
+        'stroke-dasharray': '3 3',
+        class: 'wf-grid-v',
+      }));
     }
 
-    // Horizontal gridlines & crisp Y-axis labels
+    // Horizontal gridlines & crisp tabular-nums Y-axis labels
     const yStep = maxDeg <= 10 ? 2 : 4;
     for (let v = 0; v <= maxDeg; v += yStep) {
       const y = yFor(v);
-      svgEl.appendChild(el('line', {
-        x1: L, y1: y, x2: R, y2: y,
-        class: v === 0 ? 'trend-axis-base' : 'trend-grid',
+      const isZero = v === 0;
+      plotLayer.appendChild(el('line', {
+        x1: L, y1: y.toFixed(1), x2: R, y2: y.toFixed(1),
+        stroke: isZero ? pal.zeroLine : pal.gridH,
+        'stroke-width': isZero ? 1.25 : 1,
+        class: isZero ? 'wf-axis-zero' : 'wf-grid-h',
       }));
       svgEl.appendChild(el('text', {
-        x: L - 10, y: y + 4,
+        x: L - 10, y: (y + 4).toFixed(1),
         'text-anchor': 'end',
-        class: 'trend-axis-txt',
+        fill: isZero ? pal.axisZeroText : pal.axisText,
+        'font-size': isZero ? 11.5 : 11,
+        'font-weight': isZero ? 700 : 500,
+        'font-family': FONT_STACK,
+        style: 'font-variant-numeric: tabular-nums;',
+        class: 'wf-axis-txt',
       }, `${v}°`));
     }
 
-    // Threshold dashed line + crisp pill badge
-    svgEl.appendChild(el('line', {
-      x1: L, y1: yThr, x2: R, y2: yThr,
-      class: 'trend-thr-line',
+    // Subtle inline safe-zone label
+    if (safeH >= 20) {
+      plotLayer.appendChild(el('text', {
+        x: L + 10, y: (B - 7).toFixed(1),
+        fill: pal.safeText,
+        'fill-opacity': 0.85,
+        'font-size': 10,
+        'font-weight': 600,
+        'font-family': FONT_STACK,
+        style: 'font-variant-numeric: tabular-nums; letter-spacing: 0.02em;',
+        class: 'wf-safe-txt',
+      }, `安全區 ±${currentThreshold.toFixed(0)}°`));
+    }
+
+    // Refined coral-rose dashed threshold line
+    plotLayer.appendChild(el('line', {
+      x1: L, y1: yThr.toFixed(1), x2: R, y2: yThr.toFixed(1),
+      stroke: pal.thrLine,
+      'stroke-width': 1.5,
+      'stroke-dasharray': '5 4',
+      class: 'wf-thr-line',
     }));
+
+    svgEl.appendChild(plotLayer);
+
+    // Compact threshold pill badge
     const thrLabel = `${currentModeLabel}門檻 ${currentThreshold.toFixed(1)}°`;
-    const badgeW = Math.max(118, thrLabel.length * 10.5 + 16);
-    const badgeH = 22;
-    const badgeX = R - badgeW - 6;
-    const badgeY = Math.max(T + 4, yThr - badgeH - 5);
+    const badgeW = Math.max(114, thrLabel.length * 10 + 18);
+    const badgeH = 21;
+    const badgeX = R - badgeW - 8;
+    const badgeY = Math.max(T + 5, yThr - badgeH - 5);
     svgEl.appendChild(el('rect', {
-      x: badgeX, y: badgeY, width: badgeW, height: badgeH, rx: 11,
-      class: 'trend-thr-badge-bg',
+      x: badgeX, y: badgeY, width: badgeW, height: badgeH, rx: 10.5,
+      fill: pal.thrBadgeBg,
+      stroke: pal.thrBadgeBorder,
+      'stroke-width': 1,
+      class: 'wf-thr-badge',
     }));
     svgEl.appendChild(el('text', {
-      x: badgeX + badgeW / 2, y: badgeY + 15,
+      x: badgeX + badgeW / 2, y: badgeY + 14.5,
       'text-anchor': 'middle',
-      class: 'trend-thr-txt',
+      fill: pal.thrBadgeText,
+      'font-size': 10.5,
+      'font-weight': 700,
+      'font-family': FONT_STACK,
+      style: 'font-variant-numeric: tabular-nums;',
+      class: 'wf-thr-txt',
     }, thrLabel));
 
     if (!points.length) {
-      const msg = '連接裝置或開啟試用後顯示雙通道角度曲線';
-      const boxW = 330, boxH = 36;
+      const boxW = 336, boxH = 52;
       const boxX = (L + R - boxW) / 2;
-      const boxY = (T + B - boxH) / 2;
-      svgEl.appendChild(el('rect', {
-        x: boxX, y: boxY, width: boxW, height: boxH, rx: 18,
-        class: 'trend-empty-pill',
+      const boxY = (T + B - boxH) / 2 - 4;
+      const emptyG = el('g', { class: 'wf-empty-group' });
+      emptyG.appendChild(el('rect', {
+        x: boxX, y: boxY, width: boxW, height: boxH, rx: 12,
+        fill: pal.emptyBg,
+        stroke: pal.emptyBorder,
+        'stroke-width': 1,
+        'fill-opacity': 0.94,
+        class: 'wf-empty-card',
       }));
-      svgEl.appendChild(el('text', {
-        x: (L + R) / 2, y: boxY + 22,
-        'text-anchor': 'middle',
-        class: 'trend-empty-txt',
-      }, msg));
+      // Minimal oscilloscope waveform glyph
+      const iconX = boxX + 20, iconY = boxY + boxH / 2;
+      emptyG.appendChild(el('circle', {
+        cx: iconX, cy: iconY, r: 4,
+        fill: pal.emptyAccent,
+        'fill-opacity': 0.22,
+      }));
+      emptyG.appendChild(el('circle', {
+        cx: iconX, cy: iconY, r: 2.2,
+        fill: pal.emptyAccent,
+      }));
+      emptyG.appendChild(el('path', {
+        d: `M ${iconX + 8} ${iconY} L ${iconX + 13} ${iconY} L ${iconX + 16} ${iconY - 6} L ${iconX + 20} ${iconY + 5} L ${iconX + 23} ${iconY} L ${iconX + 28} ${iconY}`,
+        fill: 'none',
+        stroke: pal.emptyAccent,
+        'stroke-width': 1.6,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      }));
+      emptyG.appendChild(el('text', {
+        x: boxX + 58, y: boxY + 23,
+        fill: pal.emptyTitle,
+        'font-size': 12.5,
+        'font-weight': 700,
+        'font-family': FONT_STACK,
+        class: 'wf-empty-title',
+      }, '待命監測中 · 尚無回報資料'));
+      emptyG.appendChild(el('text', {
+        x: boxX + 58, y: boxY + 40,
+        fill: pal.emptySub,
+        'font-size': 11,
+        'font-weight': 500,
+        'font-family': FONT_STACK,
+        class: 'wf-empty-sub',
+      }, '連接裝置或開啟試用後即時繪製雙通道波形'));
+      svgEl.appendChild(emptyG);
       renderEventStrip();
       renderExplain();
       return;
     }
 
-    // Helper to build polyline path + subtle area fill + latest point dot
+    // Helper to build polyline path + gradient area fill + latest point + peak point
     const buildSeries = key => {
       let d = '', area = '';
-      let firstX = null, lastPt = null;
+      let firstX = null, lastPt = null, peakPt = null;
       points.forEach((p, idx) => {
         if (p[key] === null) return;
+        const mag = Math.abs(p[key]);
         const x = xForIdx(idx);
-        const y = yFor(Math.abs(p[key]));
+        const y = yFor(mag);
         const xs = x.toFixed(1), ys = y.toFixed(1);
         if (!d) {
           d = `M ${xs} ${ys}`;
@@ -262,38 +442,69 @@ export function createTrendChart({
         } else {
           d += ` L ${xs} ${ys}`;
         }
-        lastPt = { x, y };
+        lastPt = { x, y, val: p[key], mag };
+        if (!peakPt || mag > peakPt.mag) peakPt = { x, y, val: p[key], mag };
       });
       if (d && firstX !== null && lastPt) {
         area = `${d} L ${lastPt.x.toFixed(1)} ${B} L ${firstX} ${B} Z`;
       }
-      return { d, area, lastPt };
+      return { d, area, lastPt, peakPt };
     };
 
     const s1 = buildSeries('a1');
     const s2 = buildSeries('a2');
-    if (s1.area) svgEl.appendChild(el('path', { d: s1.area, class: 'trend-area s1' }));
-    if (s2.area) svgEl.appendChild(el('path', { d: s2.area, class: 'trend-area s2' }));
-    if (s1.d) svgEl.appendChild(el('path', { d: s1.d, class: 'trend-line s1' }));
-    if (s2.d) svgEl.appendChild(el('path', { d: s2.d, class: 'trend-line s2' }));
-    if (s1.lastPt) {
-      svgEl.appendChild(el('circle', { cx: s1.lastPt.x, cy: s1.lastPt.y, r: 4.2, class: 'trend-live-dot s1' }));
+    const dataLayer = el('g', { 'clip-path': 'url(#wf-plot-clip)' });
+
+    if (s1.area) dataLayer.appendChild(el('path', { d: s1.area, fill: 'url(#wf-grad-s1)', class: 'wf-area s1' }));
+    if (s2.area) dataLayer.appendChild(el('path', { d: s2.area, fill: 'url(#wf-grad-s2)', class: 'wf-area s2' }));
+    if (s1.d) {
+      dataLayer.appendChild(el('path', {
+        d: s1.d, fill: 'none', stroke: pal.s1,
+        'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+        class: 'wf-line s1',
+      }));
     }
-    if (s2.lastPt) {
-      svgEl.appendChild(el('circle', { cx: s2.lastPt.x, cy: s2.lastPt.y, r: 4.2, class: 'trend-live-dot s2' }));
+    if (s2.d) {
+      dataLayer.appendChild(el('path', {
+        d: s2.d, fill: 'none', stroke: pal.s2,
+        'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+        class: 'wf-line s2',
+      }));
     }
+    svgEl.appendChild(dataLayer);
+
+    // Live endpoint indicators (double-ring beacon)
+    const drawLiveDot = (pt, color, cls) => {
+      if (!pt) return;
+      svgEl.appendChild(el('circle', {
+        cx: pt.x.toFixed(1), cy: pt.y.toFixed(1), r: 7.5,
+        fill: color, 'fill-opacity': 0.20,
+      }));
+      svgEl.appendChild(el('circle', {
+        cx: pt.x.toFixed(1), cy: pt.y.toFixed(1), r: 4,
+        fill: color, stroke: pal.dotStroke, 'stroke-width': 1.8,
+        class: `wf-live-dot ${cls}`,
+      }));
+    };
+    drawLiveDot(s1.lastPt, pal.s1, 's1');
+    drawLiveDot(s2.lastPt, pal.s2, 's2');
 
     // X-axis time ticks (start, mid, end)
     const tickIdxs = points.length >= 3 ? [0, Math.floor((points.length - 1) / 2), points.length - 1] : [0];
     tickIdxs.forEach(idx => {
       svgEl.appendChild(el('text', {
-        x: xForIdx(idx), y: B + 22,
+        x: xForIdx(idx).toFixed(1), y: B + 21,
         'text-anchor': idx === 0 ? 'start' : idx === points.length - 1 ? 'end' : 'middle',
-        class: 'trend-axis-txt',
+        fill: pal.axisText,
+        'font-size': 10.5,
+        'font-weight': 500,
+        'font-family': FONT_STACK,
+        style: 'font-variant-numeric: tabular-nums;',
+        class: 'wf-axis-txt',
       }, fmtTime(points[idx].ts)));
     });
 
-    // Plot clickable alarm event markers
+    // Plot clickable alarm event markers with crisp peak callout
     events.forEach(ev => {
       let bestIdx = 0, bestDiff = Infinity;
       points.forEach((p, i) => {
@@ -306,8 +517,11 @@ export function createTrendChart({
 
       if (isSel) {
         svgEl.appendChild(el('line', {
-          x1: cx, y1: T, x2: cx, y2: B,
-          class: 'trend-cursor-line',
+          x1: cx.toFixed(1), y1: T, x2: cx.toFixed(1), y2: B,
+          stroke: pal.cursorLine,
+          'stroke-width': 1.25,
+          'stroke-dasharray': '3 3',
+          class: 'wf-cursor-line',
         }));
       }
 
@@ -317,9 +531,42 @@ export function createTrendChart({
         role: 'button',
         'aria-label': `警報事件：${ev.sensorId === 1 ? '一號' : '二號'}感知器 ${ev.loc} ${Math.abs(ev.angle).toFixed(1)}°`,
       });
-      g.appendChild(el('circle', { cx, cy, r: isSel ? 13 : 10, class: 'trend-event-halo' }));
-      g.appendChild(el('circle', { cx, cy, r: isSel ? 6.5 : 5.2, class: `trend-event-core s${ev.sensorId}` }));
-      g.appendChild(el('text', { x: cx, y: cy - 12, 'text-anchor': 'middle', class: 'trend-event-lbl' }, `#${ev.sensorId}`));
+      g.appendChild(el('circle', {
+        cx: cx.toFixed(1), cy: cy.toFixed(1), r: isSel ? 12.5 : 9.5,
+        fill: isSel ? pal.alarmHaloSel : pal.alarmHalo,
+        class: 'wf-event-halo',
+      }));
+      g.appendChild(el('circle', {
+        cx: cx.toFixed(1), cy: cy.toFixed(1), r: isSel ? 5.8 : 4.6,
+        fill: pal.alarmCore,
+        stroke: pal.dotStroke,
+        'stroke-width': 2,
+        class: `wf-event-core s${ev.sensorId}`,
+      }));
+
+      // Crisp pill annotation on selected or compact tag on others
+      const lblText = isSel ? `#${ev.sensorId} ${Math.abs(ev.angle).toFixed(1)}°` : `#${ev.sensorId}`;
+      const lblW = isSel ? 54 : 26;
+      const lblH = 17;
+      const lblX = Math.max(L + 4, Math.min(R - lblW - 4, cx - lblW / 2));
+      const lblY = cy - lblH - 9 < T + 2 ? cy + 10 : cy - lblH - 9;
+      g.appendChild(el('rect', {
+        x: lblX.toFixed(1), y: lblY.toFixed(1), width: lblW, height: lblH, rx: 8.5,
+        fill: pal.alarmLabelBg,
+        stroke: pal.alarmLabelBorder,
+        'stroke-width': 1,
+      }));
+      g.appendChild(el('text', {
+        x: (lblX + lblW / 2).toFixed(1), y: (lblY + 12).toFixed(1),
+        'text-anchor': 'middle',
+        fill: pal.alarmLabelText,
+        'font-size': 10,
+        'font-weight': 700,
+        'font-family': FONT_STACK,
+        style: 'font-variant-numeric: tabular-nums;',
+        class: 'wf-event-lbl',
+      }, lblText));
+
       g.addEventListener('click', () => selectEvent(ev.id));
       g.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectEvent(ev.id); }
@@ -329,6 +576,12 @@ export function createTrendChart({
 
     renderEventStrip();
     renderExplain();
+  }
+
+  // Re-render automatically when light/dark theme toggles
+  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.documentElement) {
+    const themeObs = new MutationObserver(() => render());
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   }
 
   return { reset, setThreshold, pushSample, seedDemoHistory, selectEvent, render };
