@@ -40,6 +40,16 @@ html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-ta
   background:var(--action)!important;color:var(--on-action)!important;
 }
 .console .workspace-tab svg {width:18px;height:18px;flex:none;}
+.console .workspace-tab .nav-full {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge {
+  flex:none;white-space:nowrap;margin-left:auto;padding:2px 8px;border-radius:999px;
+  background:rgba(255,255,255,0.18)!important;color:#ffffff!important;
+  border:1px solid rgba(255,255,255,0.32)!important;font-size:12px;font-weight:700;line-height:1.35;
+}
+html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge.is-alarm,
+html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge[data-alarm="true"] {
+  background:#dc2626!important;color:#ffffff!important;border-color:#fca5a5!important;
+}
 .console .nav-short {display:none;}
 .console .ops-asymmetric-grid {grid-template-columns:minmax(0,1fr);}
 .console #remoteEntry {scroll-margin-top:8rem;}
