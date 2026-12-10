@@ -905,28 +905,33 @@ function trend(points){
   rect.setAttribute('width',chartW);rect.setAttribute('height',Math.max(0,Math.abs(y2-y1)).toFixed(1));
   rect.setAttribute('fill',fill);svg.append(rect);
  };
- mkBand(padY,yPos6,'rgba(173,48,57,0.06)');
- mkBand(yPos6,yNeg6,'rgba(42,140,135,0.06)');
- mkBand(yNeg6,padY+chartH,'rgba(173,48,57,0.06)');
+ const isLight=document.documentElement.dataset.theme==='light';
+ mkBand(padY,yPos6,isLight?'rgba(220,38,38,0.08)':'rgba(239,68,68,0.14)');
+ mkBand(yPos6,yNeg6,isLight?'rgba(16,185,129,0.05)':'rgba(16,185,129,0.06)');
+ mkBand(yNeg6,padY+chartH,isLight?'rgba(220,38,38,0.08)':'rgba(239,68,68,0.14)');
  const mkLine=(y,color,dash,label,labelY=y+4)=>{
   const line=document.createElementNS('http://www.w3.org/2000/svg','line');
   line.setAttribute('x1',padX);line.setAttribute('x2',w-padX);
   line.setAttribute('y1',y.toFixed(1));line.setAttribute('y2',y.toFixed(1));
-  line.setAttribute('stroke',color);line.setAttribute('stroke-width','1');
+  line.setAttribute('stroke',color);line.setAttribute('stroke-width',dash==='4,3'?'1.6':'1');
   if(dash)line.setAttribute('stroke-dasharray',dash);
   svg.append(line);
   if(label){
    const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
    txt.setAttribute('x',padX-6);txt.setAttribute('y',labelY.toFixed(1));
-   txt.setAttribute('text-anchor','end');txt.setAttribute('font-size','9.5');
+   txt.setAttribute('text-anchor','end');txt.setAttribute('font-size','10.5');
+   txt.setAttribute('font-weight','600');
    txt.setAttribute('fill',color);txt.textContent=label;svg.append(txt);
   }
  };
- mkLine(padY,'#9fb2bf','1,3',`+${ySpan}°`,padY+3);
- mkLine(yPos6,'#ad3039','4,3',`+${ALARM_THRESHOLD_DEG}°`,Math.min(yPos6+3,yMid-8));
- mkLine(yMid,'#587285','2,2','0°',yMid+3);
- mkLine(yNeg6,'#ad3039','4,3',`-${ALARM_THRESHOLD_DEG}°`,Math.max(yNeg6+4,yMid+14));
- mkLine(padY+chartH,'#9fb2bf','1,3',`-${ySpan}°`,padY+chartH+3);
+ const axisCol=isLight?'#475569':'#94a3b8';
+ const midCol=isLight?'#64748b':'#cbd5e1';
+ const thrCol=isLight?'#dc2626':'#f87171';
+ mkLine(padY,axisCol,'2,3',`+${ySpan}°`,padY+3);
+ mkLine(yPos6,thrCol,'4,3',`+${ALARM_THRESHOLD_DEG}°`,Math.min(yPos6+3,yMid-8));
+ mkLine(yMid,midCol,'2,2','0°',yMid+3);
+ mkLine(yNeg6,thrCol,'4,3',`-${ALARM_THRESHOLD_DEG}°`,Math.max(yNeg6+4,yMid+14));
+ mkLine(padY+chartH,axisCol,'2,3',`-${ySpan}°`,padY+chartH+3);
 
  const drawSeries=(idx,strokeColor)=>{
   let path='',drawing=false,lastPointMs=null;
@@ -940,7 +945,7 @@ function trend(points){
    if(Math.abs(sm.delta)>=ALARM_THRESHOLD_DEG){
     const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
     dot.setAttribute('cx',x.toFixed(1));dot.setAttribute('cy',y.toFixed(1));
-    dot.setAttribute('r','3.8');dot.setAttribute('fill','#ad3039');
+    dot.setAttribute('r','4');dot.setAttribute('fill',thrCol);dot.setAttribute('stroke',isLight?'#ffffff':'#0f172a');dot.setAttribute('stroke-width','1.4');
     const title=document.createElementNS('http://www.w3.org/2000/svg','title');
     title.textContent=`${sensorNameOf(idx)} ${time(p.receivedMs)}: ${sm.delta>0?'+':''}${sm.delta.toFixed(1)}°`;
     dot.append(title);svg.append(dot);
@@ -949,13 +954,14 @@ function trend(points){
   if(path){
    const el=document.createElementNS('http://www.w3.org/2000/svg','path');
    el.setAttribute('d',path);el.setAttribute('fill','none');
-   el.setAttribute('stroke',strokeColor);el.setAttribute('stroke-width','2.3');
+   el.setAttribute('stroke',strokeColor);el.setAttribute('stroke-width','2.6');
+   el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');
    svg.append(el);
   }
   return !!path;
  };
- const has1=drawSeries(1,'#38bdf8');
- const has2=drawSeries(2,'#818cf8');
+ const has1=drawSeries(1,isLight?'#0284c7':'#38bdf8');
+ const has2=drawSeries(2,isLight?'#7c3aed':'#c084fc');
  svg.setAttribute('aria-label',has1||has2?`最近 ${points.length} 次雙感知器回報角度趨勢`:'尚無有效角度趨勢');
  const peakPill=$('trendPeak');
  if(peakPill)peakPill.textContent=validCount?`峰值 #1:${max1.toFixed(1)}° / #2:${max2.toFixed(1)}°`:'峰值 —';

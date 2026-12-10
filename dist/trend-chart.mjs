@@ -157,8 +157,9 @@ export function createTrendChart({
     if (!svgEl) return;
     svgEl.innerHTML = '';
 
-    const W = 720, H = 220;
-    const L = 44, R = 696, T = 18, B = 186;
+    const W = 720, H = 236;
+    svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const L = 48, R = 696, T = 20, B = 198;
     const plotW = R - L, plotH = B - T;
 
     let maxDeg = Math.max(8, currentThreshold + 3);
@@ -174,65 +175,119 @@ export function createTrendChart({
       return L + (idx / (points.length - 1)) * plotW;
     };
 
-    // Gridlines & Y labels
-    const yStep = maxDeg <= 10 ? 2 : 4;
-    for (let v = 0; v <= maxDeg; v += yStep) {
-      const y = yFor(v);
-      svgEl.appendChild(el('line', { x1: L, y1: y, x2: R, y2: y, class: 'trend-grid' }));
-      svgEl.appendChild(el('text', { x: L - 8, y: y + 4, 'text-anchor': 'end', class: 'trend-axis-txt' }, `${v}°`));
-    }
+    // Plot area background frame & danger zone
+    svgEl.appendChild(el('rect', {
+      x: L, y: T, width: plotW, height: plotH, rx: 6,
+      class: 'trend-plot-bg',
+    }));
 
-    // Danger zone tint above threshold
     const yThr = yFor(currentThreshold);
     svgEl.appendChild(el('rect', {
       x: L, y: T, width: plotW, height: Math.max(0, yThr - T),
       class: 'trend-danger-zone',
     }));
 
-    // Threshold dashed line + right label
+    // Subtle vertical guides (quarters) for easier time reading
+    for (let i = 1; i <= 3; i++) {
+      const vx = L + (plotW * i) / 4;
+      svgEl.appendChild(el('line', { x1: vx, y1: T, x2: vx, y2: B, class: 'trend-vgrid' }));
+    }
+
+    // Horizontal gridlines & crisp Y-axis labels
+    const yStep = maxDeg <= 10 ? 2 : 4;
+    for (let v = 0; v <= maxDeg; v += yStep) {
+      const y = yFor(v);
+      svgEl.appendChild(el('line', {
+        x1: L, y1: y, x2: R, y2: y,
+        class: v === 0 ? 'trend-axis-base' : 'trend-grid',
+      }));
+      svgEl.appendChild(el('text', {
+        x: L - 10, y: y + 4,
+        'text-anchor': 'end',
+        class: 'trend-axis-txt',
+      }, `${v}°`));
+    }
+
+    // Threshold dashed line + crisp pill badge
     svgEl.appendChild(el('line', {
       x1: L, y1: yThr, x2: R, y2: yThr,
       class: 'trend-thr-line',
     }));
+    const thrLabel = `${currentModeLabel}門檻 ${currentThreshold.toFixed(1)}°`;
+    const badgeW = Math.max(118, thrLabel.length * 10.5 + 16);
+    const badgeH = 22;
+    const badgeX = R - badgeW - 6;
+    const badgeY = Math.max(T + 4, yThr - badgeH - 5);
+    svgEl.appendChild(el('rect', {
+      x: badgeX, y: badgeY, width: badgeW, height: badgeH, rx: 11,
+      class: 'trend-thr-badge-bg',
+    }));
     svgEl.appendChild(el('text', {
-      x: R - 4, y: Math.max(T + 12, yThr - 6),
-      'text-anchor': 'end',
+      x: badgeX + badgeW / 2, y: badgeY + 15,
+      'text-anchor': 'middle',
       class: 'trend-thr-txt',
-    }, `${currentModeLabel}門檻 ${currentThreshold.toFixed(1)}°`));
+    }, thrLabel));
 
     if (!points.length) {
+      const msg = '連接 ESP32 或按「免裝置試用」，即時顯示雙感知器角度曲線';
+      const boxW = 396, boxH = 36;
+      const boxX = (L + R - boxW) / 2;
+      const boxY = (T + B - boxH) / 2;
+      svgEl.appendChild(el('rect', {
+        x: boxX, y: boxY, width: boxW, height: boxH, rx: 18,
+        class: 'trend-empty-pill',
+      }));
       svgEl.appendChild(el('text', {
-        x: (L + R) / 2, y: (T + B) / 2 + 4,
+        x: (L + R) / 2, y: boxY + 22,
         'text-anchor': 'middle',
         class: 'trend-empty-txt',
-      }, '連線 ESP32 或點選「展示模擬」即時繪製雙感知器角度趨勢'));
+      }, msg));
       renderEventStrip();
       renderExplain();
       return;
     }
 
-    // Helper to build polyline path for sensor 1 or 2
-    const buildPath = key => {
-      let d = '';
+    // Helper to build polyline path + subtle area fill + latest point dot
+    const buildSeries = key => {
+      let d = '', area = '';
+      let firstX = null, lastPt = null;
       points.forEach((p, idx) => {
         if (p[key] === null) return;
-        const x = xForIdx(idx).toFixed(1);
-        const y = yFor(Math.abs(p[key])).toFixed(1);
-        d += d ? ` L ${x} ${y}` : `M ${x} ${y}`;
+        const x = xForIdx(idx);
+        const y = yFor(Math.abs(p[key]));
+        const xs = x.toFixed(1), ys = y.toFixed(1);
+        if (!d) {
+          d = `M ${xs} ${ys}`;
+          firstX = xs;
+        } else {
+          d += ` L ${xs} ${ys}`;
+        }
+        lastPt = { x, y };
       });
-      return d;
+      if (d && firstX !== null && lastPt) {
+        area = `${d} L ${lastPt.x.toFixed(1)} ${B} L ${firstX} ${B} Z`;
+      }
+      return { d, area, lastPt };
     };
 
-    const d1 = buildPath('a1');
-    const d2 = buildPath('a2');
-    if (d1) svgEl.appendChild(el('path', { d: d1, class: 'trend-line s1' }));
-    if (d2) svgEl.appendChild(el('path', { d: d2, class: 'trend-line s2' }));
+    const s1 = buildSeries('a1');
+    const s2 = buildSeries('a2');
+    if (s1.area) svgEl.appendChild(el('path', { d: s1.area, class: 'trend-area s1' }));
+    if (s2.area) svgEl.appendChild(el('path', { d: s2.area, class: 'trend-area s2' }));
+    if (s1.d) svgEl.appendChild(el('path', { d: s1.d, class: 'trend-line s1' }));
+    if (s2.d) svgEl.appendChild(el('path', { d: s2.d, class: 'trend-line s2' }));
+    if (s1.lastPt) {
+      svgEl.appendChild(el('circle', { cx: s1.lastPt.x, cy: s1.lastPt.y, r: 4.2, class: 'trend-live-dot s1' }));
+    }
+    if (s2.lastPt) {
+      svgEl.appendChild(el('circle', { cx: s2.lastPt.x, cy: s2.lastPt.y, r: 4.2, class: 'trend-live-dot s2' }));
+    }
 
     // X-axis time ticks (start, mid, end)
     const tickIdxs = points.length >= 3 ? [0, Math.floor((points.length - 1) / 2), points.length - 1] : [0];
     tickIdxs.forEach(idx => {
       svgEl.appendChild(el('text', {
-        x: xForIdx(idx), y: B + 18,
+        x: xForIdx(idx), y: B + 22,
         'text-anchor': idx === 0 ? 'start' : idx === points.length - 1 ? 'end' : 'middle',
         class: 'trend-axis-txt',
       }, fmtTime(points[idx].ts)));
@@ -240,7 +295,6 @@ export function createTrendChart({
 
     // Plot clickable alarm event markers
     events.forEach(ev => {
-      // Find closest sample index by timestamp
       let bestIdx = 0, bestDiff = Infinity;
       points.forEach((p, i) => {
         const diff = Math.abs(p.ts - ev.ts);
@@ -264,7 +318,7 @@ export function createTrendChart({
         'aria-label': `警報事件：${ev.sensorId === 1 ? '一號' : '二號'}感知器 ${ev.loc} ${Math.abs(ev.angle).toFixed(1)}°`,
       });
       g.appendChild(el('circle', { cx, cy, r: isSel ? 13 : 10, class: 'trend-event-halo' }));
-      g.appendChild(el('circle', { cx, cy, r: isSel ? 7 : 5.5, class: `trend-event-core s${ev.sensorId}` }));
+      g.appendChild(el('circle', { cx, cy, r: isSel ? 6.5 : 5.2, class: `trend-event-core s${ev.sensorId}` }));
       g.appendChild(el('text', { x: cx, y: cy - 12, 'text-anchor': 'middle', class: 'trend-event-lbl' }, `#${ev.sensorId}`));
       g.addEventListener('click', () => selectEvent(ev.id));
       g.addEventListener('keydown', e => {
