@@ -19,8 +19,13 @@ export function parseStatus(text) {
   return {state,angle,fault,calibrated};
 }
 export function parseReply(text) {
-  const m=/^(0|[1-9]\d{0,3}),(OK|LOCKED|BAD|OVERRIDE|E[1-5]|S[12]E[1-5])$/.exec(text);
+  const m=/^(0|[1-9]\d{0,3}),(OK|LOCKED|BAD|OVERRIDE|LINEOK|LINENET|LINECFG|E[1-5]|S[12]E[1-5])$/.exec(text);
   return m?{id:Number(m[1]),result:m[2]}:null;
+}
+export function parseWanReply(text) {
+  const m=/^0,W:([01])([01])([01]):(-?\d{1,4})$/.exec(text);
+  if(!m) return null;
+  return {net:m[1]==='1',clk:m[2]==='1',cfg:m[3]==='1',http:Number(m[4])};
 }
 export function parseGate(text) {
   const m=/^G,(\d{1,2})$/.exec(text);

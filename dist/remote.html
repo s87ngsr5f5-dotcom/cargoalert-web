@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#E9ECEF">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'">
 <title>貨物鬆脫警示器｜4G 遠端監測面板</title>
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote-control.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=6.2">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote-control.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=6.3">
 </head>
 <body>
 <header>
@@ -474,7 +474,7 @@
       <section class="diag-panel">
         <h3>推播機制、GPIO 與統計</h3>
         <p id="remoteLine">尚無雲端處理紀錄</p>
-        <p class="footnote">硬體接腳：一號感知器 Wire GPIO21/22 · 二號感知器 Wire1 GPIO25/26 · 實體鍵 GPIO27 · 4G UART GPIO16/17。</p>
+        <p class="footnote">硬體接腳：一號感知器 Wire GPIO25/26 · 二號感知器 Wire1 GPIO21/22 · 實體鍵 GPIO27 · 4G UART GPIO16/17。</p>
         <p id="remoteMetrics" class="footnote">尚無統計資料</p>
       </section>
 
@@ -488,7 +488,7 @@
           </div>
         </label>
         <div class="remote-actions"><button id="remoteLineTest" type="button" disabled>發送 LINE 測試</button></div>
-        <p id="remoteControlHint" class="footnote">請先讀取裝置狀態</p>
+        <p id="remoteControlHint" class="footnote">請先讀取裝置狀態（若使用靜態網頁搭配藍牙連線，可直接到 <a href="./">即時監測頁</a> 按「透過 4G 發送 LINE 測試」）</p>
         <p id="remoteControlMessage" role="status" aria-live="polite">未發送命令</p>
         <div id="remoteCommands" class="remote-command-list" aria-label="最近命令"></div>
       </section>
@@ -508,5 +508,5 @@
 </main>
 
 <footer>貨物鬆脫警示器 · 4G 雲端監測系統</footer>
-<script type="module" src="remote.mjs?v=6.2"></script>
+<script type="module" src="remote.mjs?v=6.3"></script>
 </body></html>

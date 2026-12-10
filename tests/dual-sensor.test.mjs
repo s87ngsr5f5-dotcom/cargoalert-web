@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { api, hashToken } from '../backend/api.mjs';
 import { scheduleAlarmTonePattern, buildAlarmVoiceText } from '../dist/alerts.mjs';
+import { parseReply, parseWanReply } from '../dist/protocol.mjs';
 
 function makeDb() {
   const raw = new DatabaseSync(':memory:');
@@ -158,4 +159,13 @@ test('scheduleAlarmTonePattern generates distinct frequencies and rhythms for Se
   assert.ok(v1.includes('前左') && v1.includes('一號') && v1.includes('5.8'));
   assert.ok(v2.includes('後右') && v2.includes('二號') && v2.includes('6.4'));
   assert.ok(vBoth.includes('前左') && vBoth.includes('後右') && vBoth.includes('同時鬆脫'));
+});
+
+test('BLE protocol parses 4G LINE test replies and WAN status frames', () => {
+  assert.deepEqual(parseReply('42,LINEOK'), { id: 42, result: 'LINEOK' });
+  assert.deepEqual(parseReply('7,LINENET'), { id: 7, result: 'LINENET' });
+  assert.deepEqual(parseReply('9,LINECFG'), { id: 9, result: 'LINECFG' });
+  assert.deepEqual(parseWanReply('0,W:111:200'), { net: true, clk: true, cfg: true, http: 200 });
+  assert.deepEqual(parseWanReply('0,W:001:0'), { net: false, clk: false, cfg: true, http: 0 });
+  assert.equal(parseWanReply('0,BAD'), null);
 });

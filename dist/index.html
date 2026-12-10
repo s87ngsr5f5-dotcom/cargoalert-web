@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#E9ECEF"><meta name="description" content="CargoAlert 雙感知器藍牙監測、貨車束帶配置與出車前安檢介面">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
 <title>貨物鬆脫警示器｜即時監測面板</title>
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="clarity.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="connection-methods.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=6.2">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="clarity.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="connection-methods.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=6.3">
 </head>
 <body>
 <header>
@@ -143,6 +143,19 @@
   </div>
   <p id="message" class="message" role="status" aria-live="polite">開啟 ESP32 電源後按「連接裝置（藍牙）」，或按「免裝置試用」立即體驗。</p>
   <p id="compatibility" class="notice" role="status"></p>
+
+  <!-- 藍牙直控 ESP32 4G 模組與 LINE 測試（連上藍牙即可直接觸發，免雲端登入） -->
+  <div class="ble-4g-box" id="ble4gBox" aria-label="4G 模組與 LINE 測試">
+    <div class="ble-4g-head">
+      <strong>4G 模組與 LINE 測試（經藍牙直控 ESP32）</strong>
+      <span id="bleWanPill" class="pill" data-tone="muted">未連線</span>
+    </div>
+    <div class="ble-4g-actions">
+      <button id="bleLineTestBtn" type="button" class="primary-entry-btn" disabled>透過 4G 發送 LINE 測試</button>
+      <button id="bleWanRefreshBtn" type="button" class="secondary" disabled>更新 4G 狀態</button>
+    </div>
+    <p id="bleLineFeedback" class="footnote" role="status" aria-live="polite">連上藍牙後即可直接命令 ESP32 透過 4G 發送 LINE 測試訊息。</p>
+  </div>
 
   <!-- 事發附近路段紀錄設定（顯示附近路名，不顯示生硬座標） -->
   <div class="road-locator-box" aria-label="事發附近路段定位">
@@ -377,6 +390,27 @@
   </section>
 </div>
 
+<section class="card ble-4g-card" id="eng4gCard" aria-labelledby="eng-4g-title">
+  <div class="section-head">
+    <div>
+      <h2 id="eng-4g-title">4G 模組與 LINE 推播測試（藍牙直控 ESP32）</h2>
+      <p class="footnote">透過已連線的藍牙通道直接命令 ESP32 由 4G 模組發送 LINE 測試通知，並讀取目前 4G 網路與 LINE HTTP 狀態。</p>
+    </div>
+    <span id="engWanPill" class="pill" data-tone="muted">未連線</span>
+  </div>
+  <div class="ble-4g-grid">
+    <div><span>4G 行動網路</span><strong id="engWanNet">—</strong></div>
+    <div><span>網路校時 (NTP)</span><strong id="engWanClk">—</strong></div>
+    <div><span>LINE 金鑰設定</span><strong id="engWanCfg">—</strong></div>
+    <div><span>最後 LINE HTTP</span><strong id="engWanHttp">—</strong></div>
+  </div>
+  <div class="ble-4g-actions">
+    <button id="engLineTestBtn" type="button" class="primary-entry-btn" disabled>透過 4G 發送 LINE 測試</button>
+    <button id="engWanRefreshBtn" type="button" class="secondary" disabled>更新 4G 狀態</button>
+  </div>
+  <p id="engLineFeedback" class="operation-feedback" role="status" aria-live="polite">請先在「即時監控」連接 ESP32 藍牙裝置。</p>
+</section>
+
 <details class="card diag-details" id="bleDiagDetails">
   <summary class="diag-summary">
     <div>
@@ -390,15 +424,16 @@
       <section class="diag-panel">
         <h3>硬體感測與按鈕腳位</h3>
         <dl>
-          <div><dt>一號感知器 (Wire)</dt><dd>GPIO21 (SDA) / GPIO22 (SCL) · 0x36</dd></div>
-          <div><dt>二號感知器 (Wire1)</dt><dd>GPIO25 (SDA) / GPIO26 (SCL) · 0x36</dd></div>
+          <div><dt>一號感知器 (Wire)</dt><dd>GPIO25 (SDA) / GPIO26 (SCL) · 0x36</dd></div>
+          <div><dt>二號感知器 (Wire1)</dt><dd>GPIO21 (SDA) / GPIO22 (SCL) · 0x36</dd></div>
           <div><dt>實體校準鍵</dt><dd>GPIO27（長按 1 秒歸零並存入 NVS）</dd></div>
+          <div><dt>4G 模組 (A7670C)</dt><dd>UART2 GPIO16 (RX) / GPIO17 (TX) · 115200 bps</dd></div>
           <div><dt>Wi-Fi 熱點備援</dt><dd>SSID: CargoAlert-AP · http://192.168.4.1/</dd></div>
         </dl>
       </section>
       <section class="diag-panel">
         <h3>藍牙與 4G 職責分工</h3>
-        <p>本頁負責近端 Web Bluetooth 監測與公開免裝置試用；4G 遠端回報、LINE 發送狀態與「我已收到」人員確認請切換至「4G 遠端」頁面。</p>
+        <p>本頁可透過 Web Bluetooth 即時監測雙感知器，並直接觸發 ESP32 執行 4G LINE 測試與查詢 4G 網路狀態；跨區遠端查詢與車隊總覽請切換至「4G 遠端與車隊」頁面。</p>
       </section>
     </div>
   </div>
@@ -416,5 +451,5 @@
 </dialog>
 
 <footer>貨物鬆脫警示器 · 雙 AS5600 磁性角度監測系統</footer>
-<script type="module" src="app.mjs?v=6.2"></script>
+<script type="module" src="app.mjs?v=6.3"></script>
 </body></html>

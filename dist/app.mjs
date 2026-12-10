@@ -1,5 +1,5 @@
 import {connectionHelp} from './compatibility.mjs';
-import {UUID,STATES,FAULTS,parseStatus,parseReply,isFresh,pruneEvents} from './protocol.mjs';
+import {UUID,STATES,FAULTS,parseStatus,parseReply,parseWanReply,isFresh,pruneEvents} from './protocol.mjs?v=6.3';
 import {createAlerts} from './alerts.mjs?v=4.0';
 import {EVENT_TYPES,eventType,normalizeEvents,eventsCSV} from './experience.mjs';
 import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.2';
@@ -34,6 +34,7 @@ let connected=false, busy=false, control=false, dualSupported=false, demoMode=fa
 let statusCombined=null, sensors=[null,null], lastAt=[0,0], lastCombined=0;
 let lastKnown=[null,null], lastTrendPush=0;
 let pending=null, session=0, suspended=false, wasStale=false, storageOK=true;
+let wanState=null, lineTestBusy=false, lineFeedbackText='';
 let events=[], demoEvents=[];
 let lastKeys=['',''], nextCommandId=1, attempted=false;
 let bleAlarmMuted=false, bleAlarmEpisodeSeq=0, bleAlarmEpisodeKey='';
@@ -458,12 +459,33 @@ function renderPreTrip(s1, s2, fresh1, fresh2){
     physicalChecked ? '已人工拉緊束帶並勾選確認' : '尚未勾選（需人工確認實體束帶拉緊）');
 
   // 3) 4G 回報
-  setItem('ptWan', 'ptWanText', false, demoMode ? 'muted' : 'muted',
-    demoMode ? '免裝置試用（模擬資料，未連 4G）' : '藍牙本機頁未驗證 4G；請至「4G 遠端」頁確認回報');
+  if(demoMode){
+    setItem('ptWan', 'ptWanText', false, 'muted', '免裝置試用（模擬資料，未連 4G）');
+  } else if(connected && wanState){
+    const wanOk = wanState.net && wanState.clk;
+    setItem('ptWan', 'ptWanText', wanOk, wanOk ? 'ok' : 'warn',
+      wanOk ? '4G 網路與校時已就緒（ESP32 回報）' : wanState.net ? '4G 已連線，等待網路校時' : '尚未偵測到 4G 連線（請確認 SIM 卡與訊號）');
+  } else {
+    setItem('ptWan', 'ptWanText', false, 'muted',
+      connected ? '已連藍牙，可點「更新 4G 狀態」查詢 ESP32' : '藍牙未連線；連上後可直接查詢 ESP32 4G 狀態');
+  }
 
   // 4) LINE 通知
-  setItem('ptLine', 'ptLineText', false, demoMode ? 'muted' : 'muted',
-    demoMode ? '展示模式未外送外部通知' : '由 4G／裝置端發送；請於「4G 遠端」頁確認收發與人員確認');
+  if(demoMode){
+    setItem('ptLine', 'ptLineText', false, 'muted', '展示模式未外送外部通知');
+  } else if(connected && wanState){
+    const lineOk = wanState.cfg && wanState.http === 200;
+    const lineMsg = !wanState.cfg
+      ? 'ESP32 尚未設定 LINE 金鑰'
+      : wanState.http === 200
+        ? 'LINE 測試已送達平台（HTTP 200）'
+        : wanState.http > 0
+          ? `LINE 最後回應 HTTP ${wanState.http}，請檢查設定`
+          : '已設定 LINE 金鑰，可按「透過 4G 發送 LINE 測試」驗證';
+    setItem('ptLine', 'ptLineText', lineOk, lineOk ? 'ok' : wanState.cfg ? 'warn' : 'err', lineMsg);
+  } else {
+    setItem('ptLine', 'ptLineText', false, 'muted', '連上藍牙後可按「透過 4G 發送 LINE 測試」直接驗證');
+  }
 
   const deviceSelfCheckOk = ok1 && ok2 && calOk && !anyAlarm;
   const localReady = deviceSelfCheckOk && physicalChecked && !demoMode;
@@ -531,6 +553,7 @@ function update(){
 
   syncUnresolvedAlarms(sensors[0], sensors[1], fresh1, fresh2, now);
   renderRoadModeUi();
+  renderBle4gUi();
   renderBleSensor(0, sensors[0], fresh1, now);
   renderBleSensor(1, sensors[1], fresh2, now);
   renderPreTrip(sensors[0], sensors[1], fresh1, fresh2);
@@ -737,9 +760,155 @@ function acceptCombined(value){
   }
 }
 
+function setBleLineFeedback(text, isError = false){
+  lineFeedbackText = text || '';
+  for(const id of ['bleLineFeedback', 'engLineFeedback']){
+    const el = $(id);
+    if(!el) continue;
+    el.textContent = lineFeedbackText;
+    el.dataset.error = String(!!isError);
+  }
+}
+
+function renderBle4gUi(){
+  const canControl = connected && control && !demoMode;
+  const busyNow = lineTestBusy || !!pending;
+  const btnDisabled = !canControl || busyNow;
+  for(const id of ['bleLineTestBtn', 'engLineTestBtn']){
+    const btn = $(id);
+    if(!btn) continue;
+    btn.disabled = btnDisabled;
+    btn.textContent = lineTestBusy ? '正在命令 ESP32 發送 4G LINE…' : '透過 4G 發送 LINE 測試';
+  }
+  for(const id of ['bleWanRefreshBtn', 'engWanRefreshBtn']){
+    const btn = $(id);
+    if(btn) btn.disabled = btnDisabled;
+  }
+
+  let pillText = '未連線', pillTone = 'muted';
+  if(demoMode){
+    pillText = '展示模式（停用）';
+  } else if(!connected){
+    pillText = '未連線';
+  } else if(!control){
+    pillText = '韌體不支援';
+    pillTone = 'warn';
+  } else if(!wanState){
+    pillText = '藍牙已連 · 待查詢';
+    pillTone = 'muted';
+  } else if(wanState.net && wanState.clk && wanState.cfg){
+    pillText = wanState.http === 200 ? '4G 就緒 · LINE 200' : '4G 就緒 · 可發送';
+    pillTone = 'ok';
+  } else if(!wanState.cfg){
+    pillText = '未設定 LINE 金鑰';
+    pillTone = 'err';
+  } else {
+    pillText = wanState.net ? '4G 已連 · 等待校時' : '等待 4G SIM／網路';
+    pillTone = 'warn';
+  }
+  for(const id of ['bleWanPill', 'engWanPill']){
+    const p = $(id);
+    if(p){ p.textContent = pillText; p.dataset.tone = pillTone; }
+  }
+  if($('engWanNet')) $('engWanNet').textContent = !connected ? '—' : !wanState ? '尚未查詢' : wanState.net ? '已連線' : '未連線（查 SIM／訊號）';
+  if($('engWanClk')) $('engWanClk').textContent = !connected ? '—' : !wanState ? '尚未查詢' : wanState.clk ? '已校時' : '等待中';
+  if($('engWanCfg')) $('engWanCfg').textContent = !connected ? '—' : !wanState ? '尚未查詢' : wanState.cfg ? '已設定' : '未設定';
+  if($('engWanHttp')) $('engWanHttp').textContent = !connected ? '—' : !wanState ? '尚未查詢' : wanState.http > 0 ? `HTTP ${wanState.http}` : '尚未發送';
+
+  if(!lineFeedbackText){
+    const defaultMsg = demoMode
+      ? '免裝置試用模式下不觸發 4G 實機外送 LINE 訊息。'
+      : connected
+        ? '藍牙已連線：按「透過 4G 發送 LINE 測試」即可直接命令 ESP32 經由 4G 發送 LINE 測試卡片。'
+        : '連上藍牙後即可直接命令 ESP32 透過 4G 發送 LINE 測試訊息。';
+    for(const id of ['bleLineFeedback', 'engLineFeedback']){
+      const el = $(id);
+      if(el){ el.textContent = defaultMsg; el.dataset.error = 'false'; }
+    }
+  }
+}
+
+async function queryWanStatus({ silent = false } = {}){
+  if(demoMode || !connected || !control || !commandChar || pending) return false;
+  if(!silent) setBleLineFeedback('正在向 ESP32 查詢 4G 網路與 LINE 狀態…');
+  const ok = await sendBleSetting('WAN');
+  if(!ok && !silent) setBleLineFeedback('查詢 4G 狀態失敗，請確認藍牙連線正常。', true);
+  return ok;
+}
+
+async function sendBleLineTest(){
+  if(demoMode){
+    setBleLineFeedback('免裝置試用模式不透過 4G 外送真實 LINE 訊息。');
+    return;
+  }
+  if(!connected || !control || !commandChar || pending || lineTestBusy) return;
+  const id = nextCommandId, token = session;
+  nextCommandId = nextCommandId % 9999 + 1;
+  let resolve, reject;
+  const answer = new Promise((r,j)=>{ resolve=r; reject=j; });
+  answer.catch(()=>{});
+  lineTestBusy = true;
+  pending = { id, session: token, kind: 'line', resolve, reject, timer: null };
+  pending.timer = setTimeout(async()=>{
+    if(!pending || pending.id!==id || token!==session) return;
+    try { acceptReply(await replyChar.readValue()); } catch {}
+    if(pending && pending.id===id) reject(new Error('等待 ESP32 回覆逾時；若為舊版韌體請重新燒錄最新 ESP32 程式'));
+  }, 8000);
+  setBleLineFeedback('已透過藍牙送出 4G LINE 測試指令，等待 ESP32 回覆…');
+  update();
+  try {
+    const bytes = encoder.encode(`LINE,${id}`);
+    const write = commandChar.writeValueWithResponse ? commandChar.writeValueWithResponse(bytes) : commandChar.writeValue(bytes);
+    await Promise.race([write, answer]);
+    const result = await answer;
+    if(token !== session) return;
+    if(result === 'LINEOK'){
+      setBleLineFeedback('ESP32 已透過 4G 排隊發送 LINE 測試訊息，請在手機 LINE 確認（約 3 秒後自動更新 HTTP 狀態）。');
+      record('透過藍牙觸發 ESP32 執行 4G LINE 測試訊息（已排隊發送）。', 'notification');
+      setTimeout(()=>{ if(token === session && connected) void queryWanStatus({ silent: true }); }, 3500);
+    } else if(result === 'LINENET'){
+      setBleLineFeedback('ESP32 已排隊 LINE 測試訊息，但 4G 網路尚未就緒（請確認 SIM 卡與 4G 訊號，連線後將自動補發）。', true);
+      record('已排隊 4G LINE 測試，等待 ESP32 4G 網路就緒。', 'notification');
+      setTimeout(()=>{ if(token === session && connected) void queryWanStatus({ silent: true }); }, 3500);
+    } else if(result === 'LINECFG'){
+      setBleLineFeedback('ESP32 尚未設定 LINE Token 或收件人 ID，請檢查韌體 secrets.h。', true);
+      record('4G LINE 測試未發送：ESP32 未設定 LINE 金鑰。', 'notification');
+    } else if(result === 'BAD'){
+      setBleLineFeedback('ESP32 回覆不支援此指令（BAD）：請重新燒錄最新版 ESP32 韌體。', true);
+    } else {
+      setBleLineFeedback(`ESP32 回覆異常：${result}`, true);
+    }
+  } catch(e){
+    if(token === session){
+      setBleLineFeedback(e.message, true);
+      record(`4G LINE 測試失敗：${e.message}`, 'notification');
+    }
+  } finally {
+    lineTestBusy = false;
+    if(pending?.id === id){ clearTimeout(pending.timer); pending = null; }
+    update();
+  }
+}
+
 function acceptReply(value){
-  const reply = parseReply(decoder.decode(value));
-  if(reply && pending && reply.id === pending.id && pending.session === session){
+  const raw = decoder.decode(value);
+  const wan = parseWanReply(raw);
+  if(wan){
+    wanState = { ...wan, at: Date.now() };
+    if(wan.http === 200){
+      setBleLineFeedback('4G 狀態已更新：4G 網路正常，LINE 平台已受理（HTTP 200）。');
+    } else if(wan.net && wan.clk){
+      setBleLineFeedback('4G 狀態已更新：4G 網路與校時正常，可隨時按「透過 4G 發送 LINE 測試」。');
+    } else if(!wan.cfg){
+      setBleLineFeedback('4G 狀態已更新：ESP32 尚未設定 LINE 金鑰。', true);
+    } else {
+      setBleLineFeedback('4G 狀態已更新：ESP32 等待 4G 網路或 SIM 卡就緒中。', true);
+    }
+    update();
+    return;
+  }
+  const reply = parseReply(raw);
+  if(reply && pending && (reply.id === pending.id || (reply.id === 0 && reply.result === 'BAD')) && pending.session === session){
     clearTimeout(pending.timer);
     pending.resolve(reply.result);
   }
@@ -748,13 +917,17 @@ function acceptReply(value){
 function cleanup(reason){
   alerts.unavailable();
   session++; connected=false; busy=false; control=false; dualSupported=false;
+  wanState=null; lineTestBusy=false; lineFeedbackText='';
   sensors=[null,null]; statusCombined=null; lastAt=[0,0]; lastCombined=0; lastKeys=['',''];
   if(pending){
     clearTimeout(pending.timer);
-    pending.reject(new Error('連線已中斷；裝置是否完成歸零未知。'));
+    const wasLine = pending.kind === 'line';
+    pending.reject(new Error(wasLine ? '連線已中斷；4G LINE 測試結果未知。' : '連線已中斷；裝置是否完成歸零未知。'));
     pending=null;
-    setCalStage('逾時或失敗', 'err');
-    calFeedback('連線已中斷，歸零結果未知。', true);
+    if(!wasLine){
+      setCalStage('逾時或失敗', 'err');
+      calFeedback('連線已中斷，歸零結果未知。', true);
+    }
   }
   statusChar=sensor1Char=sensor2Char=commandChar=replyChar=null;
   $('tight').checked=false;
@@ -819,7 +992,9 @@ async function connect(){
     record(`已連接 ${device.name||'CargoAlert'}（${dualSupported?'雙感知器':'單感知器'}）。`, 'connection');
     message('');
     update();
-    if(control) void syncSettingsToEsp32();
+    if(control){
+      void syncSettingsToEsp32().then(()=> queryWanStatus({ silent: true }));
+    }
   } catch(e){
     if(token!==session) return;
     const cancelled = e.name === 'NotFoundError';
@@ -1046,6 +1221,10 @@ document.querySelectorAll('[data-bledemo]').forEach(btn => {
 
 $('connect').addEventListener('click', connect);
 $('disconnect').addEventListener('click', ()=>{ const c=device; cleanup('連線已中斷；卡片保留最後已知值。'); c?.gatt?.disconnect(); record('中斷藍牙連線','connection'); });
+$('bleLineTestBtn')?.addEventListener('click', ()=> void sendBleLineTest());
+$('engLineTestBtn')?.addEventListener('click', ()=> void sendBleLineTest());
+$('bleWanRefreshBtn')?.addEventListener('click', ()=> void queryWanStatus());
+$('engWanRefreshBtn')?.addEventListener('click', ()=> void queryWanStatus());
 $('calibrate').addEventListener('click', ()=> void calibrate());
 $('tight').addEventListener('change', update);
 $('eventFilter').addEventListener('change', renderEvents);
