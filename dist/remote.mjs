@@ -1,7 +1,7 @@
 import {createRemoteLineControl} from './remote-control.mjs?v=6.5';
 import {apiUrl,API_CREDENTIALS} from './api-base.mjs?v=6.5';
-import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.2';
-import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=3.6';
+import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.7';
+import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=6.9';
 import {scheduleAlarmTonePattern,buildAlarmVoiceText,speakAlarmChinese,stopVoiceSpeech} from './alerts.mjs?v=4.0';
 import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=6.5';
 import {
@@ -14,7 +14,7 @@ import {
   describeLineDelivery,
   describeHumanAck,
   buildEventOneLiner,
-} from './status-model.mjs?v=6.2';
+} from './status-model.mjs?v=6.8';
 
 const ROAD_KEY='cargoalert.roadmode.v1';
 let roadMode=0;
@@ -104,8 +104,8 @@ function renderNearbyRoadUi(){
  if(input&&input.value!==currentRemoteRoad.roadName)input.value=currentRemoteRoad.roadName||'';
  if(st){
   st.textContent=currentRemoteRoad.roadName
-   ?`目前記錄路段：${currentRemoteRoad.roadName}（事件與簡化 LINE 卡片直接顯示附近路名）`
-   :'事件紀錄將直接顯示附近路名，不以生硬座標干擾判讀。';
+   ?`記錄路段：${currentRemoteRoad.roadName}`
+   :'鬆脫事件自動附帶附近路名。';
  }
 }
 if($('remoteRoadPreset')){
@@ -118,7 +118,7 @@ if($('remoteRoadPreset')){
   const val=e.target.value;if(!val)return;
   const hit=DEMO_ROADS.find(r=>r.roadName===val);
   currentRemoteRoad={roadName:val,lat:hit?.lat??null,lng:hit?.lng??null,source:'preset'};
-  saveRoad(currentRemoteRoad);
+  if(!demoMode)saveRoad(currentRemoteRoad);
   if(demoMode){
    const cur=demoFleet.find(v=>v.id===activeDemoTruckId);
    if(cur){cur.roadName=val;cur.lat=currentRemoteRoad.lat;cur.lng=currentRemoteRoad.lng;renderFleetBoard();}
@@ -129,7 +129,7 @@ if($('remoteRoadPreset')){
 $('remoteRoadInput')?.addEventListener('input',e=>{
  const val=e.target.value.trim().slice(0,64);
  currentRemoteRoad={roadName:val,lat:null,lng:null,source:val?'manual':'none'};
- saveRoad(currentRemoteRoad);
+ if(!demoMode)saveRoad(currentRemoteRoad);
  if(demoMode){
   const cur=demoFleet.find(v=>v.id===activeDemoTruckId);
   if(cur){cur.roadName=val||DEMO_ROADS[0].roadName;renderFleetBoard();}
@@ -210,20 +210,20 @@ function effectiveAckState(ev){
 }
 
 function syncUnresolvedRemoteAlarms(s1,s2,stale,receivedMs){
- if(stale||connectionFailed)return; // NEVER auto-clear unresolved alarms on disconnect/timeout!
  const check=(id,s)=>{
   if(!s)return;
+  // 即使首次載入或重整即 stale/connectionFailed，也必須由最後一份 snapshot.sensors 回填未解除鬆脫，絕不洗白！
   if(s.valid&&s.calibrated&&s.state==='alarm'){
    const prev=unresolvedAlarms.get(id);
    if(!prev){
     alarmEpisodeSeq++;
-    unresolvedAlarms.set(id,{id,loc:cargoModel.formatLocation(id),delta:s.delta,at:receivedMs||Date.now(),episodeId:alarmEpisodeSeq});
-   }else{
-    prev.loc=cargoModel.formatLocation(id);
+    unresolvedAlarms.set(id,{id,loc:s.locationLabel||cargoModel.formatLocation(id),delta:s.delta,at:receivedMs||Date.now(),episodeId:alarmEpisodeSeq});
+   }else if(!stale&&!connectionFailed){
+    prev.loc=s.locationLabel||cargoModel.formatLocation(id);
     prev.delta=s.delta;
     prev.at=receivedMs||Date.now();
    }
-  }else if(s.valid&&s.calibrated&&s.state==='normal'){
+  }else if(!stale&&!connectionFailed&&s.valid&&s.calibrated&&s.state==='normal'){
    unresolvedAlarms.delete(id);
   }
  };
@@ -248,7 +248,7 @@ function updateSingleGauge(idx,sensor,stale,receivedMs,nowMs){
   riskText.textContent=`${mag.toFixed(1)}° / ${ALARM_THRESHOLD_DEG}°`;
  };
 
- if(!stale&&!connectionFailed&&sensor&&sensor.valid&&sensor.calibrated&&Number.isFinite(sensor.delta)){
+ if((!stale&&!connectionFailed||!lastKnownRemote[idx-1])&&sensor&&sensor.valid&&sensor.calibrated&&Number.isFinite(sensor.delta)){
   lastKnownRemote[idx-1]={delta:sensor.delta,state:sensor.state,at:receivedMs||nowMs};
  }
  const lk=lastKnownRemote[idx-1];
@@ -470,17 +470,44 @@ function renderTopSummary(s,stale,nowMs){
      simulated:!!s?.simulation,
     }:null));
 
+ // 裝置直發模式：直接把 snapshot.line 的異常／等待狀態透出至首屏摘要，不再藏在第五分頁
+ if(!demoMode&&notificationOwner==='device'&&s?.snapshot?.line){
+  const dl=s.snapshot.line;
+  const deviceLineLabels={
+   failed:`裝置直發失敗${dl.http?`（HTTP ${dl.http}）`:''}`,
+   invalid_settings:'裝置 LINE 設定無效',
+   waiting_network:'裝置等待 4G 網路中',
+   waiting_clock:'裝置等待網路校時中',
+   retrying:`裝置自動重試中（第 ${dl.attempts||1} 次）`,
+   queued:'裝置排隊送出 LINE 中',
+   sending:'裝置透過 4G 送出 LINE 中',
+   expired:'裝置端事件已逾期未送出',
+  };
+  if(deviceLineLabels[dl.phase]){
+   if(lineDel)lineDel.textContent=deviceLineLabels[dl.phase];
+   if(lineAck)lineAck.textContent=summarySrc?`人員確認：${describeHumanAck(summarySrc.ackState,summarySrc.ackMs).text}`:'裝置直發狀態（詳見工程診斷）';
+   return;
+  }
+ }
  if(!summarySrc){
   if(lineDel)lineDel.textContent='尚無警報通知紀錄';
   if(lineAck)lineAck.textContent='人員確認：—';
   return;
  }
- const loc=summarySrc.sensorId?cargoModel.formatLocation(summarySrc.sensorId):'';
+ const loc=summarySrc.locationLabel||(summarySrc.sensorId?cargoModel.formatLocation(summarySrc.sensorId):'');
  const posPrefix=summarySrc.sensorId?`${loc}束帶${TYPES[summarySrc.type]||'警報'}｜`:'';
  const del=describeLineDelivery(summarySrc.lineDeliveryState,summarySrc.acceptedMs,summarySrc.http);
  const ack=describeHumanAck(summarySrc.ackState,summarySrc.ackMs,{simulated:!!summarySrc.simulated});
  if(lineDel)lineDel.textContent=`${posPrefix}${del.text}`;
- if(lineAck)lineAck.textContent=`人員確認：${ack.text}（${summarySrc.ackState==='acknowledged'?'不等於束帶已處理':'不等於未送達'}）`;
+ const multiAlerts=!demoMode&&Array.isArray(s?.latestLineAlerts)&&s.latestLineAlerts.length>1?s.latestLineAlerts:null;
+ if(lineAck){
+  if(multiAlerts){
+   const parts=multiAlerts.slice(0,2).map(a=>`#${a.sensorId||'?'} ${a.ackState==='acknowledged'?'已確認':'未確認'}`);
+   lineAck.textContent=`人員確認：${parts.join(' ／ ')}（不等於束帶已處理）`;
+  }else{
+   lineAck.textContent=`人員確認：${ack.text}（${summarySrc.ackState==='acknowledged'?'不等於束帶已處理':'不等於未送達'}）`;
+  }
+ }
 }
 
 function state(){
@@ -493,6 +520,13 @@ function state(){
  const [s1,s2]=extractDualSensors(s?.snapshot);
  const receivedMs=(s?.receivedMs??Math.max(lastKnownRemote[0]?.at||0,lastKnownRemote[1]?.at||0))||null;
 
+ // 若實機回報 config（一般 3° / 山路 5°），自動對齊 4G 頁雙儀表門檻顯示
+ if(!demoMode&&s?.snapshot?.config?.alarmDeg&&s.snapshot.config.alarmDeg!==ALARM_THRESHOLD_DEG){
+  ALARM_THRESHOLD_DEG=Number(s.snapshot.config.alarmDeg);
+  roadMode=s.snapshot.config.roadMode===1?1:ALARM_THRESHOLD_DEG>=5?1:0;
+  buildDialGauge(document.getElementById('remoteAngleGauge1'),'remoteDial1',ALARM_THRESHOLD_DEG);
+  buildDialGauge(document.getElementById('remoteAngleGauge2'),'remoteDial2',ALARM_THRESHOLD_DEG);
+ }
  syncUnresolvedRemoteAlarms(s1,s2,stale,receivedMs);
  updateSingleGauge(1,s1,stale,receivedMs,nowMs);
  updateSingleGauge(2,s2,stale,receivedMs,nowMs);
@@ -510,7 +544,7 @@ function state(){
  if(!stale&&!connectionFailed&&s1&&s1.valid&&s1.calibrated&&s1.state==='alarm')liveAlarms.push({id:1,delta:s1.delta,loc:cargoModel.formatLocation(1)});
  if(!stale&&!connectionFailed&&s2&&s2.valid&&s2.calibrated&&s2.state==='alarm')liveAlarms.push({id:2,delta:s2.delta,loc:cargoModel.formatLocation(2)});
  const activeAlarms=liveAlarms.length?liveAlarms:[...unresolvedAlarms.values()];
- const isUnresolvedStale=!liveAlarms.length&&activeAlarms.length>0;
+ const isUnresolvedStale=!liveAlarms.length&&activeAlarms.length>0&&(stale||connectionFailed);
 
  let overallState='no_data',detailText=staticHost?'目前為靜態展示站點，請前往正式 4G 控制台或按「免裝置試用」。':'請輸入裝置識別碼與查看金鑰，或按「免裝置試用」。';
  if(activeAlarms.length){
@@ -1126,14 +1160,15 @@ function computeFleetEntries(){
   seen.add(device);
   const ss=Array.isArray(snapshot.snapshot?.sensors)?snapshot.snapshot.sensors:[];
   const s1=ss.find(x=>x.sensorId===1)||ss[0],s2=ss.find(x=>x.sensorId===2)||ss[1];
-  const st=snapshot.stale?'stale':(s1?.state==='alarm'||s2?.state==='alarm'||snapshot.displayState==='alarm')?'alarm':'normal';
+  const hasLastAlarm=s1?.state==='alarm'||s2?.state==='alarm'||snapshot.displayState==='alarm'||unresolvedAlarms.size>0;
+  const st=hasLastAlarm?'alarm':snapshot.stale?'stale':'normal';
   const latestLine=snapshot.latestLineAlert;
   const lineText=latestLine?`${describeLineDelivery(latestLine.lineDeliveryState,latestLine.acceptedMs).text}｜${describeHumanAck(latestLine.ackState,latestLine.ackMs).text}`:'尚無警報紀錄';
   list.push({
    id:device,name:snapshot.name||device,simulated:false,active:true,
    roadName:snapshot.snapshot?.geo?.roadName||currentRemoteRoad.roadName||'尚未標註附近路段',
    d1:s1?.delta??null,d2:s2?.delta??null,status:st,
-   ageText:snapshot.receivedMs?formatRelativeAge(snapshot.receivedMs):'尚無回報',
+   ageText:snapshot.receivedMs?`${formatRelativeAge(snapshot.receivedMs)}${snapshot.stale&&hasLastAlarm?'（逾時・未解除鬆脫）':''}`:'尚無回報',
    lineText,
   });
  }
@@ -1143,12 +1178,13 @@ function computeFleetEntries(){
   const sd=item.statusData;
   const ss=Array.isArray(sd?.snapshot?.sensors)?sd.snapshot.sensors:[];
   const s1=ss.find(x=>x.sensorId===1)||ss[0],s2=ss.find(x=>x.sensorId===2)||ss[1];
-  const st=!sd||sd.stale?'stale':(s1?.state==='alarm'||s2?.state==='alarm'||sd.displayState==='alarm')?'alarm':'normal';
+  const hasLastAlarm=s1?.state==='alarm'||s2?.state==='alarm'||sd?.displayState==='alarm';
+  const st=hasLastAlarm?'alarm':(!sd||sd.stale)?'stale':'normal';
   list.push({
    id:item.id,name:item.name||item.id,simulated:false,active:false,
    roadName:sd?.snapshot?.geo?.roadName||'尚未標註附近路段',
    d1:s1?.delta??null,d2:s2?.delta??null,status:st,
-   ageText:item.error?`讀取失敗（${item.error}）`:(sd?.receivedMs?formatRelativeAge(sd.receivedMs):'尚未更新'),
+   ageText:item.error?`讀取失敗（${item.error}）`:(sd?.receivedMs?`${formatRelativeAge(sd.receivedMs)}${sd.stale&&hasLastAlarm?'（逾時・未解除鬆脫）':''}`:'尚未更新'),
    lineText:sd?.latestLineAlert?`${describeLineDelivery(sd.latestLineAlert.lineDeliveryState,sd.latestLineAlert.acceptedMs).text}｜${describeHumanAck(sd.latestLineAlert.ackState,sd.latestLineAlert.ackMs).text}`:'尚無警報紀錄',
    token:item.token,
   });
@@ -1202,7 +1238,8 @@ function renderFleetBoard(){
   metrics.append(m1,m2);
 
   const meta=document.createElement('div');meta.className='fleet-meta-row';
-  meta.textContent=`回報：${v.ageText} ｜ LINE：${v.lineText}`;
+  const lineClean=String(v.lineText||'').replace(/^LINE\s*/,'');
+  meta.textContent=`回報：${v.ageText} ｜ LINE：${lineClean}`;
 
   const actions=document.createElement('div');actions.className='fleet-card-actions';
   const openBtn=document.createElement('button');openBtn.type='button';
@@ -1275,7 +1312,8 @@ $('fleetAddForm')?.addEventListener('submit',async e=>{
 });
 
 // Demo Mode Engine (strictly isolated: NEVER sends LINE, NEVER calls real API, NEVER mixes into real events)
-function applyDemoState(d1,d2,{fault2=false,logMode=null}={}){
+let remoteDemoConfirmTimer=null, savedRemoteRoadBeforeDemo=null, savedRemoteRoadModeBeforeDemo=null;
+function applyDemoState(d1,d2,{fault2=false,logMode=null,forceConfirming=false}={}){
  demoStale=false;
  const now=Date.now();
  const activeTruck=demoFleet.find(v=>v.id===activeDemoTruckId)||demoFleet[0];
@@ -1283,13 +1321,15 @@ function applyDemoState(d1,d2,{fault2=false,logMode=null}={}){
  const roadName=currentRemoteRoad.roadName||activeTruck?.roadName||DEMO_ROADS[0].roadName;
  const geoLat=currentRemoteRoad.lat??activeTruck?.lat??DEMO_ROADS[0].lat;
  const geoLng=currentRemoteRoad.lng??activeTruck?.lng??DEMO_ROADS[0].lng;
+ const prevSensors=Array.isArray(snapshot?.snapshot?.sensors)?snapshot.snapshot.sensors:[];
  const makeS=(id,delta,fault=false)=>{
   if(fault)return {sensorId:id,sensorName:sensorNameOf(id),uptimeMs:120000,valid:false,calibrated:true,state:'sensor_error',fault:2,delta:null};
-  const st=Math.abs(delta)>=ALARM_THRESHOLD_DEG?'alarm':'normal';
+  const prev=prevSensors.find(x=>x.sensorId===id);
+  const st=Math.abs(delta)>=ALARM_THRESHOLD_DEG?(forceConfirming&&prev?.state!=='alarm'?'confirming':'alarm'):'normal';
   return {sensorId:id,sensorName:sensorNameOf(id),uptimeMs:120000,valid:true,calibrated:true,state:st,fault:0,delta};
  };
  const s1=makeS(1,d1,false),s2=makeS(2,d2,fault2);
- const sev=s=>s.state==='alarm'?5:!s.valid?4:0;
+ const sev=s=>s.state==='alarm'?5:!s.valid?4:s.state==='confirming'?3:0;
  const prio=sev(s2)>sev(s1)?s2:sev(s1)>sev(s2)?s1:(Math.abs(s2.delta||0)>Math.abs(s1.delta||0)?s2:s1);
 
  const snap={
@@ -1337,30 +1377,63 @@ function applyDemoState(d1,d2,{fault2=false,logMode=null}={}){
 }
 
 function updateDemoFromSliders(opts={}){
+ clearTimeout(remoteDemoConfirmTimer);
+ remoteDemoConfirmTimer=null;
  const d1=Number($('demoSlider1').value),d2=Number($('demoSlider2').value);
  $('demoVal1').textContent=`${d1>0?'+':''}${d1.toFixed(1)}°`;
  $('demoVal2').textContent=`${d2>0?'+':''}${d2.toFixed(1)}°`;
- applyDemoState(d1,d2,opts);
+ const prevSensors=Array.isArray(snapshot?.snapshot?.sensors)?snapshot.snapshot.sensors:[];
+ const needsConfirm=!opts.instant&&!opts.fault2&&(
+  (Math.abs(d1)>=ALARM_THRESHOLD_DEG&&prevSensors.find(x=>x.sensorId===1)?.state!=='alarm')||
+  (Math.abs(d2)>=ALARM_THRESHOLD_DEG&&prevSensors.find(x=>x.sensorId===2)?.state!=='alarm')
+ );
+ if(needsConfirm){
+  applyDemoState(d1,d2,{...opts,logMode:null,forceConfirming:true});
+  const holdMs=roadMode===1?1200:800;
+  remoteDemoConfirmTimer=setTimeout(()=>{
+   remoteDemoConfirmTimer=null;
+   if(!demoMode||demoStale)return;
+   applyDemoState(Number($('demoSlider1').value),Number($('demoSlider2').value),{...opts,forceConfirming:false});
+  },holdMs);
+  return;
+ }
+ applyDemoState(d1,d2,{...opts,forceConfirming:false});
 }
 
 function setRemoteDemoMode(next){
  demoMode=!!next;
  demoStale=false;
+ clearTimeout(remoteDemoConfirmTimer);
+ remoteDemoConfirmTimer=null;
  const btn=$('toggleDemoMode'),panel=$('demoPanel');
  btn.setAttribute('aria-pressed',String(demoMode));
  btn.textContent=demoMode?'結束免裝置試用':'免裝置試用';
  if(panel)panel.hidden=!demoMode;
  if(demoMode){
   clearTimeout(timer);
+  savedRemoteRoadBeforeDemo={...currentRemoteRoad};
+  savedRemoteRoadModeBeforeDemo=roadMode;
   demoTrend=[];demoEvents=[];lastKnownRemote=[null,null];unresolvedAlarms.clear();
   alarmMuted=false;alarmAudibleActive=false;alarmKey='';
   setRecalStage('模擬待命','demo');
-  $('remoteMessage').textContent='免裝置試用中（模擬・未發送 LINE）：按「模擬前左鬆脫」測試車斗標亮、靜音與逾時保留警報。';
-  updateDemoFromSliders();
+  $('remoteMessage').textContent='免裝置試用中（模擬・未發送 LINE）：按「模擬前左鬆脫」測試確認倒數、車斗標亮、靜音與逾時保留警報。';
+  updateDemoFromSliders({instant:true});
  }else{
   demoEvents=[];demoTrend=[];
+  if(savedRemoteRoadBeforeDemo){
+   currentRemoteRoad={...savedRemoteRoadBeforeDemo};
+   savedRemoteRoadBeforeDemo=null;
+   renderNearbyRoadUi();
+  }
+  if(savedRemoteRoadModeBeforeDemo!==null&&savedRemoteRoadModeBeforeDemo!==roadMode){
+   roadMode=savedRemoteRoadModeBeforeDemo;
+   ALARM_THRESHOLD_DEG=roadMode===1?5:3;
+   buildDialGauge(document.getElementById('remoteAngleGauge1'),'remoteDial1',ALARM_THRESHOLD_DEG);
+   buildDialGauge(document.getElementById('remoteAngleGauge2'),'remoteDial2',ALARM_THRESHOLD_DEG);
+  }
+  savedRemoteRoadModeBeforeDemo=null;
   clearProtectedData();
-  $('remoteMessage').textContent=staticHost?'已關閉免裝置試用。本頁為公開展示站點，真機連線請前往正式 4G 控制台。':'已關閉免裝置試用，正式事件紀錄未受影響。';
+  $('remoteMessage').textContent=staticHost?'已關閉免裝置試用。本頁為公開展示站點，真機連線請前往正式 4G 控制台。':'已關閉免裝置試用，正式設定與事件紀錄未受影響。';
   if(hasRemoteAuth()&&!staticHost)poll(++generation);
  }
 }
@@ -1544,10 +1617,10 @@ $('remoteVoiceToggle')?.addEventListener('click',()=>{
 function setRemoteRoadMode(next){
  roadMode=next===1?1:0;
  ALARM_THRESHOLD_DEG=roadMode===1?5:3;
- try{localStorage.setItem(ROAD_KEY,String(roadMode));}catch{}
+ if(!demoMode){try{localStorage.setItem(ROAD_KEY,String(roadMode));}catch{}}
  buildDialGauge(document.getElementById('remoteAngleGauge1'),'remoteDial1',ALARM_THRESHOLD_DEG);
  buildDialGauge(document.getElementById('remoteAngleGauge2'),'remoteDial2',ALARM_THRESHOLD_DEG);
- if(demoMode)updateDemoFromSliders();
+ if(demoMode)updateDemoFromSliders({instant:true});
  else state();
 }
 $('remoteRoadNormal')?.addEventListener('click',()=>setRemoteRoadMode(0));

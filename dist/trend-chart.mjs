@@ -110,7 +110,7 @@ export function createTrendChart({
     if (!events.length) {
       explainEl.dataset.hasEvent = 'false';
       explainEl.innerHTML =
-        '<span class="trend-explain-empty">尚無鬆脫事件。連線或開啟展示模擬觸發鬆脫後，點選圖上紅點即可查看是哪一組超過門檻。</span>';
+        '<span class="trend-explain-empty">尚無鬆脫事件；觸發警報後可點選紅點查看超標感知器。</span>';
       return;
     }
     const ev = events.find(e => e.id === selectedEventId) || events[events.length - 1];
@@ -124,10 +124,10 @@ export function createTrendChart({
       <div class="trend-explain-row">
         <span class="sensor-chip ${chipCls}">${who}</span>
         <span class="loc-badge">${ev.loc}</span>
-        <strong class="trend-explain-title">超過 ${ev.modeLabel}門檻 ${ev.thr.toFixed(1)}°</strong>
+        <strong class="trend-explain-title">達 ${ev.modeLabel}門檻 ${ev.thr.toFixed(1)}°</strong>
         <span class="trend-explain-time">${fmtTime(ev.ts)}</span>
       </div>
-      <p class="trend-explain-desc">實測偏轉 <strong>${signed}</strong>（絕對值 ${mag}° ≥ 門檻 ${ev.thr.toFixed(1)}°），系統同步觸發蜂鳴器、貨車標亮與遠端警報。</p>
+      <p class="trend-explain-desc">偏轉 <strong>${signed}</strong>（${mag}° ≥ ${ev.thr.toFixed(1)}°），已觸發蜂鳴器、車斗標亮與 LINE 警報。</p>
     `;
   }
 
@@ -229,8 +229,8 @@ export function createTrendChart({
     }, thrLabel));
 
     if (!points.length) {
-      const msg = '連接 ESP32 或按「免裝置試用」，即時顯示雙感知器角度曲線';
-      const boxW = 396, boxH = 36;
+      const msg = '連接裝置或開啟試用後顯示雙通道角度曲線';
+      const boxW = 330, boxH = 36;
       const boxX = (L + R - boxW) / 2;
       const boxY = (T + B - boxH) / 2;
       svgEl.appendChild(el('rect', {

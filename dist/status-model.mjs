@@ -25,6 +25,9 @@ export const SENSOR_STATUS_META = {
 
 export const LINE_DELIVERY_META = {
   waiting:            { label: '等待發送',     tone: 'wait' },
+  retrying:           { label: '自動重試中',   tone: 'warn' },
+  not_configured:     { label: 'LINE 未設定',  tone: 'err' },
+  expired:            { label: '事件已逾期',   tone: 'warn' },
   accepted:           { label: 'LINE 已受理',  tone: 'info' },
   failed:             { label: '發送失敗',     tone: 'err' },
   unknown:            { label: '結果未知',     tone: 'warn' },
@@ -117,6 +120,27 @@ export function describeLineDelivery(deliveryState, acceptedMs, httpCode) {
     return {
       text: '未外送（展示模式）',
       hint: '公開展示模式不呼叫實機，不外送外部推播',
+      tone: meta.tone,
+    };
+  }
+  if (deliveryState === 'retrying') {
+    return {
+      text: httpCode ? `自動重試中（上次 HTTP ${httpCode}）` : '自動重試中',
+      hint: '暫時性網路或伺服器異常，系統將依退避時間重試同一事件',
+      tone: meta.tone,
+    };
+  }
+  if (deliveryState === 'not_configured') {
+    return {
+      text: 'LINE 未設定',
+      hint: '後端缺少 LINE Token 或收件者設定，尚未外送',
+      tone: meta.tone,
+    };
+  }
+  if (deliveryState === 'expired') {
+    return {
+      text: '事件已逾期',
+      hint: '補傳歷史事件超過推播時效（TTL），僅保留事件紀錄不補發 LINE',
       tone: meta.tone,
     };
   }

@@ -1,0 +1,27 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "node preview-server.mjs",
+      "startServerReadyPattern": "CargoAlert",
+      "startServerReadyTimeout": 15000,
+      "url": [
+        "http://127.0.0.1:8787/",
+        "http://127.0.0.1:8787/remote.html"
+      ],
+      "numberOfRuns": 3,
+      "settings": {
+        "formFactor": "mobile",
+        "onlyCategories": [
+          "performance",
+          "accessibility"
+        ],
+        "chromeFlags": "--no-sandbox --disable-dev-shm-usage"
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": ".lighthouseci/reports",
+      "reportFilenamePattern": "%%PATHNAME%%-%%DATETIME%%-report.%%EXTENSION%%"
+    }
+  }
+}

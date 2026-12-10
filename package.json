@@ -7,6 +7,12 @@
     "build": "node scripts/build-cloud.mjs",
     "pack": "node scripts/pack-release.mjs",
     "preview": "node preview-server.mjs",
-    "test": "node --test tests/dual-sensor.test.mjs tests/line-ack-and-safety.test.mjs tests/view-session-and-line.test.mjs tests/gauge.test.mjs"
+    "test": "node --test tests/dual-sensor.test.mjs tests/line-ack-and-safety.test.mjs tests/view-session-and-line.test.mjs tests/gauge.test.mjs tests/cross-end-reliability.test.mjs",
+    "test:e2e": "playwright test",
+    "lhci": "lhci autorun"
+  },
+  "devDependencies": {
+    "@lhci/cli": "^0.17.0",
+    "@playwright/test": "^1.65.2"
   }
 }

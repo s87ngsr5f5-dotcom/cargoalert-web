@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#E9ECEF">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://cargoalert-dual-monitor.skybound-global-ops.workers.dev; object-src 'none'; base-uri 'none'">
 <title>貨物鬆脫警示器｜4G 遠端監測面板</title>
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote-control.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=6.6">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote-control.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=6.9">
 </head>
 <body>
 <header>
@@ -16,7 +16,7 @@
   <nav aria-label="主要導覽">
     <a href="./">即時監測</a>
     <a class="nav-active" href="./remote.html">4G 遠端與車隊</a>
-    <button id="themeToggle" type="button" class="theme-toggle-btn theme-switch" aria-pressed="false" aria-label="切換淺色或深色主題" title="切換淺色／深色介面">
+    <button id="themeToggle" type="button" class="theme-toggle-btn theme-switch" aria-pressed="false" aria-label="淺色 深色 主題切換" title="切換淺色／深色介面">
       <span class="theme-opt is-active" data-theme-opt="light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>淺色</span>
       <span class="theme-opt" data-theme-opt="dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z"/></svg>深色</span>
     </button>
@@ -26,8 +26,8 @@
 <main>
 <div id="simulationBadge" class="demo-fixed-banner" role="status" hidden>
   <div>
-    <strong>本機展示模式・不控制實機</strong>
-    <span>展示模式僅於本機瀏覽器執行，不呼叫實機控制、不外送正式推播，也不會寫入正式事件紀錄。</span>
+    <strong>本機試用模式・不連動實機</strong>
+    <span>僅於瀏覽器模擬資料，不控制裝置、不發送 LINE、不寫入正式紀錄。</span>
   </div>
   <button id="exitRemoteDemoTop" type="button" class="secondary">結束試用</button>
 </div>
@@ -75,30 +75,30 @@
 
   <div class="overall-status-bar" id="remoteOverallBar" data-state="no_data">
     <div id="remoteState" class="state" data-state="no_data">○ 尚無資料</div>
-    <p id="remoteDetail">請輸入裝置金鑰讀取 4G 回報，或點選「免裝置試用」。</p>
+    <p id="remoteDetail">輸入裝置金鑰讀取 4G 回報，或點選免裝置試用。</p>
   </div>
 
-  <!-- 4G 頁頂部三格摘要：裝置回報、資料新鮮度、最近一筆 LINE 警報結果 -->
+  <!-- 4G 頁頂部三格摘要 -->
   <div class="remote-summary-strip" aria-label="4G 遠端摘要">
     <div class="summary-tile" id="tileReport">
       <span class="summary-k">裝置回報</span>
       <strong id="summaryReportStatus">尚無資料</strong>
-      <small id="summaryReportAge">尚未收到裝置回報</small>
+      <small id="summaryReportAge">尚未回報</small>
     </div>
     <div class="summary-tile" id="tileFreshness">
       <span class="summary-k">資料新鮮度</span>
       <strong id="summaryFreshness">尚無資料</strong>
-      <small id="summaryFreshnessHint">逾 60 秒未更新即標示資料逾時</small>
+      <small id="summaryFreshnessHint">逾 60 秒標示逾時</small>
     </div>
     <div class="summary-tile" id="tileLine">
-      <span class="summary-k">最近 LINE 警報結果</span>
+      <span class="summary-k">最近 LINE 警報</span>
       <strong id="summaryLineDelivery">尚無警報紀錄</strong>
       <small id="summaryLineAck">人員確認：—</small>
     </div>
   </div>
 
   <div class="dual-gauge-grid hero-sensor-grid">
-    <article id="sensorCard1" class="sensor-gauge-card hero-sensor-card" data-state="no_data" tabindex="0" role="button" aria-label="一號感知器卡片，點選定位貨車位置">
+    <article id="sensorCard1" class="sensor-gauge-card hero-sensor-card" data-state="no_data" tabindex="0" role="button" title="點選定位一號感知器貨車位置">
       <div class="sensor-card-head">
         <div class="sensor-head-left">
           <span class="sensor-chip s1">一號 #1</span>
@@ -113,7 +113,7 @@
         <small id="angleGaugeStatus1" class="angle-status-note">尚未取得讀值</small>
       </div>
       <div class="sensor-reading-row">
-        <svg id="remoteAngleGauge1" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="一號感知器儀表" data-state="no_data"></svg>
+        <svg id="remoteAngleGauge1" class="mini-angle-gauge" viewBox="0 0 320 172" role="img" aria-label="一號感知器儀表" data-state="no_data"></svg>
       </div>
       <div class="risk-meter"><div class="risk-meter-head"><span id="rRiskLimit1">門檻 3°</span><span id="remoteRiskText1">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="remoteRiskFill1" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
       <div class="sensor-card-foot">
@@ -122,7 +122,7 @@
       </div>
     </article>
 
-    <article id="sensorCard2" class="sensor-gauge-card hero-sensor-card" data-state="no_data" tabindex="0" role="button" aria-label="二號感知器卡片，點選定位貨車位置">
+    <article id="sensorCard2" class="sensor-gauge-card hero-sensor-card" data-state="no_data" tabindex="0" role="button" title="點選定位二號感知器貨車位置">
       <div class="sensor-card-head">
         <div class="sensor-head-left">
           <span class="sensor-chip s2">二號 #2</span>
@@ -137,7 +137,7 @@
         <small id="angleGaugeStatus2" class="angle-status-note">尚未取得讀值</small>
       </div>
       <div class="sensor-reading-row">
-        <svg id="remoteAngleGauge2" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="二號感知器儀表" data-state="no_data"></svg>
+        <svg id="remoteAngleGauge2" class="mini-angle-gauge" viewBox="0 0 320 172" role="img" aria-label="二號感知器儀表" data-state="no_data"></svg>
       </div>
       <div class="risk-meter"><div class="risk-meter-head"><span id="rRiskLimit2">門檻 3°</span><span id="remoteRiskText2">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="remoteRiskFill2" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
       <div class="sensor-card-foot">
@@ -155,7 +155,7 @@
   <div class="entry-head">
     <div>
       <h2>連線與試用入口</h2>
-      <p id="remoteEntrySubtitle">輸入裝置識別碼與查看金鑰讀取 4G 回報，或點選「免裝置試用」測試流程。</p>
+      <p id="remoteEntrySubtitle">輸入裝置識別碼與查看金鑰，或開啟免裝置試用。</p>
     </div>
     <div class="entry-actions">
       <button id="toggleDemoMode" type="button" class="secondary demo-entry-btn" aria-pressed="false">免裝置試用</button>
@@ -183,7 +183,7 @@
     </label>
     <label class="remember-check-row" for="rememberDevice30d">
       <input id="rememberDevice30d" type="checkbox">
-      <span>記住這台裝置 30 天（僅限這台手機／電腦，唯讀登入，不含控制權限）</span>
+      <span>記住此裝置 30 天（本機唯讀登入，不含控制權限）</span>
     </label>
     <div class="remote-actions">
       <button id="remoteSubmitBtn" type="submit" class="primary-entry-btn">連接裝置（讀取 4G 狀態）</button>
@@ -192,24 +192,23 @@
   </form>
   <p id="remoteMessage" role="status" aria-live="polite">正在檢查 4G 雲端服務狀態…</p>
 
-  <!-- 事發附近路段標註（顯示附近路名，不顯示生硬座標） -->
   <div class="road-locator-box" aria-label="目前車輛附近路段">
     <div class="road-locator-head">
-      <strong>目前車輛附近路段（記錄於事發日誌與簡化 LINE 卡片）</strong>
+      <strong>目前行駛路段</strong>
       <button id="remoteLocateRoadBtn" type="button" class="secondary road-locate-btn">偵測附近路名</button>
     </div>
     <div class="road-locator-controls">
       <select id="remoteRoadPreset" aria-label="快速選擇附近路段">
-        <option value="">快選常用路段或手動輸入…</option>
+        <option value="">選擇常用路段或手動輸入…</option>
       </select>
-      <input id="remoteRoadInput" type="text" maxlength="64" placeholder="例如：國道 1 號 台中交流道（臺灣大道）附近">
+      <input id="remoteRoadInput" type="text" maxlength="64" placeholder="例：國道 1 號 台中交流道附近">
     </div>
-    <p id="remoteRoadStatus" class="footnote">事件紀錄將直接顯示附近路名，不以生硬座標干擾判讀。</p>
+    <p id="remoteRoadStatus" class="footnote">鬆脫事件自動附帶附近路名。</p>
   </div>
 
   <section id="demoPanel" class="demo-panel-inline" hidden>
     <div class="section-head">
-      <h3>免裝置試用控制台（模擬資料・不發送 LINE）</h3>
+      <h3>免裝置試用控制台</h3>
       <span class="pill demo-pill">模擬中</span>
     </div>
     <div class="demo-buttons">
@@ -239,17 +238,17 @@
   <div class="section-head">
     <div>
       <h2 id="r-pretrip-title">出車前安檢與遠端基準歸零</h2>
-      <p class="footnote">清楚區分「裝置自檢」與「實體束帶已檢查」；離線、逾時或警報中禁止遠端歸零，未收到裝置確認不視為成功。</p>
+      <p class="footnote">離線、資料逾時或警報期間禁止遠端歸零，須待裝置回傳確認才視為完成。</p>
     </div>
     <span id="remotePreTripPill" class="pill pretrip-pill" data-ready="false">待檢查</span>
   </div>
 
   <div class="pretrip-split">
     <div class="pretrip-group">
-      <h3 class="pretrip-subhead">一、安檢四項狀態（感測正常不等於可出車）</h3>
+      <h3 class="pretrip-subhead">一、安檢四項狀態</h3>
       <div class="pretrip-grid">
         <div id="rPtSensors" class="pretrip-item" data-ok="false" data-tone="muted"><strong>感知器自檢</strong><span id="rPtSensorsText">尚無資料</span></div>
-        <div id="rPtPhysical" class="pretrip-item" data-ok="false" data-tone="warn"><strong>束帶實體已檢查</strong><span id="rPtPhysicalText">尚未勾選實體拉緊確認</span></div>
+        <div id="rPtPhysical" class="pretrip-item" data-ok="false" data-tone="warn"><strong>束帶實體檢查</strong><span id="rPtPhysicalText">待人工確認拉緊</span></div>
         <div id="rPtWan" class="pretrip-item" data-ok="false" data-tone="muted"><strong>4G 回報</strong><span id="rPtWanText">尚無資料</span></div>
         <div id="rPtLine" class="pretrip-item" data-ok="false" data-tone="muted"><strong>LINE 通知</strong><span id="rPtLineText">尚未確認</span></div>
       </div>
@@ -258,8 +257,8 @@
     <div class="pretrip-group pretrip-physical" id="remoteCalibrationBox" aria-labelledby="recal-title">
       <div class="recal-head">
         <div>
-          <h3 id="recal-title" class="pretrip-subhead">二、實體束帶檢查與遠端正式歸零（本頁唯一入口）</h3>
-          <p class="footnote">請先實體拉緊束帶並確認擺臂貼合；遠端歸零區分「已排隊」與「裝置已確認完成」，唯讀記住登入不可歸零。</p>
+          <h3 id="recal-title" class="pretrip-subhead">二、實體束帶確認與遠端歸零</h3>
+          <p class="footnote">拉緊束帶並確認擺臂貼合後送出歸零；唯讀登入不可執行控制。</p>
         </div>
         <label class="recal-target-label" for="recalTarget">對象
           <select id="recalTarget">
@@ -294,10 +293,10 @@
   <div class="section-head">
     <div>
       <h2 id="fleet-title">車隊多車即時追蹤看板</h2>
-      <p id="fleetSubtitle" class="footnote">同時監控多部貨車的束帶狀態與所在附近路段；點選任一車輛可立即切換進入單車圓環、3D 貨車與波形檢視。</p>
+      <p id="fleetSubtitle" class="footnote">集中檢視各車束帶狀態與行駛路段，點選車輛可切換查看單車儀表與波形。</p>
     </div>
     <div class="entry-actions">
-      <button id="fleetDemoBtn" type="button">啟動 3 車模擬追蹤</button>
+      <button id="fleetDemoBtn" type="button" class="secondary">啟動 3 車模擬追蹤</button>
       <button id="fleetRefreshBtn" type="button" class="secondary">重新整理車隊</button>
     </div>
   </div>
@@ -312,7 +311,7 @@
   <div id="fleetGrid" class="fleet-grid" aria-live="polite"></div>
 
   <details class="fleet-add-box" id="fleetAddDetails">
-    <summary>加入真實 4G 車輛至本分頁車隊清單（僅存於本分頁記憶體，不寫入 localStorage）</summary>
+    <summary>加入其他 4G 車輛至本頁追蹤清單</summary>
     <form id="fleetAddForm" class="fleet-add-form">
       <label for="fleetAddId">車輛裝置識別碼<input id="fleetAddId" required maxlength="48" placeholder="cargoalert-02" autocomplete="off"></label>
       <label for="fleetAddName">顯示車名（選填）<input id="fleetAddName" maxlength="32" placeholder="二號 5T 物流車" autocomplete="off"></label>
@@ -332,7 +331,7 @@
     <h2 id="cargo-model-title">貨車束帶位置配置</h2>
     <div class="model-view-switch" role="group" aria-label="視角切換">
       <button id="viewTruck" type="button" class="seg-btn" aria-pressed="true">俯視圖</button>
-      <button id="viewCargo" type="button" class="seg-btn" aria-pressed="false">3D 視圖（按需載入）</button>
+      <button id="viewCargo" type="button" class="seg-btn" aria-pressed="false">3D 視圖</button>
     </div>
   </div>
   <div class="model-layout">
@@ -378,7 +377,7 @@
   <div class="section-head">
     <div>
       <h2>事件紀錄與 LINE 確認狀態</h2>
-      <p id="remoteEventModeNote" class="footnote">清楚區分「LINE 發送結果」與「人員確認」；HTTP 200 僅代表 LINE 已受理，點擊「我已收到」才寫入人員確認時間。</p>
+      <p id="remoteEventModeNote" class="footnote">HTTP 200 代表 LINE 平台已受理，點擊「我已收到」才寫入人員確認時間。</p>
     </div>
     <div class="history-controls">
       <label for="remoteSensorFilter" class="filter-label">感知器
@@ -508,5 +507,5 @@
 </main>
 
 <footer>貨物鬆脫警示器 · 4G 雲端監測系統</footer>
-<script type="module" src="remote.mjs?v=6.6"></script>
+<script type="module" src="remote.mjs?v=6.9"></script>
 </body></html>

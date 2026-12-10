@@ -2,10 +2,9 @@
 // 100% vector SVG, metallic bezel, live sweep arc, crisp ticks, zero-lag needle
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const CX = 170, CY = 160, R = 116;
+const CX = 160, CY = 152, R = 118;
 const MAX_DEG = 12; // -12°..+12° -> 1° = 7.5° dial sweep (±3° safe zone)
 const ALARM_DEG = 3;
-const WARN_DEG = 2.5;
 
 function el(tag, attrs = {}, text = null) {
   const n = document.createElementNS(SVG_NS, tag);
@@ -36,7 +35,7 @@ export function buildDialGauge(svgEl, prefix, alarmDeg = ALARM_DEG) {
   if (!svgEl) return;
   const limDeg = Number.isFinite(alarmDeg) && alarmDeg > 0 && alarmDeg < MAX_DEG ? alarmDeg : ALARM_DEG;
   const warnDeg = +(limDeg * 0.65).toFixed(2);
-  svgEl.setAttribute('viewBox', '0 0 340 212');
+  svgEl.setAttribute('viewBox', '0 0 320 172');
   svgEl.classList.add('crisp-dial-svg');
   svgEl.replaceChildren();
 
@@ -150,19 +149,6 @@ export function buildDialGauge(svgEl, prefix, alarmDeg = ALARM_DEG) {
   needleGroup.append(el('circle', { cx: CX, cy: CY, r: 12, fill: `url(#${prefix}Hub)`, class: 'dial-hub-outer' }));
   needleGroup.append(el('circle', { cx: CX, cy: CY, r: 4.5, class: 'dial-hub-inner' }));
   svgEl.append(needleGroup);
-
-  // Digital cockpit readout pill below hub
-  svgEl.append(el('rect', {
-    x: CX - 64, y: CY + 16, width: 128, height: 34, rx: 10,
-    class: 'dial-readout-box',
-  }));
-  svgEl.append(el('text', {
-    id: `${prefix}Readout`,
-    x: CX,
-    y: CY + 41,
-    'text-anchor': 'middle',
-    class: 'dial-readout',
-  }, '—'));
 }
 
 export function setDialGauge(svgEl, prefix, delta, stateName) {

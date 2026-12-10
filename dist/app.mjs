@@ -1,10 +1,10 @@
 import {connectionHelp} from './compatibility.mjs';
 import {UUID,STATES,FAULTS,parseStatus,parseReply,parseWanReply,isFresh,pruneEvents} from './protocol.mjs?v=6.3';
-import {createAlerts} from './alerts.mjs?v=4.0';
+import {createAlerts} from './alerts.mjs?v=6.9';
 import {EVENT_TYPES,eventType,normalizeEvents,eventsCSV} from './experience.mjs';
-import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.2';
-import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=3.6';
-import {createTrendChart} from './trend-chart.mjs?v=6.6';
+import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.7';
+import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=6.9';
+import {createTrendChart} from './trend-chart.mjs?v=6.9';
 import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=6.5';
 import {
   statusBadgeText,
@@ -14,7 +14,7 @@ import {
   describeLineDelivery,
   describeHumanAck,
   buildEventOneLiner,
-} from './status-model.mjs?v=6.2';
+} from './status-model.mjs?v=6.8';
 
 const ROAD_KEY = 'cargoalert.roadmode.v1';
 let roadMode = 0;
@@ -38,6 +38,8 @@ let wanState=null, lineTestBusy=false, lineFeedbackText='';
 let events=[], demoEvents=[];
 let lastKeys=['',''], nextCommandId=1, attempted=false;
 let bleAlarmMuted=false, bleAlarmEpisodeSeq=0, bleAlarmEpisodeKey='';
+let savedRoadBeforeDemo=null, savedRoadModeBeforeDemo=null;
+let demoConfirmTimer=null;
 const unresolvedAlarms = new Map(); // sensorId -> { id, loc, angle, at, episodeId }
 
 const key='cargoalert.events.v1';
@@ -45,27 +47,46 @@ try { const stored=JSON.parse(localStorage.getItem(key)||'[]'); events=normalize
 catch { storageOK=false; }
 
 let locSyncTimer = null;
+let bleWriteChain = Promise.resolve();
+let lastBleWriteAt = 0;
 async function sendBleSetting(text){
   if(demoMode || !connected || !control || !commandChar || pending) return false;
-  try {
-    const bytes = encoder.encode(text);
-    if(bytes.length > 48) return false;
-    if(commandChar.writeValueWithResponse) await commandChar.writeValueWithResponse(bytes);
-    else await commandChar.writeValue(bytes);
-    return true;
-  } catch { return false; }
+  const bytes = encoder.encode(text);
+  if(bytes.length > 48) return false;
+  // 串列佇列＋節流（>=120ms），避免塞爆深度 4 的 ESP32 webQueue 與 GATT 併發衝突
+  const run = async () => {
+    if(demoMode || !connected || !control || !commandChar || pending) return false;
+    const waitMs = Math.max(0, 120 - (Date.now() - lastBleWriteAt));
+    if(waitMs > 0) await new Promise(r => setTimeout(r, waitMs));
+    try {
+      if(commandChar.writeValueWithResponse) await commandChar.writeValueWithResponse(bytes);
+      else await commandChar.writeValue(bytes);
+      lastBleWriteAt = Date.now();
+      return true;
+    } catch { return false; }
+  };
+  const task = bleWriteChain.then(run, run);
+  bleWriteChain = task.catch(() => false);
+  return task;
 }
 function sanitizeBleLoc(text){
   return String(text || '').replace(/["\\<>\r\n\t]/g, '').trim().slice(0, 8) || '未標記';
 }
-async function syncSettingsToEsp32(){
+async function syncRoadModeToEsp32(){
   if(demoMode || !connected || !control || !commandChar) return;
   const okM = await sendBleSetting(`MODE,${roadMode}`);
+  const note = $('roadSyncNote');
+  if(note && okM){
+    note.textContent = `已同步至 ESP32：${roadMode===1?'顛簸山路(5°/1200ms)':'一般道路(3°/800ms)'} · #1=${sanitizeBleLoc(cargoModel.formatLocation(1))}／#2=${sanitizeBleLoc(cargoModel.formatLocation(2))}`;
+  }
+}
+async function syncLocationsToEsp32(){
+  if(demoMode || !connected || !control || !commandChar) return;
   const ok1 = await sendBleSetting(`LOC,1,${sanitizeBleLoc(cargoModel.formatLocation(1))}`);
   const ok2 = await sendBleSetting(`LOC,2,${sanitizeBleLoc(cargoModel.formatLocation(2))}`);
   const note = $('roadSyncNote');
-  if(note && okM && ok1 && ok2){
-    note.textContent = `已同步至 ESP32：${roadMode===1?'顛簸山路(5°/1200ms)':'一般道路(3°/800ms)'} · #1=${sanitizeBleLoc(cargoModel.formatLocation(1))}／#2=${sanitizeBleLoc(cargoModel.formatLocation(2))}`;
+  if(note && ok1 && ok2){
+    note.textContent = `已同步束帶位置至 ESP32：#1=${sanitizeBleLoc(cargoModel.formatLocation(1))}／#2=${sanitizeBleLoc(cargoModel.formatLocation(2))}`;
   }
 }
 
@@ -97,9 +118,9 @@ function renderRoadLocatorUi(){
   if(input && input.value !== currentRoad.roadName) input.value = currentRoad.roadName || '';
   if(status){
     if(currentRoad.roadName){
-      status.textContent = `目前記錄路段：${currentRoad.roadName}（發生鬆脫時將自動寫入事件紀錄）`;
+      status.textContent = `記錄路段：${currentRoad.roadName}`;
     } else {
-      status.textContent = '尚未設定附近路段；可按「偵測附近路名」或直接快選常用路段。';
+      status.textContent = '未設定路段；可偵測或快選常用路段。';
     }
   }
 }
@@ -115,14 +136,14 @@ if($('bleRoadPreset')){
     if(!val) return;
     const hit = DEMO_ROADS.find(r => r.roadName === val);
     currentRoad = { roadName: val, lat: hit?.lat ?? null, lng: hit?.lng ?? null, source: 'preset' };
-    saveRoad(currentRoad);
+    if(!demoMode) saveRoad(currentRoad);
     renderRoadLocatorUi();
   });
 }
 $('bleRoadInput')?.addEventListener('input', e => {
   const val = e.target.value.trim().slice(0, 64);
   currentRoad = { roadName: val, lat: null, lng: null, source: val ? 'manual' : 'none' };
-  saveRoad(currentRoad);
+  if(!demoMode) saveRoad(currentRoad);
   renderRoadLocatorUi();
 });
 $('bleLocateRoadBtn')?.addEventListener('click', async () => {
@@ -160,7 +181,7 @@ cargoModel = createCargoModel({
     update();
     if(connected && control && !demoMode){
       clearTimeout(locSyncTimer);
-      locSyncTimer = setTimeout(() => { void syncSettingsToEsp32(); }, 350);
+      locSyncTimer = setTimeout(() => { void syncLocationsToEsp32(); }, 350);
     }
   },
   onSelectSensor(id) {
@@ -195,14 +216,14 @@ function renderEvents(){
   workspaceTabs.setBadge('analytics', alarmCount ? `${alarmCount} 警報` : (list.length ? `${list.length}` : ''), alarmCount ? 'err' : 'info');
   if($('eventModeNote')){
     $('eventModeNote').textContent = demoMode
-      ? '目前顯示「免裝置試用」模擬事件（不發送 LINE，也不會寫入正式事件紀錄）。'
-      : '顯示本機正式事件紀錄；免裝置試用事件獨立隔離，不會混入正式紀錄。';
+      ? '試用模擬事件（不發送 LINE、不寫入正式紀錄）'
+      : '本機正式事件紀錄';
   }
   if(!filtered.length){
     const li=document.createElement('li'); li.className='empty-events';
     li.textContent = list.length
-      ? '此分類尚無事件，請切換其他分類。'
-      : demoMode ? '尚無模擬事件。點選上方「模擬前左鬆脫」測試警報流程。' : '尚無正式事件紀錄。連線、狀態變化或重設基準時會自動記錄。';
+      ? '此分類無事件。'
+      : demoMode ? '尚無模擬事件，可點選「模擬前左鬆脫」測試。' : '尚無事件紀錄。';
     $('events').append(li);
     return;
   }
@@ -232,7 +253,7 @@ function renderEvents(){
       const roadLine = document.createElement('div');
       roadLine.className = 'event-road-line';
       const roadSpan = document.createElement('span');
-      roadSpan.textContent = `事發附近路段：${e.roadName}`;
+      roadSpan.textContent = `路段：${e.roadName}`;
       roadLine.append(roadSpan);
       const mapUrl = buildMapsUrl(e.lat, e.lng);
       if(mapUrl){
@@ -446,45 +467,45 @@ function renderPreTrip(s1, s2, fresh1, fresh2){
   // 1) 感知器自檢
   const sensorTone = anyAlarm ? 'err' : calOk ? 'ok' : (fresh1 || fresh2) ? 'warn' : 'muted';
   const sensorMsg = anyAlarm
-    ? '鬆脫警報中（禁止出車與歸零）'
+    ? '鬆脫警報中（鎖定歸零）'
     : calOk
-      ? `一號（${cargoModel.formatLocation(1)}）與二號（${cargoModel.formatLocation(2)}）正常且已歸零（< ${alarmDegNow()}°）`
+      ? `雙側正常且已歸零（< ${alarmDegNow()}°）`
       : (fresh1 || fresh2)
-        ? '感知器異常、確認中或尚未雙側歸零'
-        : (lastKnown[0] || lastKnown[1]) ? '裝置離線或資料逾時（僅顯示最後已知值）' : '尚無資料（請連接裝置）';
+        ? '感測異常、確認中或尚未歸零'
+        : (lastKnown[0] || lastKnown[1]) ? '裝置離線或逾時（最後已知值）' : '待連接裝置';
   setItem('ptSensors', 'ptSensorsText', calOk && !anyAlarm, sensorTone, sensorMsg);
 
   // 2) 束帶實體已檢查
   setItem('ptPhysical', 'ptPhysicalText', physicalChecked, physicalChecked ? 'ok' : 'warn',
-    physicalChecked ? '已人工拉緊束帶並勾選確認' : '尚未勾選（需人工確認實體束帶拉緊）');
+    physicalChecked ? '已確認雙側束帶拉緊' : '待人工確認束帶拉緊');
 
   // 3) 4G 回報
   if(demoMode){
-    setItem('ptWan', 'ptWanText', false, 'muted', '免裝置試用（模擬資料，未連 4G）');
+    setItem('ptWan', 'ptWanText', false, 'muted', '試用模式（未連 4G）');
   } else if(connected && wanState){
     const wanOk = wanState.net && wanState.clk;
     setItem('ptWan', 'ptWanText', wanOk, wanOk ? 'ok' : 'warn',
-      wanOk ? '4G 網路與校時已就緒（ESP32 回報）' : wanState.net ? '4G 已連線，等待網路校時' : '尚未偵測到 4G 連線（請確認 SIM 卡與訊號）');
+      wanOk ? '4G 連線與校時正常' : wanState.net ? '4G 已連線，等待校時' : '未偵測到 4G 連線');
   } else {
     setItem('ptWan', 'ptWanText', false, 'muted',
-      connected ? '已連藍牙，可點「更新 4G 狀態」查詢 ESP32' : '藍牙未連線；連上後可直接查詢 ESP32 4G 狀態');
+      connected ? '可按「更新 4G 狀態」查詢' : '待藍牙連線查詢');
   }
 
   // 4) LINE 通知
   if(demoMode){
-    setItem('ptLine', 'ptLineText', false, 'muted', '展示模式未外送外部通知');
+    setItem('ptLine', 'ptLineText', false, 'muted', '試用模式不外送 LINE');
   } else if(connected && wanState){
     const lineOk = wanState.cfg && wanState.http === 200;
     const lineMsg = !wanState.cfg
-      ? 'ESP32 尚未設定 LINE 金鑰'
+      ? '尚未設定 LINE 金鑰'
       : wanState.http === 200
-        ? 'LINE 測試已送達平台（HTTP 200）'
+        ? 'LINE 平台已受理（HTTP 200）'
         : wanState.http > 0
-          ? `LINE 最後回應 HTTP ${wanState.http}，請檢查設定`
-          : '已設定 LINE 金鑰，可按「透過 4G 發送 LINE 測試」驗證';
+          ? `最後回應 HTTP ${wanState.http}`
+          : '金鑰已設定，可發送測試';
     setItem('ptLine', 'ptLineText', lineOk, lineOk ? 'ok' : wanState.cfg ? 'warn' : 'err', lineMsg);
   } else {
-    setItem('ptLine', 'ptLineText', false, 'muted', '連上藍牙後可按「透過 4G 發送 LINE 測試」直接驗證');
+    setItem('ptLine', 'ptLineText', false, 'muted', '連線後可發送 4G LINE 測試');
   }
 
   const deviceSelfCheckOk = ok1 && ok2 && calOk && !anyAlarm;
@@ -495,23 +516,23 @@ function renderPreTrip(s1, s2, fresh1, fresh2){
     pill.textContent = anyAlarm
       ? '▲ 警報中・禁止出車'
       : demoMode
-        ? (deviceSelfCheckOk && physicalChecked ? '模擬檢核完成（非實車）' : '模擬待檢查')
+        ? (deviceSelfCheckOk && physicalChecked ? '模擬檢核完成' : '模擬待檢查')
         : localReady
-          ? '本機檢核完成（4G／LINE 另於遠端頁確認）'
+          ? '✓ 安檢通過'
           : deviceSelfCheckOk
-            ? '感測正常・待實體檢查'
+            ? '待確認束帶'
             : '待檢查';
   }
   if($('ptSummary')){
     $('ptSummary').textContent = anyAlarm
-      ? '束帶處於鬆脫警報中，請立即停車檢查實體束帶；警報期間禁止歸零。'
+      ? '鬆脫警報期間禁止歸零，請先停車檢查實體束帶。'
       : demoMode
-        ? '目前為本機展示模式（不呼叫實機控制與外部推播），僅供介面體驗，不代表實車安檢。'
+        ? '本機試用模式，不連動實機控制與外部推播。'
         : localReady
-          ? `感知器自檢與實體束帶均已確認（${roadMode===1?'顛簸山路':'一般道路'} ${alarmDegNow()}°/${alarmHoldNow()} ms）；4G 回報與 LINE 通知請至 4G 遠端頁確認。`
+          ? `雙側自檢與束帶確認完成（${roadMode===1?'顛簸山路':'一般道路'} ${alarmDegNow()}° / ${alarmHoldNow()} ms），可匯出安檢紀錄。`
           : deviceSelfCheckOk
-            ? '感知器讀值正常不等於可出車：請實體拉緊束帶並勾選確認。'
-            : '需分別確認「感知器自檢」「束帶實體已檢查」「4G 回報」「LINE 通知」四項。';
+            ? '讀值正常，請人工拉緊束帶後勾選確認。'
+            : '出車前請確認感知器、實體束帶、4G 與 LINE 四項狀態。';
   }
 }
 
@@ -581,15 +602,16 @@ function update(){
   if(fresh1 && s1 && s1.fault===0 && s1.calibrated && s1.state==='A') liveAlarms.push({ id: 1, loc: cargoModel.formatLocation(1), angle: s1.angle });
   if(fresh2 && s2 && s2.fault===0 && s2.calibrated && s2.state==='A') liveAlarms.push({ id: 2, loc: cargoModel.formatLocation(2), angle: s2.angle });
   const activeAlarms = liveAlarms.length ? liveAlarms : [...unresolvedAlarms.values()];
-  const isUnresolvedStale = !liveAlarms.length && activeAlarms.length > 0;
+  const isUnresolvedStale = !liveAlarms.length && activeAlarms.length > 0 && (!isLive || !anyFresh);
 
-  let overallState = 'no_data', overallText = statusBadgeText('no_data'), detailText = '請選擇下方「連接裝置（藍牙）」或「免裝置試用」。';
+  let overallState = 'no_data', overallText = statusBadgeText('no_data'), detailText = '請連接藍牙裝置或開啟免裝置試用。';
   if(activeAlarms.length){
     overallState = 'alarm';
     overallText = statusBadgeText('alarm');
     detailText = formatOverallAlarmLine(activeAlarms, lastAny, now, {
       unresolved: isUnresolvedStale,
       freshnessTag: !isLive ? '裝置已離線' : '資料逾時',
+      muted: bleAlarmMuted,
     });
   } else if(!isLive){
     if(lastAny > 0){
@@ -706,8 +728,8 @@ function update(){
   else if(!demoMode && !control) reason = '韌體不支援網頁校正指令';
   else if(pending) reason = '命令已送出，等待 ESP32 確認回覆…';
   else if(!anyFresh) reason = '資料逾時中禁止實機歸零，請等待恢復即時回報';
-  else if(anyAlarmOrFault) reason = '目前處於鬆脫警報或感知器異常狀態，禁止歸零；請先安全停車檢查並恢復束帶';
-  else if(!$('tight').checked) reason = '請先完成上方「實體束帶已檢查」勾選，再執行歸零';
+  else if(anyAlarmOrFault) reason = '警報或異常期間禁止歸零，請先停車檢查束帶';
+  else if(!$('tight').checked) reason = '請先勾選確認束帶已拉緊，再執行歸零';
 
   $('calibrate').disabled = !!reason;
   $('calibrate').textContent = pending ? '等待裝置確認…' : demoMode ? '模擬重設基準（不控制實機）' : '重設基準值（寫入 0°）';
@@ -752,6 +774,12 @@ function acceptCombined(value){
     if(!dualSupported){
       sensors[0] = parsed;
       lastAt[0] = lastCombined;
+      const sk = `${parsed.state}:${parsed.fault}:${parsed.calibrated}`;
+      if(sk !== lastKeys[0]){
+        const name = formatStrapName(1, cargoModel.formatLocation(1));
+        record(`[${name}] ${parsed.fault ? '感知器異常 · ' + FAULTS[parsed.fault] : STATES[parsed.state]}`, undefined, parsed);
+        lastKeys[0] = sk;
+      }
       if(connected) alerts.observe(parsed);
     }
     update();
@@ -993,7 +1021,8 @@ async function connect(){
     message('');
     update();
     if(control){
-      void syncSettingsToEsp32().then(()=> queryWanStatus({ silent: true }));
+      // 連線後僅做唯讀狀態查詢，不自動連發 MODE/LOC 覆寫 ESP32 NVS Flash（使用者變更設定時才單筆送出）
+      void queryWanStatus({ silent: true });
     }
   } catch(e){
     if(token!==session) return;
@@ -1068,48 +1097,92 @@ async function calibrate(){
   }
 }
 
-function applyBleDemo({ logScenario = null } = {}){
-  demoStale = false;
-  const a1 = Number($('bleDemoS1').value), a2 = Number($('bleDemoS2').value);
-  $('bleDemoV1').textContent = `${a1>=0?'+':''}${a1.toFixed(1)}°`;
-  $('bleDemoV2').textContent = `${a2>=0?'+':''}${a2.toFixed(1)}°`;
-  const lim = alarmDegNow();
-  const mk = a => ({ state: Math.abs(a) >= lim ? 'A' : 'N', angle: a, fault: 0, calibrated: true });
-  sensors = [mk(a1), mk(a2)];
+function commitBleDemo({ a1, a2, lim, logScenario = null, forceConfirming = false }){
+  const mk = (a, prev) => {
+    if(Math.abs(a) < lim) return { state: 'N', angle: a, fault: 0, calibrated: true };
+    if(forceConfirming && prev?.state !== 'A') return { state: 'T', angle: a, fault: 0, calibrated: true };
+    return { state: 'A', angle: a, fault: 0, calibrated: true };
+  };
+  sensors = [mk(a1, sensors[0]), mk(a2, sensors[1])];
   statusCombined = Math.abs(a2) > Math.abs(a1) ? sensors[1] : sensors[0];
   const ts = Date.now();
   lastAt = [ts, ts]; lastCombined = ts;
   lastTrendPush = ts;
+  const anyAlarm = sensors[0].state === 'A' || sensors[1].state === 'A';
   trendChart.pushSample({
     ts, a1, a2,
     loc1: cargoModel.formatLocation(1),
     loc2: cargoModel.formatLocation(2),
-    alarm1: Math.abs(a1) >= lim,
-    alarm2: Math.abs(a2) >= lim,
+    alarm1: sensors[0].state === 'A',
+    alarm2: sensors[1].state === 'A',
   });
-  if(logScenario === 'alarm1'){
-    recordDemoEvent({ type: 'alarm', sensorId: 1, angle: a1, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
-  } else if(logScenario === 'alarm2'){
-    recordDemoEvent({ type: 'alarm', sensorId: 2, angle: a2, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
-  } else if(logScenario === 'both'){
-    recordDemoEvent({ type: 'alarm', sensorId: 1, angle: a1, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
-    recordDemoEvent({ type: 'alarm', sensorId: 2, angle: a2, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
-  } else if(logScenario === 'normal'){
-    recordDemoEvent({ type: 'status', sensorId: 0, angle: 0, state: 'N', eventLabel: '雙側束帶恢復正常' });
+  if(!forceConfirming){
+    if(logScenario === 'alarm1'){
+      recordDemoEvent({ type: 'alarm', sensorId: 1, angle: a1, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
+    } else if(logScenario === 'alarm2'){
+      recordDemoEvent({ type: 'alarm', sensorId: 2, angle: a2, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
+    } else if(logScenario === 'both'){
+      recordDemoEvent({ type: 'alarm', sensorId: 1, angle: a1, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
+      recordDemoEvent({ type: 'alarm', sensorId: 2, angle: a2, state: 'A', eventLabel: '鬆脫', lineDeliveryState: 'simulation_skipped', ackState: 'unacknowledged' });
+    } else if(logScenario === 'normal'){
+      recordDemoEvent({ type: 'status', sensorId: 0, angle: 0, state: 'N', eventLabel: '雙側束帶恢復正常' });
+    }
   }
   alerts.observeDual(sensors[0], sensors[1], cargoModel.formatLocation(1), cargoModel.formatLocation(2), { demo: true });
   update();
+  return anyAlarm;
+}
+
+function applyBleDemo({ logScenario = null, instant = false } = {}){
+  demoStale = false;
+  clearTimeout(demoConfirmTimer);
+  demoConfirmTimer = null;
+  const a1 = Number($('bleDemoS1').value);
+  const a2 = Number($('bleDemoS2').value);
+  $('bleDemoV1').textContent = `${a1>=0?'+':''}${a1.toFixed(1)}°`;
+  $('bleDemoV2').textContent = `${a2>=0?'+':''}${a2.toFixed(1)}°`;
+  const lim = alarmDegNow();
+  const needsConfirm = !instant && (
+    (Math.abs(a1) >= lim && sensors[0]?.state !== 'A') ||
+    (Math.abs(a2) >= lim && sensors[1]?.state !== 'A')
+  );
+  if(needsConfirm){
+    // 對齊實機狀態機：N → T（確認中 800/1200ms）→ A（鬆脫警報），中途回正即退回 N
+    commitBleDemo({ a1, a2, lim, logScenario: null, forceConfirming: true });
+    setDemoHint(`超標確認中（模擬實機持續 ${alarmHoldNow()} ms 防震判定）…`);
+    demoConfirmTimer = setTimeout(() => {
+      demoConfirmTimer = null;
+      if(!demoMode || demoStale) return;
+      const cur1 = Number($('bleDemoS1').value), cur2 = Number($('bleDemoS2').value);
+      const curLim = alarmDegNow();
+      const confirmed = commitBleDemo({ a1: cur1, a2: cur2, lim: curLim, logScenario, forceConfirming: false });
+      if(confirmed){
+        if(logScenario === 'alarm1'){
+          setDemoHint(`已確認「${cargoModel.formatLocation(1)}」鬆脫（${cur1>=0?'+':''}${cur1.toFixed(1)}°）：上方紅色警示與 #1 儀表已同步顯示，可按「僅靜音」測試停聲留警。`);
+        } else if(logScenario === 'alarm2'){
+          setDemoHint(`已確認「${cargoModel.formatLocation(2)}」鬆脫（${cur2>=0?'+':''}${cur2.toFixed(1)}°）：上方紅色警示與 #2 儀表已同步顯示。`);
+        } else if(logScenario === 'both'){
+          setDemoHint('已確認雙側同時鬆脫：可按「僅靜音」確認聲音關閉但雙側紅色警報仍顯示。');
+        }
+        focusMobileAlarmView();
+      }
+    }, alarmHoldNow());
+    return;
+  }
+  commitBleDemo({ a1, a2, lim, logScenario, forceConfirming: false });
 }
 
 function setRoadMode(nextMode){
   roadMode = nextMode === 1 ? 1 : 0;
-  try { localStorage.setItem(ROAD_KEY, String(roadMode)); } catch {}
+  if(!demoMode){
+    try { localStorage.setItem(ROAD_KEY, String(roadMode)); } catch {}
+  }
   buildDialGauge(document.getElementById('bleGauge1'), 'bleDial1', alarmDegNow());
   buildDialGauge(document.getElementById('bleGauge2'), 'bleDial2', alarmDegNow());
   if(!demoMode) record(`切換防震路況模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（3.0° / 800ms）'}。`, 'status');
-  if(demoMode) applyBleDemo();
+  if(demoMode) applyBleDemo({ instant: true });
   else update();
-  if(connected && control && !demoMode) void syncSettingsToEsp32();
+  if(connected && control && !demoMode) void syncRoadModeToEsp32();
 }
 $('roadNormal')?.addEventListener('click', ()=> setRoadMode(0));
 $('roadRough')?.addEventListener('click', ()=> setRoadMode(1));
@@ -1136,15 +1209,29 @@ $('exportPreTrip')?.addEventListener('click', ()=>{
   if(!demoMode) record('已匯出出車前安檢紀錄。', 'system');
 });
 
+function setDemoHint(text){
+  if($('bleDemoHint')) $('bleDemoHint').textContent = text;
+}
+
+function focusMobileAlarmView(){
+  if(window.innerWidth <= 768){
+    const target = $('alarmBanner') && !$('alarmBanner').hidden ? $('alarmBanner') : $('monitor');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
 function setDemoMode(next){
   demoMode = !!next;
   demoStale = false;
+  document.body.dataset.demo = String(demoMode);
   $('bleDemoToggle').setAttribute('aria-pressed', String(demoMode));
   $('bleDemoToggle').textContent = demoMode ? '結束免裝置試用' : '免裝置試用';
   $('bleDemoPanel').hidden = !demoMode;
   if($('demoFixedBanner')) $('demoFixedBanner').hidden = !demoMode;
   if(demoMode){
     if(connected){ const c=device; cleanup('已切換至免裝置試用'); c?.gatt?.disconnect(); }
+    savedRoadBeforeDemo = { ...currentRoad };
+    savedRoadModeBeforeDemo = roadMode;
     dualSupported = true;
     demoEvents = [];
     unresolvedAlarms.clear();
@@ -1157,15 +1244,32 @@ function setDemoMode(next){
     trendChart.seedDemoHistory(cargoModel.formatLocation(1), cargoModel.formatLocation(2));
     applyBleDemo();
     renderEvents();
-    message('免裝置試用中（模擬資料・不發送 LINE）：按「模擬前左鬆脫」即可看到車斗標亮與模擬事件紀錄。');
+    setDemoHint('已進入免裝置試用（不控實機、不發 LINE）：點「模擬前左鬆脫」查看上方紅色警示與前左偏移。');
+    message('免裝置試用中（模擬資料・不發送 LINE）：按「模擬前左鬆脫」即可看到前左偏移、車斗標亮與模擬事件紀錄。');
+    if(window.innerWidth <= 768){
+      $('bleDemoPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   } else {
+    clearTimeout(demoConfirmTimer);
+    demoConfirmTimer = null;
     unresolvedAlarms.clear();
     lastKnown = [null, null];
     demoEvents = [];
     alerts.reset();
     sensors=[null,null]; statusCombined=null; lastAt=[0,0]; lastCombined=0;
+    if(savedRoadBeforeDemo){
+      currentRoad = { ...savedRoadBeforeDemo };
+      savedRoadBeforeDemo = null;
+      renderRoadLocatorUi();
+    }
+    if(savedRoadModeBeforeDemo !== null && savedRoadModeBeforeDemo !== roadMode){
+      roadMode = savedRoadModeBeforeDemo;
+      buildDialGauge(document.getElementById('bleGauge1'), 'bleDial1', alarmDegNow());
+      buildDialGauge(document.getElementById('bleGauge2'), 'bleDial2', alarmDegNow());
+    }
+    savedRoadModeBeforeDemo = null;
     setCalStage('待命', 'muted');
-    message('已結束免裝置試用；正式事件紀錄未受影響。');
+    message('已結束免裝置試用；正式設定與事件紀錄未受影響。');
     renderEvents();
     update();
   }
@@ -1181,6 +1285,8 @@ document.querySelectorAll('[data-bledemo]').forEach(btn => {
     if(!demoMode) return;
     const m = btn.dataset.bledemo;
     if(m === 'stale'){
+      clearTimeout(demoConfirmTimer);
+      demoConfirmTimer = null;
       demoStale = true;
       const oldTs = Date.now() - 18000;
       if(lastKnown[0]) lastKnown[0].at = oldTs;
@@ -1206,16 +1312,38 @@ document.querySelectorAll('[data-bledemo]').forEach(btn => {
           simulated: true,
         });
         renderEvents();
+        update();
+        setDemoHint('已標記模擬「我已收到」（不等於束帶已處理，鬆脫警報仍持續顯示）。');
         message('已標記模擬事件為「已確認收到（模擬）」（不等於束帶已處理或警報已解除）。');
       } else {
+        setDemoHint('請先按「模擬前左鬆脫」產生模擬警報，再測試「我已收到」。');
         message('請先按「模擬前左鬆脫」產生模擬警報，再測試「我已收到」確認。');
       }
       return;
     }
-    if(m==='normal'){ $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-0.3'; applyBleDemo({ logScenario: 'normal' }); }
-    else if(m==='alarm1'){ bleAlarmEpisodeSeq++; unresolvedAlarms.delete(1); $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-0.3'; applyBleDemo({ logScenario: 'alarm1' }); }
-    else if(m==='alarm2'){ bleAlarmEpisodeSeq++; unresolvedAlarms.delete(2); $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-6.4'; applyBleDemo({ logScenario: 'alarm2' }); }
-    else if(m==='both'){ bleAlarmEpisodeSeq++; unresolvedAlarms.clear(); $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-6.4'; applyBleDemo({ logScenario: 'both' }); }
+    if(m==='normal'){
+      $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-0.3';
+      applyBleDemo({ logScenario: 'normal' });
+      setDemoHint('已恢復雙側正常，警報與紅色警示解除。');
+    } else if(m==='alarm1'){
+      bleAlarmEpisodeSeq++; unresolvedAlarms.delete(1);
+      $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-0.3';
+      applyBleDemo({ logScenario: 'alarm1' });
+      setDemoHint(`已模擬「${cargoModel.formatLocation(1)}」鬆脫（+5.8°）：上方紅色警示與 #1 儀表已同步顯示，可按「僅靜音」測試停聲留警。`);
+      focusMobileAlarmView();
+    } else if(m==='alarm2'){
+      bleAlarmEpisodeSeq++; unresolvedAlarms.delete(2);
+      $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-6.4';
+      applyBleDemo({ logScenario: 'alarm2' });
+      setDemoHint(`已模擬「${cargoModel.formatLocation(2)}」鬆脫（-6.4°）：上方紅色警示與 #2 儀表已同步顯示。`);
+      focusMobileAlarmView();
+    } else if(m==='both'){
+      bleAlarmEpisodeSeq++; unresolvedAlarms.clear();
+      $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-6.4';
+      applyBleDemo({ logScenario: 'both' });
+      setDemoHint('已模擬雙側同時鬆脫：可按「僅靜音」確認聲音關閉但雙側紅色警報仍顯示。');
+      focusMobileAlarmView();
+    }
   });
 });
 

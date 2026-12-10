@@ -71,6 +71,15 @@ CREATE TABLE IF NOT EXISTS event_acks (
   source TEXT NOT NULL DEFAULT 'line_postback'
 );
 
+CREATE TABLE IF NOT EXISTS pending_acks (
+  line_event_id TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  sensor_id INTEGER,
+  ack_by TEXT NOT NULL,
+  ack_ms INTEGER NOT NULL,
+  source TEXT NOT NULL DEFAULT 'line_postback'
+);
+
 CREATE TABLE IF NOT EXISTS view_sessions (
   token_hash TEXT PRIMARY KEY,
   device_id TEXT NOT NULL,
@@ -84,4 +93,5 @@ CREATE INDEX IF NOT EXISTS idx_reports_device_time ON reports(device_id, receive
 CREATE INDEX IF NOT EXISTS idx_events_device_time ON events(device_id, received_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_outbox_due ON outbox(state, next_ms, lease_ms);
 CREATE INDEX IF NOT EXISTS idx_event_acks_device ON event_acks(device_id, ack_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_pending_acks_device ON pending_acks(device_id, ack_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_view_sessions_device ON view_sessions(device_id, expires_ms DESC);

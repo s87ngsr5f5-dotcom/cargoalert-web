@@ -110,12 +110,20 @@ async function body(req){
 function sensorLabel(id){
  return id===1?'一號感知器':id===2?'二號感知器':id===0?'全部感知器':`感知器 #${id}`;
 }
-function sample(s,maxUptime){
+function normalizeConfig(c){
+ if(!c||typeof c!=='object')return null;
+ const out={};
+ if(c.roadMode===0||c.roadMode===1)out.roadMode=c.roadMode;
+ if(typeof c.alarmDeg==='number'&&Number.isFinite(c.alarmDeg)&&c.alarmDeg>=1&&c.alarmDeg<=30)out.alarmDeg=+c.alarmDeg.toFixed(1);
+ if(int(c.alarmHoldMs,100,30000))out.alarmHoldMs=c.alarmHoldMs;
+ return Object.keys(out).length?out:null;
+}
+function sample(s,maxUptime,alarmDeg=ALARM_THRESHOLD_DEG){
  if(!s||!int(s.uptimeMs,0,maxUptime)||typeof s.valid!=='boolean'||typeof s.calibrated!=='boolean'||!STATES.has(s.state)||!int(s.fault,0,5))fail('invalid sample');
  if(!s.valid){if(s.state!=='sensor_error'||s.delta!==null)fail('invalid sensor must not be normal');}
  else if(!s.calibrated){if(s.state!=='uncalibrated'||s.delta!==null||s.fault!==0)fail('uncalibrated sample inconsistent');}
  else if(!Number.isFinite(s.delta)||Math.abs(s.delta)>180||s.fault!==0||['sensor_error','uncalibrated'].includes(s.state))fail('invalid calibrated angle');
- else if(s.state==='alarm'&&Math.abs(s.delta)<ALARM_THRESHOLD_DEG)fail('alarm angle must be at least 3 degrees');
+ else if(s.state==='alarm'&&Math.abs(s.delta)<Math.max(1,alarmDeg-0.15))fail(`alarm angle must be at least ${alarmDeg} degrees`);
  const out={uptimeMs:s.uptimeMs,valid:s.valid,calibrated:s.calibrated,state:s.state,fault:s.fault,delta:s.delta};
  if(s.sensorId!==undefined){
   if(!int(s.sensorId,0,4))fail('invalid sensorId');
@@ -136,7 +144,9 @@ function wanStatus(w){
 function lineStatus(l){
  if(l===undefined)return null;
  if(!l||!LINE_PHASES.has(l.phase)||!int(l.http,0,599)||!int(l.attempts,0,1000)||!int(l.transportError,0,4294967295)||!int(l.tlsError,-2147483648,2147483647)||!int(l.tlsFlags,-2147483648,2147483647)||!int(l.socketError,-2147483648,2147483647)||typeof l.configured!=='boolean'||typeof l.networkReady!=='boolean'||typeof l.clockReady!=='boolean'||typeof l.pending!=='boolean')fail('invalid LINE diagnostics');
- return {phase:l.phase,http:l.http,attempts:l.attempts,transportError:l.transportError,tlsError:l.tlsError,tlsFlags:l.tlsFlags,socketError:l.socketError,configured:l.configured,networkReady:l.networkReady,clockReady:l.clockReady,pending:l.pending};
+ const out={phase:l.phase,http:l.http,attempts:l.attempts,transportError:l.transportError,tlsError:l.tlsError,tlsFlags:l.tlsFlags,socketError:l.socketError,configured:l.configured,networkReady:l.networkReady,clockReady:l.clockReady,pending:l.pending};
+ if(typeof l.eventId==='string'&&/^[a-zA-Z0-9:_-]{8,96}$/.test(l.eventId))out.eventId=l.eventId;
+ return out;
 }
 function normalizeGeo(g){
  if(!g||typeof g!=='object')return null;
@@ -191,11 +201,13 @@ function formatNominatimRoad(addr){
 }
 function validateReport(p,id,cfg,now){
  if(!p||(p.v!==1&&p.v!==2)||p.deviceId!==id||!BOOT.test(p.bootId)||!int(p.sessionGeneration,1)||!int(p.seq,1)||!int(p.sentUptimeMs)||typeof p.firmware!=='string'||p.firmware.length>48||p.simulation!==!!cfg.simulation||!Array.isArray(p.events)||p.events.length>8)fail('invalid report envelope');
- p.sample=sample(p.sample,p.sentUptimeMs);
+ p.config=normalizeConfig(p.config);
+ const effAlarmDeg=p.config?.alarmDeg??ALARM_THRESHOLD_DEG;
+ p.sample=sample(p.sample,p.sentUptimeMs,effAlarmDeg);
  if(p.sensors!==undefined){
   if(!Array.isArray(p.sensors)||p.sensors.length<1||p.sensors.length>4)fail('invalid sensors array');
   p.sensors=p.sensors.map((x,idx)=>{
-   const parsed=sample(x,p.sentUptimeMs);
+   const parsed=sample(x,p.sentUptimeMs,effAlarmDeg);
    if(parsed.sensorId===undefined){parsed.sensorId=idx+1;parsed.sensorName=sensorLabel(idx+1);}
    return parsed;
   });
@@ -205,7 +217,7 @@ function validateReport(p,id,cfg,now){
  p.events=p.events.map(e=>{
   if(!e||!BOOT.test(e.bootId)||!int(e.seq,1)||!int(e.uptimeMs)||!TYPES.has(e.type)||!(e.epochMs===null||int(e.epochMs,1735689600000,now+300000)))fail('invalid event');
   if(e.bootId===p.bootId&&e.uptimeMs>p.sentUptimeMs)fail('future uptime');
-  e.sample=sample(e.sample,e.uptimeMs);
+  e.sample=sample(e.sample,e.uptimeMs,effAlarmDeg);
   if(e.type==='alarm'&&(!e.sample.valid||!e.sample.calibrated||e.sample.state!=='alarm'))fail('invalid alarm');
   if(e.type==='calibration'&&(!e.sample.valid||!e.sample.calibrated))fail('invalid calibration');
   const out={bootId:e.bootId,seq:e.seq,type:e.type,uptimeMs:e.uptimeMs,epochMs:e.epochMs,sample:e.sample};
@@ -217,6 +229,7 @@ function validateReport(p,id,cfg,now){
   }
   if(typeof e.locationLabel==='string'&&e.locationLabel.trim().length<=16)out.locationLabel=e.locationLabel.trim();
   if(typeof e.lineEventId==='string'&&/^[a-zA-Z0-9:_-]{8,96}$/.test(e.lineEventId))out.lineEventId=e.lineEventId;
+  if(p.config)out.config=p.config;
   const eg=normalizeGeo(e.geo||p.geo);
   if(eg)out.geo=eg;
   return out;
@@ -234,6 +247,7 @@ async function ensureAckTable(db){
  if(!db||ackTableReady.has(db))return;
  try{
   await stmt(db,"CREATE TABLE IF NOT EXISTS event_acks (event_id TEXT PRIMARY KEY, device_id TEXT NOT NULL, sensor_id INTEGER, ack_by TEXT NOT NULL, ack_ms INTEGER NOT NULL, source TEXT NOT NULL DEFAULT 'line_postback')").run();
+  await stmt(db,"CREATE TABLE IF NOT EXISTS pending_acks (line_event_id TEXT PRIMARY KEY, device_id TEXT NOT NULL, sensor_id INTEGER, ack_by TEXT NOT NULL, ack_ms INTEGER NOT NULL, source TEXT NOT NULL DEFAULT 'line_postback')").run();
   ackTableReady.add(db);
  }catch{}
 }
@@ -250,9 +264,12 @@ export function normalizeLineDeliveryState(lineState,detail,eventType,owner='bac
  if(lineState==='accepted')return 'accepted';
  if(lineState==='simulation_skipped')return 'simulation_skipped';
  if(lineState==='unknown'||(lineState==='retry'&&detail==='timeout_unknown'))return 'unknown';
- if(lineState==='failed'||lineState==='expired')return 'failed';
+ if(lineState==='expired')return 'expired';
+ if(lineState==='failed')return 'failed';
+ if(lineState==='not_configured')return 'not_configured';
+ if(lineState==='retry')return 'retrying';
  if(lineState==='device_owned')return 'device_owned';
- if(lineState==='pending'||lineState==='sending'||lineState==='not_configured'||lineState==='retry')return 'waiting';
+ if(lineState==='pending'||lineState==='sending')return 'waiting';
  return 'unknown';
 }
 export async function computeLineSignature(rawBytes,secret){
@@ -283,9 +300,10 @@ function buildLinePushMessage(cfg,row,event,nowMs){
  const altText=isTest?`CargoAlert｜${cfg.name||cfg.id} 通知測試`:`束帶鬆脫｜${posText} ${deltaText}${roadName?`｜${roadName}`:''}`;
  const postbackData=`action=ack&eventId=${encodeURIComponent(row.event_id)}${sid?`&sensorId=${sid}`:''}`;
  const displayText=isTest?'我已收到測試通知':`我已收到【${posText}】警報`;
+ const thrDeg=Number(event.config?.alarmDeg??ALARM_THRESHOLD_DEG);
  const bodyRows=[
   {type:'text',text:`車輛：${cfg.name||cfg.id}`,size:'sm',color:'#181c20',wrap:true},
-  ...(isTest?[{type:'text',text:'狀態：遠端連線測試正常',size:'sm',weight:'bold',color:'#1e5aa8'}]:[{type:'text',text:`偏移：${deltaText}（門檻 ${ALARM_THRESHOLD_DEG}.0°）`,size:'md',weight:'bold',color:'#c81e1e'}]),
+  ...(isTest?[{type:'text',text:'狀態：遠端連線測試正常',size:'sm',weight:'bold',color:'#1e5aa8'}]:[{type:'text',text:`偏移：${deltaText}（門檻 ${thrDeg.toFixed(1)}°）`,size:'md',weight:'bold',color:'#c81e1e'}]),
   {type:'text',text:`時間：${clockStr}`,size:'sm',color:'#525b66'},
   ...(roadName?[{type:'text',text:`路段：${roadName}`,size:'sm',color:'#181c20',wrap:true}]:[]),
   ...(delayed?[{type:'text',text:'※ 延遲補傳紀錄',size:'xs',color:'#b45309'}]:[]),
@@ -367,8 +385,9 @@ async function handleLineWebhook(request,env,now){
  await ensureAckTable(env.DB);
  const list=Array.isArray(parsed?.events)?parsed.events:[];
  const allCfgs=configs(env);
- let processed=0,acknowledged=0,duplicates=0;
+ let processed=0,acknowledged=0,duplicates=0,deferredPending=0;
  const rejected={unauthorized:0,sensorMismatch:0,notFound:0,ignored:0};
+ const allowedFor=c=>new Set([...(Array.isArray(c.lineAckUserIds)?c.lineAckUserIds:[]),...(c.lineTo?[c.lineTo]:[])].filter(u=>typeof u==='string'&&/^U[a-fA-F0-9]{32}$/.test(u)));
  for(const item of list){
   processed++;
   if(!item||item.type!=='postback'||typeof item.postback?.data!=='string'){rejected.ignored++;continue;}
@@ -378,13 +397,27 @@ async function handleLineWebhook(request,env,now){
   const postbackSensorRaw=params.get('sensorId');
   const postbackSensor=postbackSensorRaw!==null&&postbackSensorRaw!==''?Number(postbackSensorRaw):null;
   if(!targetEventId||targetEventId.length>128){rejected.ignored++;continue;}
+  const responder=item.source?.userId;
   let ev=await first(env.DB,'SELECT id,device_id,type,payload FROM events WHERE id=?',targetEventId);
   if(!ev)ev=await first(env.DB,"SELECT id,device_id,type,payload FROM events WHERE json_extract(payload,'$.lineEventId')=?",targetEventId);
-  if(!ev){rejected.notFound++;continue;}
+  if(!ev){
+   // 裝置直發模式下 LINE 常早於 /reports 寫入 D1：只要回應者為已授權人員即暫存 pending_acks，待 /reports 抵達自動核銷
+   const matchedCfgs=responder?allCfgs.filter(c=>allowedFor(c).has(responder)):[];
+   if(!matchedCfgs.length){
+    if(responder&&allCfgs.length)rejected.unauthorized++;
+    else rejected.notFound++;
+    continue;
+   }
+   const existingPend=await first(env.DB,'SELECT line_event_id FROM pending_acks WHERE line_event_id=?',targetEventId);
+   if(existingPend){duplicates++;continue;}
+   const targetDeviceId=matchedCfgs.length===1?matchedCfgs[0].id:'*';
+   await stmt(env.DB,"INSERT OR IGNORE INTO pending_acks(line_event_id,device_id,sensor_id,ack_by,ack_ms,source) VALUES(?,?,?,?,?,'line_postback')",targetEventId,targetDeviceId,Number.isInteger(postbackSensor)?postbackSensor:null,responder,now()).run();
+   deferredPending++;
+   continue;
+  }
   const cfg=allCfgs.find(x=>x.id===ev.device_id);
   if(!cfg){rejected.unauthorized++;continue;}
-  const allowed=new Set([...(Array.isArray(cfg.lineAckUserIds)?cfg.lineAckUserIds:[]),...(cfg.lineTo?[cfg.lineTo]:[])].filter(u=>typeof u==='string'&&/^U[a-fA-F0-9]{32}$/.test(u)));
-  const responder=item.source?.userId;
+  const allowed=allowedFor(cfg);
   if(!responder||!allowed.has(responder)){rejected.unauthorized++;continue;}
   let evPayload=null;try{evPayload=JSON.parse(ev.payload);}catch{}
   const evSensorId=evPayload?.sensorId??evPayload?.sample?.sensorId??null;
@@ -394,7 +427,7 @@ async function handleLineWebhook(request,env,now){
   await stmt(env.DB,"INSERT OR IGNORE INTO event_acks(event_id,device_id,sensor_id,ack_by,ack_ms,source) VALUES(?,?,?,?,?,'line_postback')",ev.id,ev.device_id,Number.isInteger(evSensorId)?evSensorId:null,responder,now()).run();
   acknowledged++;
  }
- return json({ok:true,processed,acknowledged,duplicates,rejected});
+ return json({ok:true,processed,acknowledged,deferredPending,duplicates,rejected});
 }
 export async function api(request,env,ctx={},deps={}){
  const url=new URL(request.url);
@@ -509,7 +542,7 @@ async function apiInner(request,env,ctx,deps,url,cors){
    const d=await first(env.DB,'SELECT active_gen,boot_id FROM devices WHERE device_id=?',id);
    if(!d||d.active_gen!==p.sessionGeneration||d.boot_id!==p.bootId)fail('inactive boot session',409);
    const received=now(),age=p.sentUptimeMs-p.sample.uptimeMs;
-   const snapshot={...p.sample,sensorCount:p.sensors?p.sensors.length:1,...(p.sensors?{sensors:p.sensors}:{}),...(p.geo?{geo:p.geo}:{}),seq:p.seq,bootId:p.bootId,firmware:p.firmware,sampleAgeMs:age,simulation:p.simulation,deviceStats:p.stats||{},networkMode:p.networkMode==='4G'?'4G':p.networkMode==='Wi-Fi'?'Wi-Fi':'unknown',remoteLineTest:p.remoteLineTest===1,notificationOwner:p.notificationOwner||cfg.notificationOwner||'backend',wan:p.wan,line:p.line};
+   const snapshot={...p.sample,sensorCount:p.sensors?p.sensors.length:1,...(p.sensors?{sensors:p.sensors}:{}),...(p.config?{config:p.config}:{}),...(p.geo?{geo:p.geo}:{}),seq:p.seq,bootId:p.bootId,firmware:p.firmware,sampleAgeMs:age,simulation:p.simulation,deviceStats:p.stats||{},networkMode:p.networkMode==='4G'?'4G':p.networkMode==='Wi-Fi'?'Wi-Fi':'unknown',remoteLineTest:p.remoteLineTest===1,notificationOwner:p.notificationOwner||cfg.notificationOwner||'backend',wan:p.wan,line:p.line};
    const identityGuard=p.events.length?'NOT EXISTS (SELECT 1 FROM events WHERE '+p.events.map(()=>'(id=? AND payload<>?)').join(' OR ')+')':'1';
    const guard='EXISTS (SELECT 1 FROM devices WHERE device_id=? AND active_gen=? AND boot_id=?) AND '+identityGuard;
    const guardArgs=[id,p.sessionGeneration,p.bootId,...p.events.flatMap(e=>[eventId(id,e),JSON.stringify(e)])];
@@ -527,6 +560,21 @@ async function apiInner(request,env,ctx,deps,url,cors){
    await env.DB.batch(batch);
    const active=await first(env.DB,'SELECT active_gen,boot_id FROM devices WHERE device_id=?',id);
    if(!active||active.active_gen!==p.sessionGeneration||active.boot_id!==p.bootId)fail('inactive boot session',409);
+   const lineKeyEvents=p.events.filter(e=>e.lineEventId);
+   if(lineKeyEvents.length){
+    await ensureAckTable(env.DB);
+    const allowed=new Set([...(Array.isArray(cfg.lineAckUserIds)?cfg.lineAckUserIds:[]),...(cfg.lineTo?[cfg.lineTo]:[])].filter(u=>typeof u==='string'&&/^U[a-fA-F0-9]{32}$/.test(u)));
+    for(const e of lineKeyEvents){
+     const pend=await first(env.DB,'SELECT line_event_id,device_id,sensor_id,ack_by,ack_ms,source FROM pending_acks WHERE line_event_id=?',e.lineEventId);
+     if(!pend)continue;
+     if(pend.device_id!=='*'&&pend.device_id!==id)continue;
+     if(!allowed.has(pend.ack_by))continue;
+     const evSid=e.sensorId??e.sample?.sensorId??null;
+     if(pend.sensor_id!==null&&Number.isInteger(evSid)&&pend.sensor_id!==evSid)continue;
+     await stmt(env.DB,'INSERT OR IGNORE INTO event_acks(event_id,device_id,sensor_id,ack_by,ack_ms,source) VALUES(?,?,?,?,?,?)',eventId(id,e),id,Number.isInteger(evSid)?evSid:null,pend.ack_by,pend.ack_ms,pend.source||'line_postback').run();
+     await stmt(env.DB,'DELETE FROM pending_acks WHERE line_event_id=?',e.lineEventId).run();
+    }
+   }
    for(const e of p.events){const stored=await first(env.DB,'SELECT payload FROM events WHERE id=?',eventId(id,e));if(!stored||stored.payload!==JSON.stringify(e))fail('event identity conflict',409);}
    const job=dispatch(env,{now,fetcher:deps.fetcher||fetch},id);
    if(ctx.waitUntil)ctx.waitUntil(job);else await job;
@@ -539,21 +587,28 @@ async function apiInner(request,env,ctx,deps,url,cors){
    const staleSeconds=Number(env.STALE_SECONDS)||60;
    const stale=!s||now()-d.received_ms>staleSeconds*1000||s.sampleAgeMs+now()-d.received_ms>staleSeconds*1000;
    const owner=cfg.notificationOwner||'backend';
-   const latestRow=await first(env.DB,"SELECT e.id,e.type,e.received_ms,e.payload,o.state AS line_state,o.detail AS line_detail,o.http,o.accepted_ms,a.ack_ms,a.ack_by FROM events e LEFT JOIN outbox o ON o.event_id=e.id LEFT JOIN event_acks a ON a.event_id=e.id WHERE e.device_id=? AND e.type IN ('alarm','test_notification') ORDER BY e.received_ms DESC,e.id DESC LIMIT 1",id);
+   const latestRows=await all(env.DB,"SELECT e.id,e.type,e.received_ms,e.payload,o.state AS line_state,o.detail AS line_detail,o.http,o.accepted_ms,a.ack_ms,a.ack_by FROM events e LEFT JOIN outbox o ON o.event_id=e.id LEFT JOIN event_acks a ON a.event_id=e.id WHERE e.device_id=? AND e.type IN ('alarm','test_notification') ORDER BY e.received_ms DESC,e.id DESC LIMIT 12",id);
    const latestAckRow=await first(env.DB,'SELECT MAX(ack_ms) AS latest_ack_ms FROM event_acks WHERE device_id=?',id);
-   let latestLineAlert=null;
-   if(latestRow){
-    let lp=null;try{lp=JSON.parse(latestRow.payload);}catch{}
+   const toAlertSummary=r=>{
+    let lp=null;try{lp=JSON.parse(r.payload);}catch{}
     const sid=lp?.sensorId??lp?.sample?.sensorId??null;
-    latestLineAlert={
-     id:latestRow.id,type:latestRow.type,sensorId:sid,sensorName:lp?.sensorName??lp?.sample?.sensorName??(sid?sensorLabel(sid):null),
-     locationLabel:lp?.locationLabel??lp?.sample?.locationLabel??null,receivedMs:latestRow.received_ms,
-     lineState:latestRow.line_state,lineDeliveryState:normalizeLineDeliveryState(latestRow.line_state,latestRow.line_detail,latestRow.type,owner),
-     http:latestRow.http??null,acceptedMs:latestRow.accepted_ms??null,
-     ackState:latestRow.ack_ms?'acknowledged':'unacknowledged',ackMs:latestRow.ack_ms??null,ackBy:maskUserId(latestRow.ack_by)
+    return {
+     id:r.id,type:r.type,sensorId:sid,sensorName:lp?.sensorName??lp?.sample?.sensorName??(sid?sensorLabel(sid):null),
+     locationLabel:lp?.locationLabel??lp?.sample?.locationLabel??null,receivedMs:r.received_ms,
+     lineState:r.line_state,lineDeliveryState:normalizeLineDeliveryState(r.line_state,r.line_detail,r.type,owner),
+     http:r.http??null,acceptedMs:r.accepted_ms??null,
+     ackState:r.ack_ms?'acknowledged':'unacknowledged',ackMs:r.ack_ms??null,ackBy:maskUserId(r.ack_by)
     };
+   };
+   const latestLineAlert=latestRows.length?toAlertSummary(latestRows[0]):null;
+   const perSensorAlerts=new Map();
+   for(const r of latestRows){
+    const item=toAlertSummary(r);
+    const k=item.sensorId??0;
+    if(!perSensorAlerts.has(k))perSensorAlerts.set(k,item);
    }
-   return json({deviceId:id,name:cfg.name||id,simulation:!!cfg.simulation,snapshot:s,receivedMs:d?.received_ms??null,deviceReportedAt:d?.received_ms??null,deviceDataAgeMs:d?.received_ms==null?null:Math.max(0,now()-d.received_ms),serverMs:now(),staleSeconds,stale,displayState:stale?'stale':s.state,phoneDelivery:'unknown',notificationOwner:owner,latestLineAlert,latestAckMs:latestAckRow?.latest_ack_ms??null,webhookConfigured:!!env.LINE_CHANNEL_SECRET,lineConfigured:!!env.LINE_CHANNEL_ACCESS_TOKEN,remoteControlEnabled:!!controlHash(env,id)&&(owner!=='device'||!!s?.remoteLineTest),recalibrateRequiresControlKey:!!controlHash(env,id),authMode:authResult.authMode,readOnlySession:authResult.authMode==='cookie'});
+   const latestLineAlerts=[...perSensorAlerts.values()];
+   return json({deviceId:id,name:cfg.name||id,simulation:!!cfg.simulation,snapshot:s,receivedMs:d?.received_ms??null,deviceReportedAt:d?.received_ms??null,deviceDataAgeMs:d?.received_ms==null?null:Math.max(0,now()-d.received_ms),serverMs:now(),staleSeconds,stale,displayState:stale?'stale':s.state,phoneDelivery:'unknown',notificationOwner:owner,latestLineAlert,latestLineAlerts,latestAckMs:latestAckRow?.latest_ack_ms??null,webhookConfigured:!!env.LINE_CHANNEL_SECRET,lineConfigured:!!env.LINE_CHANNEL_ACCESS_TOKEN,remoteControlEnabled:!!controlHash(env,id)&&(owner!=='device'||!!s?.remoteLineTest),recalibrateRequiresControlKey:!!controlHash(env,id),authMode:authResult.authMode,readOnlySession:authResult.authMode==='cookie'});
   }
   if(action==='events'||action==='events.csv'){
    await ensureAckTable(env.DB);

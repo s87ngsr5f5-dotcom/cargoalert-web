@@ -3451,3 +3451,672 @@ html[data-theme="light"] .fleet-truck-card {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ==========================================================================
+   CargoAlert v6.7 — 手機首屏資訊層級、免裝置試用動線、靜音留紅與無障礙對比修正
+   ========================================================================== */
+
+/* 1. 修正 Lighthouse WCAG 對比度 (no_data 藥丸 & 點選定位車斗提示) */
+html[data-theme="light"] .sensor-state-pill[data-state="no_data"],
+html[data-theme="light"] .pill[data-state="no_data"] {
+  color: #475569 !important;
+  background: #E2E8F0 !important;
+  border-color: #CBD5E1 !important;
+}
+html[data-theme="light"] .sensor-focus-hint {
+  color: #075985 !important;
+  opacity: 1 !important;
+  font-weight: 600 !important;
+}
+
+/* 2. 修正警報橫幅在手機 flex-direction: column 下的 320px 垂直空白洞 */
+.alarm-banner-main {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+/* 3. 按「僅靜音」後，鬆脫狀態、紅色警示條紋與鬆脫位置仍須清晰可見（僅靜音晶片轉為琥珀色） */
+.alarm-banner[data-muted="true"]::before {
+  background: repeating-linear-gradient(
+    -45deg,
+    #C81E1E 0px,
+    #C81E1E 8px,
+    #FCA5A5 8px,
+    #FCA5A5 16px
+  ) !important;
+}
+html[data-theme="light"] .alarm-banner[data-muted="true"] {
+  background: #FDF2F2 !important;
+  border: 1px solid #DC2626 !important;
+  border-left: 5px solid #B91C1C !important;
+}
+html[data-theme="light"] .alarm-banner[data-muted="true"] strong {
+  color: #991B1B !important;
+}
+html[data-theme="light"] .alarm-banner[data-muted="true"] p {
+  color: #7F1D1D !important;
+}
+html[data-theme="dark"] .alarm-banner[data-muted="true"] {
+  background: rgba(153, 27, 27, 0.28) !important;
+  border-color: #EF4444 !important;
+  border-left: 5px solid #EF4444 !important;
+}
+.alarm-chip[data-chip="muted"] {
+  background: #FEF3C7 !important;
+  border-color: #D97706 !important;
+  color: #92400E !important;
+  font-weight: 700 !important;
+}
+html[data-theme="dark"] .alarm-chip[data-chip="muted"] {
+  background: rgba(217, 119, 6, 0.25) !important;
+  border-color: #F59E0B !important;
+  color: #FDE68A !important;
+}
+
+/* 4. 免裝置試用控制台提示條與主步驟按鈕 */
+.demo-step-hint {
+  margin: 0 0 10px !important;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  background: var(--ca-surface-2);
+  border-left: 3px solid #1D4ED8;
+  color: var(--ca-ink);
+}
+html[data-theme="dark"] .demo-step-hint {
+  border-left-color: #38BDF8;
+}
+.demo-primary-step {
+  background: #FEF2F2 !important;
+  border-color: #DC2626 !important;
+  color: #B91C1C !important;
+  font-weight: 700 !important;
+}
+html[data-theme="dark"] .demo-primary-step {
+  background: rgba(185, 28, 28, 0.25) !important;
+  border-color: #F87171 !important;
+  color: #FECACA !important;
+}
+
+/* 5. 手機版（<= 720px）首屏層級、單行頁籤、雙感知器並排與免裝置試用直覺動線 */
+@media (max-width: 720px) {
+  body[data-page="ble"] header {
+    padding: 10px 14px !important;
+    gap: 8px !important;
+  }
+  body[data-page="ble"] .brand strong {
+    font-size: 16px !important;
+  }
+  body[data-page="ble"] header nav {
+    gap: 6px !important;
+  }
+  body[data-page="ble"] header nav a {
+    padding: 7px 10px !important;
+    font-size: 13px !important;
+    min-height: 36px;
+  }
+  body[data-page="ble"] main {
+    padding: 10px 12px 24px !important;
+  }
+
+  /* 單行橫向可捲頁籤列，避免 2x2 大塊佔屏與「1 警報」折行擠壓 */
+  body[data-page="ble"] .workspace-menu {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding: 6px !important;
+    margin-bottom: 10px !important;
+    scrollbar-width: none;
+  }
+  body[data-page="ble"] .workspace-menu::-webkit-scrollbar {
+    display: none;
+  }
+  body[data-page="ble"] .workspace-tab {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 9px 12px !important;
+    min-height: 40px !important;
+    font-size: 13px !important;
+    gap: 6px !important;
+  }
+  body[data-page="ble"] .workspace-tab .tab-badge {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    padding: 2px 6px !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+  }
+
+  /* 緊湊版展示提示帶與紅色警報帶，讓警報＋雙卡能同屏顯示 */
+  body[data-page="ble"] .demo-fixed-banner {
+    padding: 8px 12px !important;
+    margin-bottom: 8px !important;
+    gap: 8px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+  body[data-page="ble"] .demo-fixed-banner strong {
+    font-size: 13px !important;
+    display: block;
+  }
+  body[data-page="ble"] .demo-fixed-banner span {
+    display: none !important;
+  }
+  body[data-page="ble"] .demo-fixed-banner button {
+    width: auto !important;
+    flex-shrink: 0 !important;
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    font-size: 13px !important;
+  }
+
+  .alarm-banner {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px 12px 12px 14px !important;
+    margin-bottom: 10px !important;
+  }
+  .alarm-banner-main {
+    flex: 0 0 auto !important;
+  }
+  .alarm-banner strong {
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+  }
+  .alarm-banner p {
+    font-size: 13px !important;
+    margin: 4px 0 0 !important;
+    line-height: 1.45 !important;
+  }
+  .alarm-state-chips {
+    margin-top: 8px !important;
+    gap: 5px !important;
+  }
+  .alarm-chip {
+    font-size: 12px !important;
+    padding: 3px 7px !important;
+  }
+  .alarm-banner-actions button {
+    min-height: 44px !important;
+    width: 100% !important;
+  }
+
+  /* 首屏監測卡緊湊化 + 兩處感知器 2 欄並排（前左 #1 ｜ 後右 #2 一眼看清） */
+  body[data-page="ble"] .hero-monitor {
+    padding: 12px !important;
+    margin-bottom: 10px !important;
+  }
+  body[data-page="ble"] .hero-monitor .section-head {
+    margin-bottom: 8px !important;
+    gap: 8px !important;
+  }
+  body[data-page="ble"] .hero-monitor .hero-h1 {
+    font-size: 18px !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+  }
+  body[data-page="ble"] .hero-monitor .hero-freshness {
+    font-size: 12px !important;
+    margin: 2px 0 0 !important;
+  }
+  body[data-page="ble"] .overall-status-bar {
+    padding: 8px 10px !important;
+    margin-bottom: 10px !important;
+    gap: 4px !important;
+  }
+  body[data-page="ble"] .overall-status-bar .state {
+    font-size: 16px !important;
+  }
+  body[data-page="ble"] .overall-status-bar p {
+    font-size: 12.5px !important;
+    line-height: 1.4 !important;
+    margin: 0 !important;
+  }
+
+  body[data-page="ble"] .hero-sensor-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  body[data-page="ble"] .hero-sensor-card {
+    padding: 10px 9px !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+  }
+  body[data-page="ble"] .hero-sensor-card .sensor-card-head {
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    align-items: center !important;
+  }
+  body[data-page="ble"] .hero-sensor-card .sensor-head-left {
+    gap: 4px !important;
+    flex-wrap: wrap !important;
+  }
+  body[data-page="ble"] .hero-sensor-card .sensor-chip,
+  body[data-page="ble"] .hero-sensor-card .loc-badge,
+  body[data-page="ble"] .hero-sensor-card .sensor-state-pill {
+    font-size: 11px !important;
+    padding: 2px 6px !important;
+    line-height: 1.25 !important;
+  }
+  body[data-page="ble"] .hero-sensor-card .sensor-angle-banner {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    padding: 4px 0 !important;
+    gap: 2px 6px !important;
+  }
+  body[data-page="ble"] .hero-sensor-card .angle-readout-text {
+    order: 1;
+    font-size: 22px !important;
+    line-height: 1.1 !important;
+  }
+  body[data-page="ble"] .hero-sensor-card .angle-limit-chip {
+    order: 2;
+    font-size: 11px !important;
+    padding: 1px 5px !important;
+  }
+  body[data-page="ble"] .hero-sensor-card .angle-status-note {
+    order: 3;
+    flex: 1 0 100% !important;
+    text-align: left !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+  }
+  body[data-page="ble"] .hero-sensor-card .mini-angle-gauge {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  body[data-page="ble"] .hero-sensor-card .risk-meter-head {
+    font-size: 11px !important;
+  }
+  body[data-page="ble"] .hero-sensor-card .sensor-card-foot {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px !important;
+    font-size: 11px !important;
+  }
+
+  /* 連線與免裝置試用入口直上第一屏，兩顆主按鈕並排清晰易按 (>=44px) */
+  body[data-page="ble"] .ops-asymmetric-grid {
+    gap: 10px !important;
+  }
+  body[data-page="ble"] #connection.entry-card {
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+  body[data-page="ble"] #connection .entry-head {
+    gap: 8px !important;
+  }
+  body[data-page="ble"] #connection .entry-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  body[data-page="ble"] #connection .entry-actions button {
+    min-height: 44px !important;
+    padding: 10px 8px !important;
+    font-size: 13.5px !important;
+    width: 100% !important;
+  }
+  body[data-page="ble"] #connection .entry-actions #disconnect {
+    grid-column: 1 / -1;
+    min-height: 38px !important;
+  }
+  body[data-page="ble"] #connection .entry-actions #disconnect:disabled {
+    display: none !important;
+  }
+  body[data-page="ble"] #bleDemoPanel {
+    padding: 12px !important;
+    margin-top: 2px !important;
+  }
+  body[data-page="ble"] #bleDemoPanel .demo-buttons {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  body[data-page="ble"] #bleDemoPanel .demo-buttons button {
+    min-height: 44px !important;
+    padding: 8px 6px !important;
+    font-size: 13px !important;
+  }
+}
+
+@media (max-width: 340px) {
+  body[data-page="ble"] .hero-sensor-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ==========================================================================
+ * v6.9 Automotive Precision Telemetry Instrument Polish
+ * - Crisper card elevation, top channel/state accent bar, inset digital bay
+ * - Enlarged semicircle dial readability in both light & dark modes
+ * - Balanced 1.45 : 1 side-by-side waveform + event log from >= 960px
+ * - Color-coded status rails on pre-trip checks & fleet cards
+ * ========================================================================== */
+
+html[data-theme="light"] .card {
+  background: #FFFFFF !important;
+  border: 1px solid #CFD8E3 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.045), 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+html[data-theme="dark"] .card {
+  background: #121D2D !important;
+  border: 1px solid rgba(148, 179, 214, 0.18) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Workspace Tab Bar Refinement */
+html[data-theme="light"] .workspace-menu {
+  background: #E9EFF6 !important;
+  border: 1px solid #CFD8E3 !important;
+  border-radius: 12px !important;
+  padding: 5px !important;
+}
+html[data-theme="light"] .workspace-tab.is-active {
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18) !important;
+}
+html[data-theme="dark"] .workspace-menu {
+  background: #0B121E !important;
+  border: 1px solid rgba(148, 179, 214, 0.16) !important;
+  border-radius: 12px !important;
+  padding: 5px !important;
+}
+
+/* Overall Status Bar */
+html[data-theme="light"] .overall-status-bar {
+  background: #F8FAFC !important;
+  border: 1px solid #D5DEE8 !important;
+  border-radius: 10px !important;
+}
+html[data-theme="light"] .overall-status-bar[data-state="normal"] {
+  background: #F0FDF4 !important;
+  border-color: #86EFAC !important;
+  border-left: 4px solid #15803D !important;
+}
+html[data-theme="light"] .overall-status-bar[data-state="alarm"] {
+  background: #FEF2F2 !important;
+  border-color: #FCA5A5 !important;
+  border-left: 4px solid #DC2626 !important;
+}
+
+/* Sensor Gauge Cards: Top Status Bar + Inset Digital Readout Bay */
+.sensor-gauge-card {
+  position: relative;
+  border-radius: 12px !important;
+  transition: border-color 160ms var(--ca-ease), box-shadow 160ms var(--ca-ease);
+}
+html[data-theme="light"] .sensor-gauge-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #D5DEE8 !important;
+  border-top: 3.5px solid #0284C7 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+html[data-theme="light"] #bleCard2.sensor-gauge-card,
+html[data-theme="light"] #sensorCard2.sensor-gauge-card {
+  border-top-color: #4F46E5 !important;
+}
+html[data-theme="light"] .sensor-gauge-card[data-state="normal"] {
+  border-color: #BBF7D0 !important;
+  border-top: 3.5px solid #15803D !important;
+  background: linear-gradient(180deg, rgba(22, 163, 74, 0.035) 0%, #FFFFFF 52px) !important;
+}
+html[data-theme="light"] .sensor-gauge-card[data-state="confirming"],
+html[data-theme="light"] .sensor-gauge-card[data-state="warning"] {
+  border-color: #FCD34D !important;
+  border-top: 3.5px solid #D97706 !important;
+  background: linear-gradient(180deg, rgba(217, 119, 6, 0.06) 0%, #FFFFFF 56px) !important;
+}
+html[data-theme="light"] .sensor-gauge-card[data-state="alarm"],
+html[data-theme="light"] .sensor-gauge-card[data-state="sensor_error"] {
+  border-color: #FCA5A5 !important;
+  border-top: 4px solid #DC2626 !important;
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.065) 0%, #FFFFFF 64px) !important;
+  box-shadow: 0 2px 10px rgba(220, 38, 38, 0.08) !important;
+}
+
+html[data-theme="dark"] .sensor-gauge-card {
+  background: #152235 !important;
+  border: 1px solid rgba(148, 179, 214, 0.2) !important;
+  border-top: 3.5px solid #38BDF8 !important;
+}
+html[data-theme="dark"] #bleCard2.sensor-gauge-card,
+html[data-theme="dark"] #sensorCard2.sensor-gauge-card {
+  border-top-color: #818CF8 !important;
+}
+html[data-theme="dark"] .sensor-gauge-card[data-state="normal"] {
+  border-top-color: #22C55E !important;
+}
+html[data-theme="dark"] .sensor-gauge-card[data-state="alarm"],
+html[data-theme="dark"] .sensor-gauge-card[data-state="sensor_error"] {
+  border-color: rgba(248, 113, 113, 0.55) !important;
+  border-top: 4px solid #EF4444 !important;
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.12) 0%, #152235 68px) !important;
+}
+
+/* Inset Digital Readout Bay (Desktop & Tablet >= 721px) */
+@media (min-width: 721px) {
+  .sensor-angle-banner {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 10px 14px !important;
+    margin: 2px 0 4px;
+  }
+  html[data-theme="dark"] .sensor-angle-banner {
+    background: #0D1624;
+    border-color: rgba(148, 179, 214, 0.16);
+  }
+  html[data-theme="light"] .sensor-gauge-card[data-state="alarm"] .sensor-angle-banner {
+    background: #FEF2F2;
+    border-color: #FECACA;
+  }
+  html[data-theme="light"] .sensor-gauge-card[data-state="normal"] .sensor-angle-banner {
+    background: #F4FBF7;
+    border-color: #D1FAE5;
+  }
+  .angle-readout-text {
+    font-size: 36px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+    line-height: 1.05 !important;
+  }
+  .mini-angle-gauge {
+    max-width: 310px !important;
+    margin: 2px auto 4px !important;
+    display: block;
+  }
+}
+
+/* High-Legibility Semicircle Dial Gauge Styling */
+.crisp-dial-svg .dial-lbl,
+.crisp-dial-svg .dial-lbl-zero {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+.crisp-dial-svg .dial-lbl-limit {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+html[data-theme="light"] .dial-bezel-outer {
+  fill: #CBD5E1 !important;
+  stroke: #94A3B8 !important;
+}
+html[data-theme="light"] .dial-face-bg {
+  fill: #F1F5F9 !important;
+  stroke: #CBD5E1 !important;
+}
+html[data-theme="light"] .dial-track {
+  stroke: #E2E8F0 !important;
+  stroke-width: 9 !important;
+}
+html[data-theme="light"] .dial-zone-ok {
+  stroke: #16A34A !important;
+  stroke-width: 8.5 !important;
+}
+html[data-theme="light"] .dial-zone-warn {
+  stroke: #D97706 !important;
+  stroke-width: 8.5 !important;
+}
+html[data-theme="light"] .dial-zone-alarm {
+  stroke: #DC2626 !important;
+  stroke-width: 8.5 !important;
+}
+html[data-theme="light"] .dial-tick-major {
+  stroke: #475569 !important;
+  stroke-width: 1.6 !important;
+}
+html[data-theme="light"] .dial-tick-minor {
+  stroke: #94A3B8 !important;
+}
+html[data-theme="light"] .dial-tick-limit,
+html[data-theme="light"] .dial-limit-line {
+  stroke: #B91C1C !important;
+  stroke-width: 2 !important;
+}
+html[data-theme="light"] .dial-lbl,
+html[data-theme="light"] .dial-lbl-zero {
+  fill: #334155 !important;
+}
+html[data-theme="light"] .dial-lbl-limit {
+  fill: #B91C1C !important;
+}
+
+/* Side-by-side Waveform + Event Log & Pre-Trip Split from 960px up */
+@media (min-width: 960px) {
+  .pretrip-split {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) !important;
+    gap: 16px !important;
+    align-items: stretch !important;
+  }
+  .analytics-asymmetric-grid {
+    grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 16px !important;
+  }
+  .analytics-asymmetric-grid .trend-card-wrap {
+    order: 1 !important;
+  }
+  .analytics-asymmetric-grid .analytics-events-card {
+    order: 2 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .analytics-asymmetric-grid .events {
+    max-height: 318px !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* Structured Compact Event List Cards */
+ul.events {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+ul.events > li:not(.empty-events) {
+  border-radius: 9px !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--ca-border) !important;
+  border-left: 3.5px solid var(--ca-s1) !important;
+  background: var(--ca-surface-2) !important;
+}
+html[data-theme="light"] ul.events > li:not(.empty-events) {
+  background: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+  border-left-color: #0284C7 !important;
+}
+
+/* Pre-Trip Safety Checklist Status Rails (Crisp in both Light & Dark Mode) */
+.pretrip-item {
+  border-radius: 9px !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--ca-border) !important;
+  border-left: 4px solid var(--ca-gray) !important;
+  transition: border-color 140ms var(--ca-ease), background-color 140ms var(--ca-ease);
+}
+html[data-theme="dark"] .pretrip-item {
+  background: #0E1726 !important;
+  border-color: rgba(148, 179, 214, 0.18) !important;
+}
+html[data-theme="light"] .pretrip-item {
+  background: #F8FAFC !important;
+  border-color: #DCE4EE !important;
+}
+.pretrip-item[data-tone="ok"] {
+  border-left-color: #22C55E !important;
+}
+html[data-theme="light"] .pretrip-item[data-tone="ok"] {
+  border-left-color: #15803D !important;
+  background: #F0FDF4 !important;
+  border-color: #BBF7D0 !important;
+}
+html[data-theme="dark"] .pretrip-item[data-tone="ok"] {
+  background: rgba(34, 197, 94, 0.10) !important;
+  border-color: rgba(34, 197, 94, 0.32) !important;
+}
+.pretrip-item[data-tone="warn"] {
+  border-left-color: #F59E0B !important;
+}
+html[data-theme="light"] .pretrip-item[data-tone="warn"] {
+  border-left-color: #D97706 !important;
+  background: #FFFBEB !important;
+  border-color: #FDE68A !important;
+}
+html[data-theme="dark"] .pretrip-item[data-tone="warn"] {
+  background: rgba(245, 158, 11, 0.10) !important;
+  border-color: rgba(245, 158, 11, 0.32) !important;
+}
+.pretrip-item[data-tone="err"] {
+  border-left-color: #EF4444 !important;
+}
+html[data-theme="light"] .pretrip-item[data-tone="err"] {
+  border-left-color: #DC2626 !important;
+  background: #FEF2F2 !important;
+  border-color: #FECACA !important;
+}
+html[data-theme="dark"] .pretrip-item[data-tone="err"] {
+  background: rgba(239, 68, 68, 0.13) !important;
+  border-color: rgba(248, 113, 113, 0.42) !important;
+}
+html[data-theme="dark"] .pretrip-item strong {
+  color: #F8FAFC !important;
+  font-size: 13.5px !important;
+}
+html[data-theme="dark"] .pretrip-item span {
+  color: #CBD5E1 !important;
+  font-size: 12.5px !important;
+}
+
+/* Fleet Tracking KPI & Truck Cards */
+.fleet-kpi strong {
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+}
+html[data-theme="light"] .fleet-truck-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #D5DEE8 !important;
+  border-radius: 12px !important;
+}
+html[data-theme="light"] .fleet-truck-card[data-state="alarm"] {
+  border-color: #FCA5A5 !important;
+  border-left: 4.5px solid #DC2626 !important;
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.045) 0%, #FFFFFF 64px) !important;
+}
+html[data-theme="light"] .fleet-truck-card[data-state="normal"] {
+  border-left: 4.5px solid #15803D !important;
+}

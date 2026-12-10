@@ -248,7 +248,7 @@ export function createAlerts(record, { onMuteChange } = {}) {
     }
     if (!demo) {
       void notify(`貨物鬆脫警示器：${title}`, body, false);
-      record(`本頁鬆脫提醒已觸發（${parts.join('／')}）；僅為本頁提醒，不代表 LINE 已送達。`);
+      record(`已觸發本頁警報提醒（${parts.join('／')}）`);
     }
   }
 

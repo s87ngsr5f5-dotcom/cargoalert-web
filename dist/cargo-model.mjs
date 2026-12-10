@@ -85,7 +85,7 @@ export function initThemeToggle(btnId = 'themeToggle') {
         btn.textContent = dark ? '切換淺色' : '切換深色';
       }
       btn.setAttribute('aria-pressed', String(dark));
-      btn.setAttribute('aria-label', dark ? '目前為深色主題，點選切換為淺色主題' : '目前為淺色主題，點選切換為深色主題');
+      btn.setAttribute('aria-label', dark ? '淺色 深色 主題切換，目前為深色主題' : '淺色 深色 主題切換，目前為淺色主題');
     }
   };
   let saved = 'light';
