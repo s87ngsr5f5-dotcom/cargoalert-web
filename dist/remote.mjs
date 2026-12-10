@@ -1,6 +1,6 @@
 import {createRemoteLineControl} from './remote-control.mjs?v=6.5';
 import {apiUrl,API_CREDENTIALS} from './api-base.mjs?v=6.5';
-import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.7';
+import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=7.0';
 import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=6.9';
 import {scheduleAlarmTonePattern,buildAlarmVoiceText,speakAlarmChinese,stopVoiceSpeech} from './alerts.mjs?v=4.0';
 import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=6.5';

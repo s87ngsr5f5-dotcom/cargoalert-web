@@ -4120,3 +4120,218 @@ html[data-theme="light"] .fleet-truck-card[data-state="alarm"] {
 html[data-theme="light"] .fleet-truck-card[data-state="normal"] {
   border-left: 4.5px solid #15803D !important;
 }
+
+/* ==========================================================================
+ * v7.0 Dark-First Automotive Cockpit Theme (EV / Modern Commercial Cab Feel)
+ * - Deep obsidian canvas (#090E17), precision slate cards (#101927)
+ * - Crisp inverted white primary CTA on dark for unmistakable craft
+ * - Eliminates nested box-in-box clutter using clean hairline dividers
+ * - High-contrast illuminated semicircle instrument dials
+ * ========================================================================== */
+html[data-theme="dark"] {
+  --ca-bg-deep: #060A11;
+  --ca-bg: #090E17;
+  --ca-surface: #101927;
+  --ca-surface-2: #152133;
+  --ca-surface-3: #1C2B42;
+  --ca-border: rgba(148, 179, 214, 0.14);
+  --ca-border-hi: rgba(148, 179, 214, 0.28);
+  --ca-ink: #F1F5F9;
+  --ca-ink-secondary: #CBD5E1;
+  --ca-muted: #94A3B8;
+}
+
+html[data-theme="dark"] body {
+  background: #090E17 !important;
+  color: #F1F5F9 !important;
+}
+
+html[data-theme="dark"] header {
+  background: rgba(9, 14, 23, 0.96) !important;
+  border-bottom: 1px solid rgba(148, 179, 214, 0.14) !important;
+}
+
+html[data-theme="dark"] .brandmark {
+  background: #131F31 !important;
+  border: 1px solid rgba(148, 179, 214, 0.28) !important;
+  color: #38BDF8 !important;
+}
+
+html[data-theme="dark"] nav a.nav-active {
+  background: #162336 !important;
+  color: #F8FAFC !important;
+  border: 1px solid rgba(148, 179, 214, 0.22) !important;
+}
+
+html[data-theme="dark"] .workspace-menu {
+  background: #0D1522 !important;
+  border: 1px solid rgba(148, 179, 214, 0.16) !important;
+}
+html[data-theme="dark"] .workspace-tab {
+  color: #94A3B8 !important;
+}
+html[data-theme="dark"] .workspace-tab:hover {
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] .workspace-tab.is-active {
+  background: #F8FAFC !important;
+  color: #090E17 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Primary & Secondary Cockpit Buttons (Inverted crisp white primary on dark) */
+html[data-theme="dark"] .primary-entry-btn,
+html[data-theme="dark"] #connect:not(:disabled),
+html[data-theme="dark"] #remoteSubmitBtn:not(:disabled) {
+  background: #F8FAFC !important;
+  color: #090E17 !important;
+  border: 1px solid #F8FAFC !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+}
+html[data-theme="dark"] .primary-entry-btn:hover:not(:disabled),
+html[data-theme="dark"] #connect:hover:not(:disabled) {
+  background: #E2E8F0 !important;
+  border-color: #E2E8F0 !important;
+}
+html[data-theme="dark"] button.secondary {
+  background: #152133 !important;
+  color: #E2E8F0 !important;
+  border: 1px solid rgba(148, 179, 214, 0.26) !important;
+}
+html[data-theme="dark"] button.secondary:hover:not(:disabled) {
+  background: #1C2C43 !important;
+  border-color: rgba(148, 179, 214, 0.44) !important;
+  color: #FFFFFF !important;
+}
+
+/* Main Cockpit Cards */
+html[data-theme="dark"] .card {
+  background: #101927 !important;
+  border: 1px solid rgba(148, 179, 214, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.32) !important;
+}
+
+/* Un-box nested boxes inside Connection card for calm, uncluttered cockpit feel */
+html[data-theme="dark"] #connection .message,
+html[data-theme="dark"] #connection .notice {
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 2px solid rgba(56, 189, 248, 0.45) !important;
+  border-radius: 0 !important;
+  padding: 2px 0 2px 10px !important;
+  color: #94A3B8 !important;
+  font-size: 13px !important;
+}
+html[data-theme="dark"] #connection .ble-4g-box,
+html[data-theme="dark"] #connection .road-locator-box {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(148, 179, 214, 0.14) !important;
+  border-radius: 0 !important;
+  padding: 14px 0 2px !important;
+  margin-top: 6px !important;
+}
+
+/* Dark Cockpit Overall Status Bar */
+html[data-theme="dark"] .overall-status-bar {
+  background: #0B121E !important;
+  border: 1px solid rgba(148, 179, 214, 0.15) !important;
+  border-radius: 10px !important;
+}
+html[data-theme="dark"] .overall-status-bar[data-state="normal"] {
+  background: rgba(21, 128, 61, 0.14) !important;
+  border-color: rgba(34, 197, 94, 0.34) !important;
+  border-left: 4px solid #22C55E !important;
+}
+html[data-theme="dark"] .overall-status-bar[data-state="alarm"] {
+  background: rgba(185, 28, 28, 0.18) !important;
+  border-color: rgba(239, 68, 68, 0.45) !important;
+  border-left: 4px solid #EF4444 !important;
+}
+
+/* Dark Mode Illuminated Semicircle Dial Gauge */
+html[data-theme="dark"] .sensor-gauge-card {
+  background: #0D1623 !important;
+  border: 1px solid rgba(148, 179, 214, 0.18) !important;
+}
+html[data-theme="dark"] .sensor-angle-banner {
+  background: #080E18 !important;
+  border: 1px solid rgba(148, 179, 214, 0.15) !important;
+}
+html[data-theme="dark"] .dial-bezel-outer {
+  fill: #1D2B3E !important;
+  stroke: rgba(148, 179, 214, 0.32) !important;
+}
+html[data-theme="dark"] .dial-face-bg {
+  fill: #070C14 !important;
+  stroke: rgba(148, 179, 214, 0.18) !important;
+}
+html[data-theme="dark"] .dial-track {
+  stroke: #1A2638 !important;
+  stroke-width: 9 !important;
+}
+html[data-theme="dark"] .dial-zone-ok {
+  stroke: #22C55E !important;
+  stroke-width: 8.5 !important;
+}
+html[data-theme="dark"] .dial-zone-warn {
+  stroke: #F59E0B !important;
+  stroke-width: 8.5 !important;
+}
+html[data-theme="dark"] .dial-zone-alarm {
+  stroke: #EF4444 !important;
+  stroke-width: 8.5 !important;
+}
+html[data-theme="dark"] .dial-tick-major {
+  stroke: #94A3B8 !important;
+  stroke-width: 1.6 !important;
+}
+html[data-theme="dark"] .dial-tick-minor {
+  stroke: #475569 !important;
+}
+html[data-theme="dark"] .dial-tick-limit,
+html[data-theme="dark"] .dial-limit-line {
+  stroke: #F87171 !important;
+  stroke-width: 2 !important;
+}
+html[data-theme="dark"] .dial-lbl,
+html[data-theme="dark"] .dial-lbl-zero {
+  fill: #CBD5E1 !important;
+}
+html[data-theme="dark"] .dial-lbl-limit {
+  fill: #FCA5A5 !important;
+}
+html[data-theme="dark"] .dial-needle-blade {
+  fill: #F8FAFC !important;
+}
+html[data-theme="dark"] .mini-angle-gauge[data-state="alarm"] .dial-needle-blade {
+  fill: #F87171 !important;
+}
+
+/* Keep muted alarm banner left border consistent (#B91C1C = rgb(185, 28, 28)) in dark mode */
+html[data-theme="dark"] .alarm-banner[data-muted="true"] {
+  background: rgba(153, 27, 27, 0.30) !important;
+  border-color: #DC2626 !important;
+  border-left: 5px solid #B91C1C !important;
+}
+
+/* Dark Fleet Cards & Inputs */
+html[data-theme="dark"] input,
+html[data-theme="dark"] select {
+  background: #0B121E !important;
+  border: 1px solid rgba(148, 179, 214, 0.24) !important;
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] .fleet-truck-card {
+  background: #0D1623 !important;
+  border: 1px solid rgba(148, 179, 214, 0.2) !important;
+}
+html[data-theme="dark"] .fleet-truck-card[data-state="alarm"] {
+  border-left: 4.5px solid #EF4444 !important;
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.10) 0%, #0D1623 72px) !important;
+}
+html[data-theme="dark"] .fleet-truck-card[data-state="normal"] {
+  border-left: 4.5px solid #22C55E !important;
+}

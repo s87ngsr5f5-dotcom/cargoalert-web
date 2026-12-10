@@ -2,7 +2,7 @@ import {connectionHelp} from './compatibility.mjs';
 import {UUID,STATES,FAULTS,parseStatus,parseReply,parseWanReply,isFresh,pruneEvents} from './protocol.mjs?v=6.3';
 import {createAlerts} from './alerts.mjs?v=6.9';
 import {EVENT_TYPES,eventType,normalizeEvents,eventsCSV} from './experience.mjs';
-import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.7';
+import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=7.0';
 import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=6.9';
 import {createTrendChart} from './trend-chart.mjs?v=6.9';
 import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=6.5';
@@ -845,10 +845,10 @@ function renderBle4gUi(){
 
   if(!lineFeedbackText){
     const defaultMsg = demoMode
-      ? '免裝置試用模式下不觸發 4G 實機外送 LINE 訊息。'
+      ? '試用模式下不觸發 4G LINE 外送。'
       : connected
-        ? '藍牙已連線：按「透過 4G 發送 LINE 測試」即可直接命令 ESP32 經由 4G 發送 LINE 測試卡片。'
-        : '連上藍牙後即可直接命令 ESP32 透過 4G 發送 LINE 測試訊息。';
+        ? '藍牙已連線，可透過 4G 發送 LINE 測試卡片。'
+        : '連接藍牙後可透過 4G 發送 LINE 測試。';
     for(const id of ['bleLineFeedback', 'engLineFeedback']){
       const el = $(id);
       if(el){ el.textContent = defaultMsg; el.dataset.error = 'false'; }

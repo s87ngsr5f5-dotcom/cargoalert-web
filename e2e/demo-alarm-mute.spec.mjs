@@ -185,10 +185,11 @@ test('既有功能入口保留：頁籤、3D 貨車、工程診斷、深淺色�
   await page.getByRole('tab', { name: /工程設定與診斷/ }).click();
   await expect(page.locator('[data-tab-panel="engineering"]')).toBeVisible();
 
-  await page.locator('#themeToggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.locator('#themeToggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('#themeToggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   await page.goto('/remote.html');
   await expect(page.locator('#sensorCard1')).toBeVisible();

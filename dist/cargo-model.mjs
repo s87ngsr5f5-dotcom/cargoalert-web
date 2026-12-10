@@ -56,7 +56,7 @@ export const PRESETS = {
 };
 
 const STORAGE_PREFIX = 'cargoalert.model.layout.v1.';
-const THEME_KEY = 'cargoalert.theme.v2';
+const THEME_KEY = 'cargoalert.theme.v3';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const VB_W = 600, VB_H = 420;
 
@@ -72,7 +72,7 @@ export function initThemeToggle(btnId = 'themeToggle') {
     const resolved = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.theme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#12161B' : '#E9ECEF');
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#090E17' : '#F3F6FA');
     const btn = document.getElementById(btnId);
     if (btn) {
       const dark = resolved === 'dark';
@@ -88,8 +88,8 @@ export function initThemeToggle(btnId = 'themeToggle') {
       btn.setAttribute('aria-label', dark ? '淺色 深色 主題切換，目前為深色主題' : '淺色 深色 主題切換，目前為淺色主題');
     }
   };
-  let saved = 'light';
-  try { saved = localStorage.getItem(THEME_KEY) || 'light'; } catch {}
+  let saved = 'dark';
+  try { saved = localStorage.getItem(THEME_KEY) || 'dark'; } catch {}
   apply(saved);
   document.getElementById(btnId)?.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
