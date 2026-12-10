@@ -1,10 +1,10 @@
-// CargoAlert v3.4 Automotive Cockpit Semicircle Dial Gauge (-12° to +12°, ±4° Limit)
+// CargoAlert v3.4 Automotive Cockpit Semicircle Dial Gauge (-12° to +12°, ±3° Limit)
 // 100% vector SVG, metallic bezel, live sweep arc, crisp ticks, zero-lag needle
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CX = 170, CY = 160, R = 116;
 const MAX_DEG = 12; // -12°..+12° -> 1° = 7.5° dial sweep (±4° = wide 60° safe zone)
-const ALARM_DEG = 4;
+const ALARM_DEG = 3;
 const WARN_DEG = 2.5;
 
 function el(tag, attrs = {}, text = null) {

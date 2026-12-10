@@ -25,7 +25,7 @@ export function createTrendChart({
   let points = []; // { ts, a1, a2, thr }
   let events = []; // { id, ts, sensorId, loc, angle, thr, modeLabel }
   let selectedEventId = null;
-  let currentThreshold = 4.0;
+  let currentThreshold = 3.0;
   let currentModeLabel = '一般道路';
   let nextEventId = 1;
   let prevAlarm = [false, false];

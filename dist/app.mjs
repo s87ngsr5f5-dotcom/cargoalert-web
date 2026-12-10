@@ -19,7 +19,7 @@ import {
 const ROAD_KEY = 'cargoalert.roadmode.v1';
 let roadMode = 0;
 try { roadMode = localStorage.getItem(ROAD_KEY) === '1' ? 1 : 0; } catch {}
-const alarmDegNow = () => roadMode === 1 ? 5 : 4;
+const alarmDegNow = () => roadMode === 1 ? 5 : 3;
 const alarmHoldNow = () => roadMode === 1 ? 1200 : 800;
 
 initThemeToggle('themeToggle');
@@ -64,7 +64,7 @@ async function syncSettingsToEsp32(){
   const ok2 = await sendBleSetting(`LOC,2,${sanitizeBleLoc(cargoModel.formatLocation(2))}`);
   const note = $('roadSyncNote');
   if(note && okM && ok1 && ok2){
-    note.textContent = `已同步至 ESP32：${roadMode===1?'顛簸山路(5°/1200ms)':'一般道路(4°/800ms)'} · #1=${sanitizeBleLoc(cargoModel.formatLocation(1))}／#2=${sanitizeBleLoc(cargoModel.formatLocation(2))}`;
+    note.textContent = `已同步至 ESP32：${roadMode===1?'顛簸山路(5°/1200ms)':'一般道路(3°/800ms)'} · #1=${sanitizeBleLoc(cargoModel.formatLocation(1))}／#2=${sanitizeBleLoc(cargoModel.formatLocation(2))}`;
   }
 }
 

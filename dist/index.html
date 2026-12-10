@@ -86,14 +86,14 @@
         <span id="bleState1" class="sensor-state-pill" data-state="no_data">○ 尚無資料</span>
       </div>
       <div class="sensor-angle-banner">
-        <span id="bleMetricLimit1" class="angle-limit-chip">門檻 ±4°</span>
+        <span id="bleMetricLimit1" class="angle-limit-chip">門檻 ±3°</span>
         <strong id="bleAngle1" class="angle-readout-text">—</strong>
         <small id="bleStatusText1" class="angle-status-note">尚未取得讀值</small>
       </div>
       <div class="sensor-reading-row">
         <svg id="bleGauge1" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="一號感知器儀表" data-state="no_data"></svg>
       </div>
-      <div class="risk-meter"><div class="risk-meter-head"><span id="bleRiskLimit1">門檻 4°</span><span id="bleRiskText1">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="bleRiskFill1" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
+      <div class="risk-meter"><div class="risk-meter-head"><span id="bleRiskLimit1">門檻 3°</span><span id="bleRiskText1">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="bleRiskFill1" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
       <div class="sensor-card-foot">
         <span id="bleLastSeen1" class="sensor-last-seen">最後回報：尚無資料</span>
         <span class="sensor-focus-hint">點選定位車斗</span>
@@ -110,14 +110,14 @@
         <span id="bleState2" class="sensor-state-pill" data-state="no_data">○ 尚無資料</span>
       </div>
       <div class="sensor-angle-banner">
-        <span id="bleMetricLimit2" class="angle-limit-chip">門檻 ±4°</span>
+        <span id="bleMetricLimit2" class="angle-limit-chip">門檻 ±3°</span>
         <strong id="bleAngle2" class="angle-readout-text">—</strong>
         <small id="bleStatusText2" class="angle-status-note">尚未取得讀值</small>
       </div>
       <div class="sensor-reading-row">
         <svg id="bleGauge2" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="二號感知器儀表" data-state="no_data"></svg>
       </div>
-      <div class="risk-meter"><div class="risk-meter-head"><span id="bleRiskLimit2">門檻 4°</span><span id="bleRiskText2">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="bleRiskFill2" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
+      <div class="risk-meter"><div class="risk-meter-head"><span id="bleRiskLimit2">門檻 3°</span><span id="bleRiskText2">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="bleRiskFill2" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
       <div class="sensor-card-foot">
         <span id="bleLastSeen2" class="sensor-last-seen">最後回報：尚無資料</span>
         <span class="sensor-focus-hint">點選定位車斗</span>
@@ -324,7 +324,7 @@
       <div class="trend-legend">
         <span class="legend-item"><i class="legend-line s1"></i>一號 #1</span>
         <span class="legend-item"><i class="legend-line s2"></i>二號 #2</span>
-        <span class="legend-item"><i class="legend-line thr"></i><span id="trendThrLabel">門檻 4.0°（一般道路）</span></span>
+        <span class="legend-item"><i class="legend-line thr"></i><span id="trendThrLabel">門檻 3.0°（一般道路）</span></span>
         <span class="legend-item"><i class="legend-dot alarm"></i>鬆脫事件（可點選）</span>
       </div>
     </div>
@@ -343,17 +343,17 @@
   <section class="card roadmode-card" aria-labelledby="roadmode-title">
     <div class="section-head">
       <h2 id="roadmode-title">路況防震門檻（工程參數）</h2>
-      <span id="roadModeBadge" class="pill">4.0° / 800 ms</span>
+      <span id="roadModeBadge" class="pill">3.0° / 800 ms</span>
     </div>
     <div class="road-mode-switch" role="group" aria-label="路況模式">
-      <button id="roadNormal" type="button" class="road-btn" aria-pressed="true"><strong>一般道路</strong><small>4.0° · 800 ms · α 0.45</small></button>
+      <button id="roadNormal" type="button" class="road-btn" aria-pressed="true"><strong>一般道路</strong><small>3.0° · 800 ms · α 0.45</small></button>
       <button id="roadRough" type="button" class="road-btn" aria-pressed="false"><strong>顛簸山路</strong><small>5.0° · 1200 ms · α 0.25</small></button>
     </div>
     <p id="roadSyncNote" class="footnote">EMA 低通濾波抑制坑洞彈跳；連線時切換會寫入 ESP32 保存。</p>
     <div class="thresholds-inline" aria-label="判定門檻">
-      <div><span class="dot normal"></span><strong>正常</strong> <span id="thrNormalTxt">&lt; 4°</span></div>
-      <div><span class="dot warning"></span><strong>確認中</strong> <span id="thrWarnTxt">≥ 4°，未滿 800 ms</span></div>
-      <div><span class="dot alarm"></span><strong>鬆脫</strong> <span id="thrAlarmTxt">≥ 4°，滿 800 ms</span></div>
+      <div><span class="dot normal"></span><strong>正常</strong> <span id="thrNormalTxt">&lt; 3°</span></div>
+      <div><span class="dot warning"></span><strong>確認中</strong> <span id="thrWarnTxt">≥ 3°，未滿 800 ms</span></div>
+      <div><span class="dot alarm"></span><strong>鬆脫</strong> <span id="thrAlarmTxt">≥ 3°，滿 800 ms</span></div>
     </div>
     <div class="meta">
       <div><span>基準設定</span><strong id="baseline">未知</strong></div>

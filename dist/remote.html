@@ -108,14 +108,14 @@
         <span id="sensorState1" class="sensor-state-pill" data-state="no_data">○ 尚無資料</span>
       </div>
       <div class="sensor-angle-banner">
-        <span id="rMetricLimit1" class="angle-limit-chip">門檻 ±4°</span>
+        <span id="rMetricLimit1" class="angle-limit-chip">門檻 ±3°</span>
         <strong id="sensorAngle1" class="angle-readout-text">—</strong>
         <small id="angleGaugeStatus1" class="angle-status-note">尚未取得讀值</small>
       </div>
       <div class="sensor-reading-row">
         <svg id="remoteAngleGauge1" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="一號感知器儀表" data-state="no_data"></svg>
       </div>
-      <div class="risk-meter"><div class="risk-meter-head"><span id="rRiskLimit1">門檻 4°</span><span id="remoteRiskText1">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="remoteRiskFill1" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
+      <div class="risk-meter"><div class="risk-meter-head"><span id="rRiskLimit1">門檻 3°</span><span id="remoteRiskText1">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="remoteRiskFill1" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
       <div class="sensor-card-foot">
         <span id="remoteLastSeen1" class="sensor-last-seen">最後回報：尚無資料</span>
         <span class="sensor-focus-hint">點選定位車斗</span>
@@ -132,14 +132,14 @@
         <span id="sensorState2" class="sensor-state-pill" data-state="no_data">○ 尚無資料</span>
       </div>
       <div class="sensor-angle-banner">
-        <span id="rMetricLimit2" class="angle-limit-chip">門檻 ±4°</span>
+        <span id="rMetricLimit2" class="angle-limit-chip">門檻 ±3°</span>
         <strong id="sensorAngle2" class="angle-readout-text">—</strong>
         <small id="angleGaugeStatus2" class="angle-status-note">尚未取得讀值</small>
       </div>
       <div class="sensor-reading-row">
         <svg id="remoteAngleGauge2" class="mini-angle-gauge" viewBox="0 0 340 212" role="img" aria-label="二號感知器儀表" data-state="no_data"></svg>
       </div>
-      <div class="risk-meter"><div class="risk-meter-head"><span id="rRiskLimit2">門檻 4°</span><span id="remoteRiskText2">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="remoteRiskFill2" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
+      <div class="risk-meter"><div class="risk-meter-head"><span id="rRiskLimit2">門檻 3°</span><span id="remoteRiskText2">—</span></div><svg class="risk-svg" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="risk-bg" width="100" height="6" rx="3"/><rect id="remoteRiskFill2" class="risk-bar" width="0" height="6" rx="3" data-level="ok"/></svg></div>
       <div class="sensor-card-foot">
         <span id="remoteLastSeen2" class="sensor-last-seen">最後回報：尚無資料</span>
         <span class="sensor-focus-hint">點選定位車斗</span>
@@ -429,7 +429,7 @@
     <span><i class="trend-swatch s2"></i>二號 #2</span>
   </div>
   <svg id="remoteTrend" viewBox="0 0 600 170" role="img" aria-label="角度趨勢"></svg>
-  <p id="trendNote" class="footnote">顯示最近 240 筆回報與 ±4° 門檻。</p>
+  <p id="trendNote" class="footnote">顯示最近 240 筆回報與 ±3° 門檻。</p>
 </section>
 </div>
 
@@ -438,10 +438,10 @@
 <section class="card roadmode-card" aria-labelledby="r-roadmode-title">
   <div class="section-head">
     <h2 id="r-roadmode-title">路況防震門檻（工程參數）</h2>
-    <span id="remoteRoadBadge" class="pill">4.0° / 800 ms</span>
+    <span id="remoteRoadBadge" class="pill">3.0° / 800 ms</span>
   </div>
   <div class="road-mode-switch" role="group" aria-label="路況模式">
-    <button id="remoteRoadNormal" type="button" class="road-btn" aria-pressed="true"><strong>一般道路</strong><small>4.0° · 800 ms · α 0.45</small></button>
+    <button id="remoteRoadNormal" type="button" class="road-btn" aria-pressed="true"><strong>一般道路</strong><small>3.0° · 800 ms · α 0.45</small></button>
     <button id="remoteRoadRough" type="button" class="road-btn" aria-pressed="false"><strong>顛簸山路</strong><small>5.0° · 1200 ms · α 0.25</small></button>
   </div>
   <p class="footnote">與即時監測頁共用設定；藍牙或本機頁切換後寫入 ESP32 保存。</p>

@@ -18,7 +18,7 @@ import {
 const ROAD_KEY='cargoalert.roadmode.v1';
 let roadMode=0;
 try{roadMode=localStorage.getItem(ROAD_KEY)==='1'?1:0;}catch{}
-let ALARM_THRESHOLD_DEG=roadMode===1?5:4;
+let ALARM_THRESHOLD_DEG=roadMode===1?5:3;
 const alarmHoldNow=()=>roadMode===1?1200:800;
 
 initThemeToggle('themeToggle');
@@ -1535,7 +1535,7 @@ $('remoteVoiceToggle')?.addEventListener('click',()=>{
 
 function setRemoteRoadMode(next){
  roadMode=next===1?1:0;
- ALARM_THRESHOLD_DEG=roadMode===1?5:4;
+ ALARM_THRESHOLD_DEG=roadMode===1?5:3;
  try{localStorage.setItem(ROAD_KEY,String(roadMode));}catch{}
  buildDialGauge(document.getElementById('remoteAngleGauge1'),'remoteDial1',ALARM_THRESHOLD_DEG);
  buildDialGauge(document.getElementById('remoteAngleGauge2'),'remoteDial2',ALARM_THRESHOLD_DEG);
@@ -1553,7 +1553,7 @@ $('remoteExportPreTrip')?.addEventListener('click',()=>{
   'CargoAlert 4G 雲端出車前安檢紀錄（Pre-Trip Check）',
   `檢查時間：${now.toLocaleString('zh-TW',{hour12:false})}`,
   `模式：${demoMode?'免裝置試用（模擬・未發送）':device||'未登入'}`,
-  `路況防震模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（4.0° / 800ms）'}`,
+  `路況防震模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（3.0° / 800ms）'}`,
   `1. 感知器自檢：${$('rPtSensorsText')?.textContent||'—'}（#1 ${fmt(s1)} / #2 ${fmt(s2)}）`,
   `2. 束帶實體已檢查：${$('rPtPhysicalText')?.textContent||'—'}`,
   `3. 4G 回報：${$('rPtWanText')?.textContent||'—'}`,

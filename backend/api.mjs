@@ -8,7 +8,7 @@ const WAN_STATES=new Set(['idle','wifi_connecting','uart_unconfirmed','configura
 const WAN_ERRORS=new Set(['none','uart_unconfirmed','configuration_error','uart_no_response','sim_not_ready','sim_pin_required','sim_puk_required','apn_setup_failed','pin_policy_failed','uart_setup_failed','ppp_start_failed','modem_check_failed','network_not_registered','data_call_failed','ip_timeout','data_path_failed','modem_mismatch','network_retry','dns_resolution_failed','tls_handshake_failed','tls_certificate_failed','https_transport_failed']);
 const SIM_STATES=new Set(['unknown','ready','pin_required','puk_required','missing','not_ready']);
 const LINE_PHASES=new Set(['waiting','sending','retrying','accepted','failed','waiting_network','waiting_clock','queued','cooling','invalid_settings','expired']);
-const ALARM_THRESHOLD_DEG=4;
+const ALARM_THRESHOLD_DEG=3;
 const MAX_BYTES=24576;
 const VIEW_SESSION_COOKIE='cargoalert_view';
 const VIEW_SESSION_TTL_MS=30*24*60*60*1000;
@@ -94,7 +94,7 @@ function sample(s,maxUptime){
  if(!s.valid){if(s.state!=='sensor_error'||s.delta!==null)fail('invalid sensor must not be normal');}
  else if(!s.calibrated){if(s.state!=='uncalibrated'||s.delta!==null||s.fault!==0)fail('uncalibrated sample inconsistent');}
  else if(!Number.isFinite(s.delta)||Math.abs(s.delta)>180||s.fault!==0||['sensor_error','uncalibrated'].includes(s.state))fail('invalid calibrated angle');
- else if(s.state==='alarm'&&Math.abs(s.delta)<ALARM_THRESHOLD_DEG)fail('alarm angle must be at least 4 degrees');
+ else if(s.state==='alarm'&&Math.abs(s.delta)<ALARM_THRESHOLD_DEG)fail('alarm angle must be at least 3 degrees');
  const out={uptimeMs:s.uptimeMs,valid:s.valid,calibrated:s.calibrated,state:s.state,fault:s.fault,delta:s.delta};
  if(s.sensorId!==undefined){
   if(!int(s.sensorId,0,4))fail('invalid sensorId');
@@ -264,7 +264,7 @@ function buildLinePushMessage(cfg,row,event,nowMs){
  const displayText=isTest?'我已收到測試通知':`我已收到【${posText}】警報`;
  const bodyRows=[
   {type:'text',text:`車輛：${cfg.name||cfg.id}`,size:'sm',color:'#181c20',wrap:true},
-  ...(isTest?[{type:'text',text:'狀態：遠端連線測試正常',size:'sm',weight:'bold',color:'#1e5aa8'}]:[{type:'text',text:`偏移：${deltaText}`,size:'md',weight:'bold',color:'#c81e1e'}]),
+  ...(isTest?[{type:'text',text:'狀態：遠端連線測試正常',size:'sm',weight:'bold',color:'#1e5aa8'}]:[{type:'text',text:`偏移：${deltaText}（門檻 ${ALARM_THRESHOLD_DEG}.0°）`,size:'md',weight:'bold',color:'#c81e1e'}]),
   {type:'text',text:`時間：${clockStr}`,size:'sm',color:'#525b66'},
   ...(roadName?[{type:'text',text:`路段：${roadName}`,size:'sm',color:'#181c20',wrap:true}]:[]),
   ...(delayed?[{type:'text',text:'※ 延遲補傳紀錄',size:'xs',color:'#b45309'}]:[]),
