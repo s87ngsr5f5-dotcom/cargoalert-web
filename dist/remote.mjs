@@ -1166,7 +1166,7 @@ function computeFleetEntries(){
   const lineText=latestLine?`${describeLineDelivery(latestLine.lineDeliveryState,latestLine.acceptedMs).text}｜${describeHumanAck(latestLine.ackState,latestLine.ackMs).text}`:'尚無警報紀錄';
   list.push({
    id:device,name:snapshot.name||device,simulated:false,active:true,
-   roadName:snapshot.snapshot?.geo?.roadName||currentRemoteRoad.roadName||'尚未標註附近路段',
+   roadName:snapshot.snapshot?.geo?.roadName||'車輛端未回報路段',
    d1:s1?.delta??null,d2:s2?.delta??null,status:st,
    ageText:snapshot.receivedMs?`${formatRelativeAge(snapshot.receivedMs)}${snapshot.stale&&hasLastAlarm?'（逾時・未解除鬆脫）':''}`:'尚無回報',
    lineText,
@@ -1182,7 +1182,7 @@ function computeFleetEntries(){
   const st=hasLastAlarm?'alarm':(!sd||sd.stale)?'stale':'normal';
   list.push({
    id:item.id,name:item.name||item.id,simulated:false,active:false,
-   roadName:sd?.snapshot?.geo?.roadName||'尚未標註附近路段',
+   roadName:sd?.snapshot?.geo?.roadName||'車輛端未回報路段',
    d1:s1?.delta??null,d2:s2?.delta??null,status:st,
    ageText:item.error?`讀取失敗（${item.error}）`:(sd?.receivedMs?`${formatRelativeAge(sd.receivedMs)}${sd.stale&&hasLastAlarm?'（逾時・未解除鬆脫）':''}`:'尚未更新'),
    lineText:sd?.latestLineAlert?`${describeLineDelivery(sd.latestLineAlert.lineDeliveryState,sd.latestLineAlert.acceptedMs).text}｜${describeHumanAck(sd.latestLineAlert.ackState,sd.latestLineAlert.ackMs).text}`:'尚無警報紀錄',

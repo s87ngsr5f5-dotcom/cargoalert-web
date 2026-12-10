@@ -177,11 +177,11 @@
     <p id="bleLineFeedback" class="footnote" role="status" aria-live="polite">連接藍牙後可觸發 ESP32 發送 4G LINE 測試。</p>
   </div>
 
-  <!-- 事發附近路段紀錄設定 -->
-  <div class="road-locator-box" aria-label="事發附近路段定位">
+  <!-- 車內藍牙端定位（紀錄貨車真實鬆脫位置） -->
+  <div class="road-locator-box" aria-label="車內藍牙端定位">
     <div class="road-locator-head">
-      <strong>目前行駛路段</strong>
-      <button id="bleLocateRoadBtn" type="button" class="secondary road-locate-btn">偵測附近路名</button>
+      <strong>車內藍牙定位（紀錄貨車真實鬆脫位置）</strong>
+      <button id="bleLocateRoadBtn" type="button" class="secondary road-locate-btn">定位目前位置</button>
     </div>
     <div class="road-locator-controls">
       <select id="bleRoadPreset" aria-label="快速選擇附近路段">
@@ -189,7 +189,7 @@
       </select>
       <input id="bleRoadInput" type="text" maxlength="64" placeholder="例：國道 1 號 台中交流道附近">
     </div>
-    <p id="bleRoadStatus" class="footnote">未設定路段；鬆脫時將自動寫入事件紀錄。</p>
+    <p id="bleRoadStatus" class="footnote">行駛時由車內手機定位，鬆脫發生當下自動留下真實位置與地圖紀錄。</p>
   </div>
 
   <section id="iphoneHelp" class="alt-connect-box" aria-labelledby="iphone-help-title" hidden>
