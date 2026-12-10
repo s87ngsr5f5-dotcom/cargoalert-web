@@ -575,24 +575,34 @@ async function pendingCommand(db,id,boot,generation,now,notificationOwner='backe
   const target=x.event_id.slice('cmd:recalibrate:'.length)||'all';
   return {id:x.id,type:'recalibrate',target,expiresMs:x.expires_ms};
  }
+ if(x.event_id==='cmd:line_test'){
+  if(!s?.remoteLineTest)return null;
+  return {id:x.id,type:'line_test',expiresMs:x.expires_ms};
+ }
  if(notificationOwner==='device'||!s?.remoteLineTest||s.networkMode!=='4G')return null;
  return {id:x.id,type:'line_test',expiresMs:x.expires_ms};
 }
 async function remoteCommand(request,env,cfg,id,action,now,deps,ctx){
- if(cfg.notificationOwner==='device'&&action==='line-test')fail('device owns notifications; use local t test',409);
  const clock=now();await expireCommands(env.DB,id,clock);
  if(action==='commands'){
   const rows=await all(env.DB,'SELECT c.id,c.requested_ms,c.expires_ms,c.state,c.event_id,o.state AS line_state,o.http FROM remote_commands c LEFT JOIN outbox o ON o.event_id=c.event_id WHERE c.device_id=? ORDER BY c.requested_ms DESC,c.id DESC LIMIT 10',id);
   const commands=rows.map(r=>{
    const isRecal=typeof r.event_id==='string'&&(r.event_id.startsWith('cmd:recalibrate:')||r.event_id.startsWith('res:recalibrate:'));
-   let type='line_test',target='all',result=null;
+   const isDeviceLine=typeof r.event_id==='string'&&(r.event_id==='cmd:line_test'||r.event_id.startsWith('res:line_test:'));
+   let type='line_test',target='all',result=null,lineState=r.line_state;
    if(isRecal){
     type='recalibrate';
     const parts=r.event_id.split(':');
     target=parts[2]||'all';
     if(parts[0]==='res')result=parts[3]||null;
+   }else if(isDeviceLine){
+    type='line_test';
+    if(r.event_id.startsWith('res:line_test:')){
+     result=r.event_id.split(':')[2]||'OK';
+     lineState='device_owned';
+    }
    }
-   return {...r,type,target,result};
+   return {...r,line_state:lineState,type,target,result};
   });
   return json({commands,phoneDelivery:'unknown'});
  }
@@ -623,6 +633,18 @@ async function remoteCommand(request,env,cfg,id,action,now,deps,ctx){
   const d=await first(env.DB,'SELECT * FROM devices WHERE device_id=?',id),s=d?.snapshot?JSON.parse(d.snapshot):null;
   if(!s||clock-d.received_ms>60000||s.sampleAgeMs+clock-d.received_ms>60000)fail('device offline or stale; no command queued',409);
   if(!s.remoteLineTest)fail('firmware upgrade required for remote LINE test',409);
+  if(cfg.notificationOwner==='device'){
+   await stmt(env.DB,`INSERT OR IGNORE INTO remote_commands(id,device_id,boot_id,session_gen,requested_ms,expires_ms,event_id)
+    SELECT ?,d.device_id,d.boot_id,d.active_gen,?,?,'cmd:line_test' FROM devices d
+    WHERE d.device_id=? AND d.boot_id=? AND d.active_gen=? AND d.received_ms>?
+    AND json_extract(d.snapshot,'$.sampleAgeMs')+?-d.received_ms<=60000
+    AND json_extract(d.snapshot,'$.remoteLineTest')=1
+    AND NOT EXISTS(SELECT 1 FROM remote_commands WHERE device_id=? AND (event_id IS NULL OR event_id LIKE '%line_test%') AND (requested_ms>? OR (state='queued' AND expires_ms>?)))`,
+    p.requestId,clock,clock+120000,id,d.boot_id,d.active_gen,clock-60000,clock,id,clock-30000,clock).run();
+   const row=await first(env.DB,'SELECT * FROM remote_commands WHERE id=? AND device_id=?',p.requestId,id);
+   if(!row)fail('test cooldown or device state changed; retry later',429);
+   return json({ok:true,id:row.id,state:row.state,expiresMs:row.expires_ms,simulation:!!cfg.simulation,owner:'device'});
+  }
   if(s.networkMode!=='4G')fail('device must report through 4G',409);
   await stmt(env.DB,`INSERT OR IGNORE INTO remote_commands(id,device_id,boot_id,session_gen,requested_ms,expires_ms)
    SELECT ?,d.device_id,d.boot_id,d.active_gen,?,? FROM devices d
@@ -648,6 +670,17 @@ async function remoteCommand(request,env,cfg,id,action,now,deps,ctx){
   const nextState=result==='OK'?'executed':'failed';
   await stmt(env.DB,'UPDATE remote_commands SET state=?,event_id=? WHERE id=? AND device_id=? AND state=\'queued\'',nextState,`res:recalibrate:${target}:${result}`,p.id,id).run();
   return json({ok:true,type:'recalibrate',target,state:nextState,result});
+ }
+ const isDeviceLine=command.event_id==='cmd:line_test'||(typeof command.event_id==='string'&&command.event_id.startsWith('res:line_test:'));
+ if(isDeviceLine){
+  if(command.state==='executed'||command.state==='failed')return json({ok:true,state:command.state,duplicate:true});
+  if(command.state!=='queued'||command.expires_ms<=clock)fail('command expired or cancelled',409);
+  const d=await first(env.DB,'SELECT * FROM devices WHERE device_id=?',id);
+  if(!d||d.boot_id!==p.bootId||d.active_gen!==p.sessionGeneration||command.boot_id!==p.bootId||command.session_gen!==p.sessionGeneration)fail('inactive boot session',409);
+  const result=typeof p.result==='string'&&/^[A-Za-z0-9_-]{1,16}$/.test(p.result)?p.result:'OK';
+  const nextState=result==='OK'?'executed':'failed';
+  await stmt(env.DB,'UPDATE remote_commands SET state=?,event_id=? WHERE id=? AND device_id=? AND state=\'queued\'',nextState,`res:line_test:${result}`,p.id,id).run();
+  return json({ok:true,type:'line_test',state:nextState,result,owner:'device',phoneDelivery:'unknown'});
  }
  if(cfg.notificationOwner==='device')fail('device owns notifications; use local t test',409);
  if(p.networkMode!=='4G')fail('invalid 4G command acknowledgement');

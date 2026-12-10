@@ -1,4 +1,4 @@
-import {createRemoteLineControl} from './remote-control.mjs';
+import {createRemoteLineControl} from './remote-control.mjs?v=6.4';
 import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.2';
 import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=3.6';
 import {scheduleAlarmTonePattern,buildAlarmVoiceText,speakAlarmChinese,stopVoiceSpeech} from './alerts.mjs?v=4.0';

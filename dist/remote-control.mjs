@@ -5,17 +5,17 @@ export function createRemoteLineControl({context,get}){
  let busy=false,run=0,commands=[],requestId='',requested=false,cooldown=0,watchId='';
  const key=$('remoteControlKey'),button=$('remoteLineTest'),message=$('remoteControlMessage'),dialog=$('lineTestDialog');
  function reason(){const {token,authMode,snapshot:s,lastResponseAt}=context();if((!token&&authMode!=='cookie')||!s)return '先登入或載入裝置狀態。';
-  if(s.notificationOwner==='device'||s.snapshot?.notificationOwner==='device')return '此裝置由 ESP32 直接發送 LINE，避免重複通知；網站遠端測試停用，請在裝置端使用序列埠 t 測試。';
-  if(s.stale||Date.now()-lastResponseAt+s.serverMs-s.receivedMs>60000)return '裝置資料過期／離線；先排除 4G 連線問題。';
-  if(!s.snapshot?.remoteLineTest)return '需燒錄支援雲端命令之韌體，並收到首次回報，才能操作。';
-  if(s.snapshot.networkMode!=='4G')return '裝置目前不是透過 4G 回報，不能進行此測試。';
+  const deviceOwned=s.notificationOwner==='device'||s.snapshot?.notificationOwner==='device';
+  if(s.stale||Date.now()-lastResponseAt+s.serverMs-s.receivedMs>60000)return '裝置資料過期／離線；先確認 ESP32 4G／網路已連線並回報。';
+  if(!s.snapshot?.remoteLineTest)return '需燒錄新版 ESP32 韌體並收到首次回報，才能遠端觸發 LINE 測試。';
+  if(!deviceOwned&&s.snapshot.networkMode!=='4G')return '裝置目前不是透過 4G 回報，不能進行此測試。';
   if(!s.remoteControlEnabled)return '這台裝置尚未設定獨立控制金鑰。';
-  if(commands.some(c=>c.state==='queued'&&c.expires_ms>Date.now()+(s.serverMs-lastResponseAt)))return '已有命令等待裝置，請勿重複發送。';
-  if(Date.now()<cooldown)return '測試冷卻中，至少間隔 60 秒。';
-  if(!/^[A-Za-z0-9_-]{32,128}$/.test(key.value.trim()))return '輸入裝置專屬控制金鑰（不記住）；唯讀登入與查看金鑰皆不能發送測試。';
+  if(commands.some(c=>c.type!=='recalibrate'&&c.state==='queued'&&c.expires_ms>Date.now()+(s.serverMs-lastResponseAt)))return '已有命令等待裝置，請勿重複發送。';
+  if(Date.now()<cooldown)return '測試冷卻中，請稍候再試。';
+  if(!/^[A-Za-z0-9_-]{32,128}$/.test(key.value.trim()))return '輸入控制金鑰（32 字元以上）即可解鎖發送。';
   return '';
  }
- function render(){const {snapshot:s}=context(),deviceOwned=s?.notificationOwner==='device'||s?.snapshot?.notificationOwner==='device';const pill=$('remoteControlModePill');if(pill)pill.textContent=deviceOwned?'裝置直發 LINE':'實際發送';const why=reason();button.disabled=busy||!!why;button.textContent=busy?'正在提交…':deviceOwned?'由 ESP32 裝置直接推播 LINE':'透過 4G 發送 LINE 測試';$('remoteControlHint').textContent=why||'可測試；通知會傳給後端已綁定的 LINE 收件人。';}
+ function render(){const {snapshot:s}=context(),deviceOwned=s?.notificationOwner==='device'||s?.snapshot?.notificationOwner==='device';const pill=$('remoteControlModePill');if(pill)pill.textContent=deviceOwned?'裝置直發 · 雲端觸發':'實際發送';const why=reason();button.disabled=busy||!!why;button.textContent=busy?'正在提交…':'透過 4G 發送 LINE 測試';$('remoteControlHint').textContent=why||(deviceOwned?'已就緒：將透過雲端派發命令給 ESP32，由裝置端直接發送 LINE 測試通知。':'可測試；通知會傳給後端已綁定的 LINE 收件人。');}
  function list(){const root=$('remoteCommands');root.replaceChildren();for(const c of commands){const p=document.createElement('p');p.textContent=`${new Date(c.requested_ms).toLocaleString('zh-TW')} · ${c.line_state?LINE[c.line_state]||'LINE 結果未知':LABEL[c.state]||'狀態未知'}${c.http?' · HTTP '+c.http:''}`;root.append(p);}}
  async function refresh(){const mine=run,{snapshot:s}=context();if(s?.notificationOwner==='device'&&!s?.remoteControlEnabled){commands=[];$('remoteCommands').replaceChildren();render();return;}try{const r=await get('commands');const data=await r.json();if(mine!==run)return;commands=data.commands||[];const watched=commands.find(c=>c.id===watchId);if(watched)message.textContent=watched.line_state?(LINE[watched.line_state]||'LINE 結果未知'):(LABEL[watched.state]||'命令狀態未知');list();render();}catch{if(mine===run){commands=[];$('remoteCommands').textContent='命令紀錄暫時無法讀取。';render();}}}
  button.addEventListener('click',()=>{if(reason()||busy)return;dialog.showModal();});
