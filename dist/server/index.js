@@ -521,7 +521,7 @@ export async function api(request,env,ctx={},deps={}){
      ackState:latestRow.ack_ms?'acknowledged':'unacknowledged',ackMs:latestRow.ack_ms??null,ackBy:maskUserId(latestRow.ack_by)
     };
    }
-   return json({deviceId:id,name:cfg.name||id,simulation:!!cfg.simulation,snapshot:s,receivedMs:d?.received_ms??null,deviceReportedAt:d?.received_ms??null,deviceDataAgeMs:d?.received_ms==null?null:Math.max(0,now()-d.received_ms),serverMs:now(),staleSeconds,stale,displayState:stale?'stale':s.state,phoneDelivery:'unknown',notificationOwner:owner,latestLineAlert,latestAckMs:latestAckRow?.latest_ack_ms??null,webhookConfigured:!!env.LINE_CHANNEL_SECRET,lineConfigured:!!env.LINE_CHANNEL_ACCESS_TOKEN,remoteControlEnabled:owner!=='device'&&!!controlHash(env,id),recalibrateRequiresControlKey:!!controlHash(env,id),authMode:authResult.authMode,readOnlySession:authResult.authMode==='cookie'});
+   return json({deviceId:id,name:cfg.name||id,simulation:!!cfg.simulation,snapshot:s,receivedMs:d?.received_ms??null,deviceReportedAt:d?.received_ms??null,deviceDataAgeMs:d?.received_ms==null?null:Math.max(0,now()-d.received_ms),serverMs:now(),staleSeconds,stale,displayState:stale?'stale':s.state,phoneDelivery:'unknown',notificationOwner:owner,latestLineAlert,latestAckMs:latestAckRow?.latest_ack_ms??null,webhookConfigured:!!env.LINE_CHANNEL_SECRET,lineConfigured:!!env.LINE_CHANNEL_ACCESS_TOKEN,remoteControlEnabled:!!controlHash(env,id)&&(owner!=='device'||!!s?.remoteLineTest),recalibrateRequiresControlKey:!!controlHash(env,id),authMode:authResult.authMode,readOnlySession:authResult.authMode==='cookie'});
   }
   if(action==='events'||action==='events.csv'){
    await ensureAckTable(env.DB);
