@@ -1,5 +1,6 @@
 // CargoAlert v6.1 — Nearby Road Locator (Human-readable Taiwan Road Names, Never Raw Coords)
 // & Lightweight Workspace Tab Menu Controller
+import {apiUrl} from './api-base.mjs?v=6.5';
 
 export const DEMO_ROADS = [
   { roadName: '國道 1 號 台中交流道（臺灣大道）附近', lat: 24.1788, lng: 120.6352 },
@@ -97,7 +98,7 @@ export async function locateNearbyRoad({ allowWorkerApi = true } = {}) {
 
   if (allowWorkerApi) {
     try {
-      const res = await fetch(`./api/v1/geocode?lat=${encodeURIComponent(lat.toFixed(5))}&lng=${encodeURIComponent(lng.toFixed(5))}`, {
+      const res = await fetch(apiUrl(`/api/v1/geocode?lat=${encodeURIComponent(lat.toFixed(5))}&lng=${encodeURIComponent(lng.toFixed(5))}`), {
         cache: 'no-store',
         signal: AbortSignal.timeout(4500),
       });

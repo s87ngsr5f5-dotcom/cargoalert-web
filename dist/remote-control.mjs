@@ -1,3 +1,4 @@
+import {apiUrl,API_CREDENTIALS} from './api-base.mjs?v=6.5';
 const $=id=>document.getElementById(id);
 const LABEL={queued:'等待 ESP32 經 4G 取得命令',executed:'ESP32 已經 4G 確認；等待 LINE 處理',expired:'命令已逾期，沒有執行',cancelled:'裝置已重啟，命令已取消'};
 const LINE={pending:'等待後端發送',sending:'LINE API 請求中',retry:'LINE 傳送待重試',accepted:'LINE 已受理（不等於已送達或已讀）',failed:'發送失敗',unknown:'結果未知',not_configured:'後端 LINE 設定未完成',expired:'通知已超過期限',simulation_skipped:'未外送（展示模式）',device_owned:'由裝置直接推播 LINE；是否讀知以人員確認為準'};
@@ -23,7 +24,7 @@ export function createRemoteLineControl({context,get}){
  $('confirmLineTest').addEventListener('click',async()=>{
   if(reason()||busy){dialog.close();return;}dialog.close();busy=true;render();const mine=run,{device}=context(),control=key.value.trim();
   if(!requestId||!requested)requestId=crypto.randomUUID();requested=true;watchId='';
-  try{const r=await fetch(`/api/v1/devices/${encodeURIComponent(device)}/line-test`,{method:'POST',headers:{Authorization:'Bearer '+control,'Content-Type':'application/json'},body:JSON.stringify({requestId}),cache:'no-store',signal:AbortSignal.timeout(8000)});const data=await r.json();if(mine!==run)return;
+  try{const r=await fetch(apiUrl(`/api/v1/devices/${encodeURIComponent(device)}/line-test`),{method:'POST',headers:{Authorization:'Bearer '+control,'Content-Type':'application/json'},credentials:API_CREDENTIALS,body:JSON.stringify({requestId}),cache:'no-store',signal:AbortSignal.timeout(8000)});const data=await r.json();if(mine!==run)return;
    if(!r.ok){if(r.status<500){requested=false;requestId='';}throw Error(r.status===401?'控制金鑰不正確；查看金鑰不能發送通知。':r.status===429?'已有測試命令或仍在 60 秒冷卻期。':r.status===409?'裝置離線、由裝置直發 LINE 或不是 4G 連線，沒有建立命令。':'提交失敗，請稍後檢查命令紀錄。');}
    cooldown=Date.now()+60000;watchId=data.id;message.textContent=data.state==='queued'?'命令已排入；等待 ESP32 經 4G 取得並確認，尚未代表 LINE 已送出。':LABEL[data.state]||'請查看命令紀錄。';requested=false;requestId='';key.value='';await refresh();
   }catch(e){if(mine===run)message.textContent=e.message+' 網路逾時時先查看紀錄，重試會沿用同一命令編號。';}

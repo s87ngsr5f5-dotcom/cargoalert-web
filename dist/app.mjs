@@ -5,7 +5,7 @@ import {EVENT_TYPES,eventType,normalizeEvents,eventsCSV} from './experience.mjs'
 import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.2';
 import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=3.6';
 import {createTrendChart} from './trend-chart.mjs?v=3.8';
-import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=6.1';
+import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=6.5';
 import {
   statusBadgeText,
   formatRelativeAge,

@@ -1,8 +1,9 @@
-import {createRemoteLineControl} from './remote-control.mjs?v=6.4';
+import {createRemoteLineControl} from './remote-control.mjs?v=6.5';
+import {apiUrl,API_CREDENTIALS} from './api-base.mjs?v=6.5';
 import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=6.2';
 import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=3.6';
 import {scheduleAlarmTonePattern,buildAlarmVoiceText,speakAlarmChinese,stopVoiceSpeech} from './alerts.mjs?v=4.0';
-import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=6.1';
+import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=6.5';
 import {
   statusBadgeText,
   statusLabel,
@@ -687,7 +688,7 @@ function disconnected(message){
 async function get(action){
  if(staticHost)throw Object.assign(Error('目前為靜態公開展示站點，請前往正式 4G 控制台連線'),{status:0,staticHost:true});
  const headers=token?{Authorization:'Bearer '+token}:{};
- const response=await fetch(`/api/v1/devices/${encodeURIComponent(device)}/${action}`,{headers,credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)});
+ const response=await fetch(apiUrl(`/api/v1/devices/${encodeURIComponent(device)}/${action}`),{headers,credentials:API_CREDENTIALS,cache:'no-store',signal:AbortSignal.timeout(8000)});
  if(!response.ok)throw Object.assign(Error(response.status===401?'登入已逾期、撤銷或查看金鑰不正確':response.status===403?'唯讀登入無此操作權限':response.status===503?'後端尚未完成資料庫設定':`雲端讀取失敗（HTTP ${response.status}）`),{status:response.status});
  return response;
 }
@@ -1088,7 +1089,7 @@ async function refreshRealFleet(){
  if(staticHost||demoMode)return;
  await Promise.all(realFleet.map(async item=>{
   try{
-   const r=await fetch(`/api/v1/devices/${encodeURIComponent(item.id)}/status`,{headers:{Authorization:'Bearer '+item.token},cache:'no-store',signal:AbortSignal.timeout(6000)});
+   const r=await fetch(apiUrl(`/api/v1/devices/${encodeURIComponent(item.id)}/status`),{headers:{Authorization:'Bearer '+item.token},credentials:API_CREDENTIALS,cache:'no-store',signal:AbortSignal.timeout(6000)});
    if(!r.ok)throw new Error(`HTTP ${r.status}`);
    item.statusData=await r.json();
    item.name=item.statusData.name||item.name||item.id;
@@ -1252,7 +1253,7 @@ $('fleetAddForm')?.addEventListener('submit',async e=>{
  }
  if(msg)msg.textContent='正在驗證該車查看金鑰…';
  try{
-  const r=await fetch(`/api/v1/devices/${encodeURIComponent(id)}/status`,{headers:{Authorization:'Bearer '+key},cache:'no-store',signal:AbortSignal.timeout(7000)});
+  const r=await fetch(apiUrl(`/api/v1/devices/${encodeURIComponent(id)}/status`),{headers:{Authorization:'Bearer '+key},credentials:API_CREDENTIALS,cache:'no-store',signal:AbortSignal.timeout(7000)});
   if(!r.ok)throw new Error(r.status===401?'裝置識別碼或查看金鑰不正確':`驗證失敗（HTTP ${r.status}）`);
   const statusData=await r.json();
   const idx=realFleet.findIndex(x=>x.id===id);
@@ -1486,9 +1487,10 @@ $('remoteRecalBtn')?.addEventListener('click',async()=>{
  setRecalStage('送出中','wait');
  setRecalStatus(`正在排入【${who}】遠端歸零命令…`,'wait');
  try{
-  const r=await fetch(`/api/v1/devices/${encodeURIComponent(device)}/recalibrate`,{
+  const r=await fetch(apiUrl(`/api/v1/devices/${encodeURIComponent(device)}/recalibrate`),{
    method:'POST',
    headers:{Authorization:'Bearer '+authKey,'Content-Type':'application/json'},
+   credentials:API_CREDENTIALS,
    body:JSON.stringify({requestId,target}),
    signal:AbortSignal.timeout(8000),
   });
@@ -1592,7 +1594,7 @@ async function forgetCurrentDevice(){
  clearTimeout(timer);
  try{
   if(!staticHost){
-   await fetch('/api/v1/auth/view-session',{method:'DELETE',credentials:'same-origin',signal:AbortSignal.timeout(6000)});
+   await fetch(apiUrl('/api/v1/auth/view-session'),{method:'DELETE',credentials:API_CREDENTIALS,signal:AbortSignal.timeout(6000)});
   }
  }catch{}
  clearProtectedData();
@@ -1624,10 +1626,10 @@ $('remoteLogin').addEventListener('submit',async e=>{
  $('remoteMessage').textContent=wantRemember?'正在驗證金鑰並建立 30 天唯讀登入…':'正在驗證金鑰並讀取 4G 狀態…';
  try{
   if(wantRemember){
-   const r=await fetch('/api/v1/auth/view-session',{
+   const r=await fetch(apiUrl('/api/v1/auth/view-session'),{
     method:'POST',
     headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-    credentials:'same-origin',
+    credentials:API_CREDENTIALS,
     body:JSON.stringify({deviceId:id}),
     signal:AbortSignal.timeout(8000),
    });
@@ -1644,15 +1646,15 @@ $('remoteLogin').addEventListener('submit',async e=>{
    clearTimeout(timer);poll(++generation);
   }else{
    // Verify first before saving to same-tab sessionStorage
-   const r=await fetch(`/api/v1/devices/${encodeURIComponent(id)}/status`,{
+   const r=await fetch(apiUrl(`/api/v1/devices/${encodeURIComponent(id)}/status`),{
     headers:{Authorization:'Bearer '+key},
-    credentials:'same-origin',
+    credentials:API_CREDENTIALS,
     cache:'no-store',
     signal:AbortSignal.timeout(8000),
    });
    if(!r.ok)throw Object.assign(Error(r.status===401?'裝置識別碼或查看金鑰不正確':`雲端驗證失敗（HTTP ${r.status}）`),{status:r.status});
    // Clear any previous remembered cookie if switching to non-remembered login
-   try{await fetch('/api/v1/auth/view-session',{method:'DELETE',credentials:'same-origin',signal:AbortSignal.timeout(4000)});}catch{}
+   try{await fetch(apiUrl('/api/v1/auth/view-session'),{method:'DELETE',credentials:API_CREDENTIALS,signal:AbortSignal.timeout(4000)});}catch{}
    clearProtectedData();
    device=id;token=key;authMode='bearer';rememberExpiresMs=null;switchingDevice=false;
    saveSession();
@@ -1689,7 +1691,7 @@ $('remoteCsv').addEventListener('click',async()=>{
 async function restoreRememberedCookieSession(attempt=1){
  if(staticHost||demoMode||hasRemoteAuth())return;
  try{
-  const r=await fetch('/api/v1/auth/view-session',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(6000)});
+  const r=await fetch(apiUrl('/api/v1/auth/view-session'),{credentials:API_CREDENTIALS,cache:'no-store',signal:AbortSignal.timeout(6000)});
   if(r.ok){
    const data=await r.json();
    if(data&&data.authenticated&&/^[a-zA-Z0-9_-]{1,48}$/.test(data.deviceId)){
@@ -1721,7 +1723,7 @@ async function restoreRememberedCookieSession(attempt=1){
 async function initRemoteHostAndSession(){
  let healthOk=false,healthData=null;
  try{
-  const r=await fetch('/api/v1/health',{cache:'no-store',signal:AbortSignal.timeout(4000)});
+  const r=await fetch(apiUrl('/api/v1/health'),{cache:'no-store',signal:AbortSignal.timeout(4000)});
   const ct=r.headers.get('content-type')||'';
   if(ct.includes('application/json')){
    const d=await r.json();

@@ -12,6 +12,26 @@ const ALARM_THRESHOLD_DEG=3;
 const MAX_BYTES=24576;
 const VIEW_SESSION_COOKIE='cargoalert_view';
 const VIEW_SESSION_TTL_MS=30*24*60*60*1000;
+const ALLOWED_CORS_ORIGINS=new Set(['https://s87ngsr5f5-dotcom.github.io']);
+function corsHeadersFor(req,url){
+ const origin=req.headers.get('Origin')||'';
+ if(!origin||origin===url.origin)return {};
+ if(!ALLOWED_CORS_ORIGINS.has(origin))return null;
+ return {
+  'Access-Control-Allow-Origin':origin,
+  'Access-Control-Allow-Credentials':'true',
+  'Access-Control-Allow-Methods':'GET, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers':'Authorization, Content-Type',
+  'Access-Control-Max-Age':'86400',
+  'Vary':'Origin',
+ };
+}
+function withCors(res,cors){
+ if(!cors||!Object.keys(cors).length)return res;
+ const h=new Headers(res.headers);
+ for(const [k,v] of Object.entries(cors))h.set(k,v);
+ return new Response(res.body,{status:res.status,statusText:res.statusText,headers:h});
+}
 const json=(x,status=200,extraHeaders={})=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extraHeaders}});
 function fail(message,status=400){throw Object.assign(new Error(message),{status});}
 const int=(n,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
@@ -27,8 +47,9 @@ function parseCookie(req,name){
  }
  return '';
 }
-function buildSessionCookie(value,maxAgeSec,isHttps){
- return `${VIEW_SESSION_COOKIE}=${value}; Path=/api/v1; Max-Age=${maxAgeSec}; HttpOnly; SameSite=Lax${isHttps?'; Secure':''}`;
+function buildSessionCookie(value,maxAgeSec,isHttps,crossSite=false){
+ const sameSite=crossSite&&isHttps?'None; Secure':`Lax${isHttps?'; Secure':''}`;
+ return `${VIEW_SESSION_COOKIE}=${value}; Path=/api/v1; Max-Age=${maxAgeSec}; HttpOnly; SameSite=${sameSite}`;
 }
 function generateOpaqueToken(){
  const bytes=new Uint8Array(32);
@@ -376,11 +397,22 @@ async function handleLineWebhook(request,env,now){
  return json({ok:true,processed,acknowledged,duplicates,rejected});
 }
 export async function api(request,env,ctx={},deps={}){
+ const url=new URL(request.url);
+ const cors=corsHeadersFor(request,url);
+ if(request.method==='OPTIONS'&&url.pathname.startsWith('/api/')){
+  if(cors===null)return json({error:'origin forbidden'},403);
+  return new Response(null,{status:204,headers:cors});
+ }
+ const res=await apiInner(request,env,ctx,deps,url,cors);
+ return withCors(res,cors);
+}
+async function apiInner(request,env,ctx,deps,url,cors){
  const now=deps.now||(()=>Date.now());
  try{
-  const url=new URL(request.url),path=url.pathname;
+  const path=url.pathname;
   if(path==='/api/v1/line/webhook')return await handleLineWebhook(request,env,now);
-  if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)fail('origin forbidden',403);
+  if(cors===null)fail('origin forbidden',403);
+  const crossSite=!!(cors&&cors['Access-Control-Allow-Origin']);
   if(path==='/api/v1/health'){
    let storageReady=false;try{storageReady=!!env.DB&&!!await first(env.DB,"SELECT name FROM sqlite_master WHERE type='table' AND name='outbox'");}catch{}
    const list=configs(env),owners=[...new Set(list.map(x=>x.notificationOwner||'backend'))];
@@ -394,13 +426,13 @@ export async function api(request,env,ctx={},deps={}){
    if(request.method==='GET'){
     const sess=await resolveCookieSession(request,env,clock);
     if(!sess.valid){
-     const hdrs=sess.present?{'Set-Cookie':buildSessionCookie('',0,isHttps)}:{};
+     const hdrs=sess.present?{'Set-Cookie':buildSessionCookie('',0,isHttps,crossSite)}:{};
      return json({authenticated:false,error:'session not found or expired'},401,hdrs);
     }
     const cfg=configs(env).find(x=>x.id===sess.row.device_id&&IDENT.test(x.id));
     if(!cfg){
      await stmt(env.DB,'UPDATE view_sessions SET revoked_ms=? WHERE token_hash=?',clock,sess.row.token_hash).run();
-     return json({authenticated:false,error:'device no longer configured'},401,{'Set-Cookie':buildSessionCookie('',0,isHttps)});
+     return json({authenticated:false,error:'device no longer configured'},401,{'Set-Cookie':buildSessionCookie('',0,isHttps,crossSite)});
     }
     await stmt(env.DB,'UPDATE view_sessions SET last_used_ms=? WHERE token_hash=?',clock,sess.row.token_hash).run();
     return json({authenticated:true,deviceId:cfg.id,name:cfg.name||cfg.id,expiresMs:sess.row.expires_ms,readOnly:true});
@@ -422,14 +454,14 @@ export async function api(request,env,ctx={},deps={}){
     const tokenHash=await hashToken(rawToken);
     const expiresMs=clock+VIEW_SESSION_TTL_MS;
     await stmt(env.DB,'INSERT INTO view_sessions(token_hash,device_id,created_ms,expires_ms,revoked_ms,last_used_ms) VALUES(?,?,?,?,NULL,?)',tokenHash,id,clock,expiresMs,clock).run();
-    return json({ok:true,authenticated:true,deviceId:id,name:cfg.name||id,expiresMs,readOnly:true},200,{'Set-Cookie':buildSessionCookie(rawToken,Math.floor(VIEW_SESSION_TTL_MS/1000),isHttps)});
+    return json({ok:true,authenticated:true,deviceId:id,name:cfg.name||id,expiresMs,readOnly:true},200,{'Set-Cookie':buildSessionCookie(rawToken,Math.floor(VIEW_SESSION_TTL_MS/1000),isHttps,crossSite)});
    }
    if(request.method==='DELETE'){
     const raw=parseCookie(request,VIEW_SESSION_COOKIE);
     if(raw&&/^[A-Za-z0-9_-]{32,128}$/.test(raw)){
      await stmt(env.DB,'UPDATE view_sessions SET revoked_ms=? WHERE token_hash=? AND revoked_ms IS NULL',clock,await hashToken(raw)).run();
     }
-    return json({ok:true,revoked:true},200,{'Set-Cookie':buildSessionCookie('',0,isHttps)});
+    return json({ok:true,revoked:true},200,{'Set-Cookie':buildSessionCookie('',0,isHttps,crossSite)});
    }
    fail('method not allowed',405);
   }
