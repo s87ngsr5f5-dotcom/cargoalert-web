@@ -695,3 +695,18 @@ html[data-theme] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspa
     padding-inline:5px!important;gap:4px!important;
   }
 }
+/* CargoLive */
+#health41{grid-column:1/-1;display:block;min-width:0}
+.ca41 .ca-title,.ca41 .ca-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ca41 .ca-grid,.ca41 .ca-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px;margin:12px 0}
+.ca-grid article{padding:12px 14px;border-radius:12px;background:rgba(86,133,161,.09);border:1px solid #8da7b738;min-width:0;overflow-wrap:anywhere}
+.ca-grid article[data-issue=true]{background:rgba(222,120,28,.13);border-color:#d9863c}
+.ca-grid article span{display:block;font-size:13px;margin-bottom:4px}
+.ca-grid article strong{font-size:16px;font-variant-numeric:tabular-nums}
+#limitPanel{margin-block:14px;padding:14px;border-radius:12px;border:1px solid #8da7b769}
+#limitPanel summary{font-weight:700;cursor:pointer}
+#limitPanel label{display:block;min-width:0;font-size:14px}
+#limitPanel input:not([type=checkbox]){display:block;width:100%;min-width:0;box-sizing:border-box;font-size:16px;margin-top:5px;padding:10px;border-radius:8px;border:1px solid #8196a9}
+#limitPanel .ca-check{margin:14px 0}
+#limitPanel .ca-check input{width:17px;height:17px;vertical-align:middle;margin-right:8px}
+#limitResult{font-size:14px;line-height:1.6;overflow-wrap:anywhere;margin:10px 0 0}

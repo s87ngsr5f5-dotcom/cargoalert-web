@@ -1,5 +1,37 @@
 // Shared by the local SQLite service and hosted D1 Worker. No device/LINE secrets in source.
 // Upgraded for CargoAlert v3.0 dual AS5600 sensors (100% backward-compatible with v1 single-sensor firmware).
+
+// This per-device stream carries only invalidations. Every data read still needs authentication.
+export class DeviceSignal {
+ constructor(){this.clients=new Set();}
+ async fetch(req){
+  if(req.method==='POST'){
+   for(const c of this.clients)c.send('update');
+   return new Response(null,{status:204});
+  }
+  if(this.clients.size>=32)return new Response('busy',{status:503});
+  const clients=this.clients,enc=new TextEncoder();
+  let end;
+  const stream=new ReadableStream({
+   start(controller){
+    let closed=false;
+    const c={send(value){
+     if(closed)return;
+     if(controller.desiredSize<=0){end();return;}
+     try{controller.enqueue(enc.encode('data: '+value+'\n\n'));}catch{end();}
+    }};
+    const pulse=setInterval(()=>c.send('ping'),15000);
+    const expiry=setTimeout(()=>end(),240000);
+    end=()=>{if(closed)return;closed=true;clearInterval(pulse);clearTimeout(expiry);clients.delete(c);try{controller.close();}catch{}};
+    clients.add(c);c.send('ready');
+   },cancel(){end?.();}
+  });
+  return new Response(stream,{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store, no-transform'}});
+ }
+}
+function signal(env,id){return env.LIVE.get(env.LIVE.idFromName(id));}
+async function publishSignal(env,id){try{await signal(env,id).fetch('https://device.internal/',{method:'POST'});}catch{}}
+
 export const API_VERSION=1;
 const IDENT=/^[a-zA-Z0-9_-]{1,48}$/, BOOT=/^[a-f0-9]{32}$/;
 const TYPES=new Set(['boot','calibration','baseline_cleared','sensor_fault','sensor_recovered','alarm','state_change','test_notification']);
@@ -115,6 +147,7 @@ function normalizeConfig(c){
  const out={};
  if(c.roadMode===0||c.roadMode===1)out.roadMode=c.roadMode;
  if(typeof c.alarmDeg==='number'&&Number.isFinite(c.alarmDeg)&&c.alarmDeg>=1&&c.alarmDeg<=30)out.alarmDeg=+c.alarmDeg.toFixed(1);
+ if(int(c.normal10,10,100)&&int(c.rough10,10,100)){out.normal10=c.normal10;out.rough10=c.rough10;}
  if(int(c.alarmHoldMs,100,30000))out.alarmHoldMs=c.alarmHoldMs;
  return Object.keys(out).length?out:null;
 }
@@ -217,7 +250,8 @@ function validateReport(p,id,cfg,now){
  p.events=p.events.map(e=>{
   if(!e||!BOOT.test(e.bootId)||!int(e.seq,1)||!int(e.uptimeMs)||!TYPES.has(e.type)||!(e.epochMs===null||int(e.epochMs,1735689600000,now+300000)))fail('invalid event');
   if(e.bootId===p.bootId&&e.uptimeMs>p.sentUptimeMs)fail('future uptime');
-  e.sample=sample(e.sample,e.uptimeMs,effAlarmDeg);
+  const recorded=normalizeConfig(e.config);
+  e.sample=sample(e.sample,e.uptimeMs,recorded?.alarmDeg??effAlarmDeg);
   if(e.type==='alarm'&&(!e.sample.valid||!e.sample.calibrated||e.sample.state!=='alarm'))fail('invalid alarm');
   if(e.type==='calibration'&&(!e.sample.valid||!e.sample.calibrated))fail('invalid calibration');
   const out={bootId:e.bootId,seq:e.seq,type:e.type,uptimeMs:e.uptimeMs,epochMs:e.epochMs,sample:e.sample};
@@ -229,7 +263,7 @@ function validateReport(p,id,cfg,now){
   }
   if(typeof e.locationLabel==='string'&&e.locationLabel.trim().length<=16)out.locationLabel=e.locationLabel.trim();
   if(typeof e.lineEventId==='string'&&/^[a-zA-Z0-9:_-]{8,96}$/.test(e.lineEventId))out.lineEventId=e.lineEventId;
-  if(p.config)out.config=p.config;
+  if(recorded||p.config)out.config=recorded||p.config;
   const eg=normalizeGeo(e.geo||p.geo);
   if(eg)out.geo=eg;
   return out;
@@ -518,14 +552,18 @@ async function apiInner(request,env,ctx,deps,url,cors){
    if(!roadName)roadName=fallbackRoadName(lat,lng);
    return json({ok:true,roadName,source});
   }
-  const route=/^\/api\/v1\/devices\/([a-zA-Z0-9_-]{1,48})\/(session|reports|status|events|trend|events\.csv|metrics|dispatch|line-test|recalibrate|commands|command-ack)$/.exec(path);
+  const route=/^\/api\/v1\/devices\/([a-zA-Z0-9_-]{1,48})\/(session|reports|status|live|limits|events|trend|events\.csv|metrics|dispatch|line-test|recalibrate|commands|command-ack)$/.exec(path);
   if(!route)fail('not found',404);
-  const [,id,action]=route,write=['session','reports','dispatch','line-test','recalibrate','command-ack'].includes(action);
-  const authKind=action==='line-test'?'control':action==='recalibrate'?'recalibrate':write?'write':'read';
+  const [,id,action]=route,write=['session','reports','dispatch','line-test','limits','recalibrate','command-ack'].includes(action);
+  const authKind=(action==='line-test'||action==='limits')?'control':action==='recalibrate'?'recalibrate':write?'write':'read';
   const authResult=await auth(request,env,id,authKind,now());
   const cfg=authResult.cfg;
   if((write&&request.method!=='POST')||(!write&&request.method!=='GET'))fail('method not allowed',405);
-  if(action==='line-test'||action==='recalibrate'||action==='commands'||action==='command-ack')return await remoteCommand(request,env,cfg,id,action,now,deps,ctx);
+  if(action==='live'){
+   if(!env.LIVE)fail('polling only',503);
+   return await signal(env,id).fetch('https://device.internal/');
+  }
+  if(action==='limits'||action==='line-test'||action==='recalibrate'||action==='commands'||action==='command-ack')return await remoteCommand(request,env,cfg,id,action,now,deps,ctx);
   if(action==='session'){
    const p=await body(request);if(!p||!BOOT.test(p.bootId)||typeof p.firmware!=='string'||p.firmware.length>48)fail('invalid boot');
    if(p.notificationOwner && p.notificationOwner!==(cfg.notificationOwner||'backend'))fail('notification owner mismatch',409);
@@ -578,6 +616,7 @@ async function apiInner(request,env,ctx,deps,url,cors){
    for(const e of p.events){const stored=await first(env.DB,'SELECT payload FROM events WHERE id=?',eventId(id,e));if(!stored||stored.payload!==JSON.stringify(e))fail('event identity conflict',409);}
    const job=dispatch(env,{now,fetcher:deps.fetcher||fetch},id);
    if(ctx.waitUntil)ctx.waitUntil(job);else await job;
+   if(env.LIVE){const notification=publishSignal(env,id);if(ctx.waitUntil)ctx.waitUntil(notification);else await notification;}
    return json({ok:true,ack:p.events.map(e=>({bootId:e.bootId,seq:e.seq})),notificationOwner:cfg.notificationOwner||'backend',command:await pendingCommand(env.DB,id,p.bootId,p.sessionGeneration,now(),cfg.notificationOwner||'backend')});
   }
   if(action==='dispatch')return json(await dispatch(env,{now,fetcher:deps.fetcher||fetch},id));
@@ -658,6 +697,10 @@ async function pendingCommand(db,id,boot,generation,now,notificationOwner='backe
  const s=d?.snapshot?JSON.parse(d.snapshot):null;
  const x=await first(db,"SELECT id,expires_ms,event_id FROM remote_commands WHERE device_id=? AND boot_id=? AND session_gen=? AND state='queued' AND expires_ms>? ORDER BY requested_ms LIMIT 1",id,boot,generation,now);
  if(!x)return null;
+ if(x.event_id?.startsWith('cmd:limits:')){
+  const [,,a,b]=x.event_id.split(':');
+  return {id:x.id,type:'limits',normal10:+a,rough10:+b,ttlMs:Math.min(30000,x.expires_ms-now)};
+ }
  if(typeof x.event_id==='string'&&x.event_id.startsWith('cmd:recalibrate:')){
   const target=x.event_id.slice('cmd:recalibrate:'.length)||'all';
   return {id:x.id,type:'recalibrate',target,expiresMs:x.expires_ms};
@@ -677,6 +720,9 @@ async function remoteCommand(request,env,cfg,id,action,now,deps,ctx){
    const isRecal=typeof r.event_id==='string'&&(r.event_id.startsWith('cmd:recalibrate:')||r.event_id.startsWith('res:recalibrate:'));
    const isDeviceLine=typeof r.event_id==='string'&&(r.event_id==='cmd:line_test'||r.event_id.startsWith('res:line_test:'));
    let type='line_test',target='all',result=null,lineState=r.line_state;
+   if(/^(cmd|res):limits:/.test(r.event_id||'')){
+    return {...r,type:'limits',result:r.event_id.startsWith('res:')?r.event_id.split(':')[4]:null};
+   }
    if(isRecal){
     type='recalibrate';
     const parts=r.event_id.split(':');
@@ -694,6 +740,21 @@ async function remoteCommand(request,env,cfg,id,action,now,deps,ctx){
   return json({commands,phoneDelivery:'unknown'});
  }
  const p=await body(request);
+ if(action==='limits'){
+  if(!p||!COMMAND_UUID.test(p.requestId)||!int(p.normal10,10,100)||!int(p.rough10,10,100)||!BOOT.test(p.bootId))fail('invalid limits');
+  const d=await first(env.DB,'SELECT * FROM devices WHERE device_id=?',id);
+  const s=d?.snapshot?JSON.parse(d.snapshot):null;
+  if(!s||d.boot_id!==p.bootId||!s.config?.normal10||!s.config?.rough10||clock-d.received_ms+s.sampleAgeMs>10000||
+    s.sensors?.length!==2||s.sensors.some(x=>!x.valid||!x.calibrated||x.state!=='normal'))fail('需要新版韌體及兩側正常的新回報',409);
+  const marker='cmd:limits:'+p.normal10+':'+p.rough10;
+  await stmt(env.DB,`INSERT OR IGNORE INTO remote_commands(id,device_id,boot_id,session_gen,requested_ms,expires_ms,event_id)
+    SELECT ?,device_id,boot_id,active_gen,?,?,? FROM devices WHERE device_id=? AND boot_id=? AND active_gen=? AND seq=?
+    AND NOT EXISTS(SELECT 1 FROM remote_commands WHERE device_id=? AND state='queued' AND expires_ms>?)`,
+    p.requestId,clock,clock+30000,marker,id,d.boot_id,d.active_gen,d.seq,id,clock).run();
+  const row=await first(env.DB,'SELECT * FROM remote_commands WHERE id=? AND device_id=?',p.requestId,id);
+  if(!row||row.event_id!==marker||row.boot_id!==d.boot_id||row.session_gen!==d.active_gen)fail('command busy',409);
+  return json({id:row.id,state:row.state,expiresMs:row.expires_ms});
+ }
  if(action==='recalibrate'){
   const target=p?.target==='1'?'1':p?.target==='2'?'2':'all';
   if(!p||!COMMAND_UUID.test(p.requestId))fail('invalid recalibrate request');
@@ -746,6 +807,15 @@ async function remoteCommand(request,env,cfg,id,action,now,deps,ctx){
  if(!p||!COMMAND_UUID.test(p.id)||!BOOT.test(p.bootId)||!int(p.sessionGeneration,1)||!int(p.uptimeMs))fail('invalid command acknowledgement');
  const command=await first(env.DB,'SELECT * FROM remote_commands WHERE id=? AND device_id=?',p.id,id);
  if(!command)fail('command not found',404);
+ if(/^(cmd|res):limits:/.test(command.event_id||'')){
+  if(command.boot_id!==p.bootId||command.session_gen!==p.sessionGeneration)fail('inactive boot session',409);
+  if(command.state==='executed'||command.state==='failed')return json({ok:true,state:command.state,duplicate:true});
+  const result=['OK','BLOCKED','NVS_ERROR'].includes(p.result)?p.result:'FAILED',state=result==='OK'?'executed':'failed';
+  const changed=await stmt(env.DB,`UPDATE remote_commands SET state=?,event_id=? WHERE id=? AND state='queued' AND expires_ms>? AND EXISTS(SELECT 1 FROM devices WHERE device_id=? AND boot_id=? AND active_gen=?)`,state,command.event_id.replace('cmd:','res:')+':'+result,p.id,clock,id,p.bootId,p.sessionGeneration).run();
+  const latest=await first(env.DB,'SELECT state FROM remote_commands WHERE id=?',p.id);
+  if(latest?.state!==state)fail('expired or cancelled',409);
+  return json({ok:true,state,result});
+ }
  const isRecal=typeof command.event_id==='string'&&(command.event_id.startsWith('cmd:recalibrate:')||command.event_id.startsWith('res:recalibrate:'));
  if(isRecal){
   if(command.state==='executed'||command.state==='failed')return json({ok:true,state:command.state,duplicate:true});

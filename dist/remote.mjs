@@ -512,7 +512,114 @@ function renderTopSummary(s,stale,nowMs){
  }
 }
 
+
+let stream=null,streamOk=false,nextStream=0,wanted=false,lastKick=0;
+function stopStream(){
+ const old=stream;stream=null;streamOk=false;wanted=false;old?.abort();
+}
+function kickoff(run){
+ if(run!==generation||demoMode||!hasRemoteAuth())return;
+ if(polling){wanted=true;return;}
+ clearTimeout(timer);timer=setTimeout(()=>{if(run===generation){lastKick=Date.now();poll(run);}},Math.max(0,lastKick+250-Date.now()));
+}
+async function watch(run){
+ if(stream||document.hidden||Date.now()<nextStream||demoMode||run!==generation||!hasRemoteAuth())return;
+ const ctrl=stream=new AbortController();let guard;
+ const arm=()=>{clearTimeout(guard);guard=setTimeout(()=>ctrl.abort(),35000);};
+ try{
+  arm();
+  const res=await fetch(apiUrl('/api/v1/devices/'+encodeURIComponent(device)+'/live'),{credentials:API_CREDENTIALS,headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store',signal:ctrl.signal});
+  if(!res.ok||!res.headers.get('content-type')?.includes('text/event-stream'))return;
+  const reader=res.body.getReader(),decoder=new TextDecoder();let buf='';
+  while(!ctrl.signal.aborted&&generation===run&&stream===ctrl){
+   const part=await reader.read();if(part.done||generation!==run||stream!==ctrl)break;
+   arm();buf+=decoder.decode(part.value,{stream:true});
+   const frames=buf.split('\n\n');buf=frames.pop();
+   for(const frame of frames){
+    if(frame==='data: ready'||frame==='data: update'){streamOk=true;kickoff(run);}
+   }
+  }
+ }catch{}finally{
+  clearTimeout(guard);ctrl.abort();
+  if(stream===ctrl){stream=null;streamOk=false;nextStream=Date.now()+15000;kickoff(generation);}
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopStream();else if(hasRemoteAuth()&&!demoMode)kickoff(generation);});
+let editing=false,pendingLimits=null,limitMessage='';
+function resetLimits(){
+ editing=false;pendingLimits=null;limitMessage='';nextStream=0;
+ for(const k of ['limitKey','limitRoad','limitHill'])$(k).value='';
+ $('limitCheck').checked=false;
+ $('healthList').replaceChildren();$('limitResult').textContent='等待裝置回報';
+}
+function canChange(d){
+ const s=d?.snapshot;
+ return !demoMode&&!connectionFailed&&!d?.stale&&!!s?.config?.normal10&&!!s.config.rough10&&
+   s.sensors?.length===2&&s.sensors.every(x=>x.valid&&x.calibrated&&x.state==='normal')&&
+   Date.now()-lastResponseAt+(d.serverMs-d.receivedMs)+(s.sampleAgeMs||0)<10000;
+}
+function health(){
+ const d=snapshot,s=d?.snapshot,c=s?.config,stat=s?.deviceStats||{},wan=s?.wan;
+ const stale=demoMode?demoStale:connectionFailed||!s||d.stale||Date.now()-lastResponseAt>12000;
+ $('signal41').textContent=demoMode?'模擬資料':!hasRemoteAuth()?'尚未登入':connectionFailed?'連線中斷':streamOk?'即時推送':'定時更新';
+ $('healthNote').textContent=demoMode?'試用模式不會讀寫真實裝置。':!s?'等候第一筆回報。':(stale?'最後資料已過期 · ':'最近回報 · ')+time(d.receivedMs)+' · '+(s.firmware||'版本未知');
+ const list=$('healthList');list.replaceChildren();
+ const put=(title,value,warn=false)=>{
+  const card=document.createElement('article'),label=document.createElement('span'),v=document.createElement('strong');
+  label.textContent=title;v.textContent=value??'—';card.dataset.issue=String(!!warn);card.append(label,v);list.append(card);
+ };
+ const num=(x,unit='')=>Number.isFinite(x)?x+unit:'—';
+ for(const i of [1,2]){
+  const ch=s?.sensors?.find(x=>x.sensorId===i);
+  const st=!ch?'未回報':!ch.valid?'感知器異常':!ch.calibrated?'待歸零':ch.state==='alarm'?'鬆脫':ch.state==='confirming'?'確認中':ch.state==='normal'?'正常':'注意';
+  put('感知器 '+i+' · '+(stale?'最後狀態':st),stale?st:num(stat['hz'+i],' Hz')+' · 失敗 '+num(stat['fail'+i]),ch&&(!ch.valid||ch.state!=='normal'||stat['fail'+i]>0));
+ }
+ put('上傳路徑 · 4G 訊號',s?(s.networkMode||'—')+' · '+(wan?.signalQuality>=0&&wan.signalQuality<=31?wan.signalQuality+'/31':'未知'):'—');
+ put('上線時長 · 重連',s?uptime(s.uptimeMs)+' · '+num(stat.reconnects,' 次'):'—');
+ put('LINE 最近 HTTP',s?.line?.http||'尚無回應',s?.line?.http>=400);
+ put('事件待傳 · 重啟復原',num(stat.queue)+' · '+num(stat.restored));
+ put('事件保存 · 丟棄',(!Number.isFinite(stat.saved)?'—':stat.saveErrors?'寫入異常':stat.saved?'已同步':'同步中')+' · '+num(stat.dropped),stat.saveErrors||stat.dropped);
+ put('ESP32 重啟原因',({1:'上電',3:'軟體重啟',4:'系統例外',5:'中斷看門狗',6:'任務看門狗',7:'看門狗',8:'深度睡眠',9:'低電壓'})[stat.reset]??num(stat.reset),stat.reset===9);
+ const eligible=canChange(d);
+ if(!editing&&!pendingLimits&&c?.normal10&&c.rough10){$('limitRoad').value=(c.normal10/10).toFixed(1);$('limitHill').value=(c.rough10/10).toFixed(1);}
+ for(const [id,key,base,hold] of [['remoteRoadNormal','normal10',30,800],['remoteRoadRough','rough10',50,1200]]){
+  $(id).querySelector('small').textContent=((demoMode?base:c?.[key]||base)/10).toFixed(1)+'° · '+hold+' ms';
+ }
+ $('limitSend').disabled=!eligible||!!pendingLimits;
+ $('limitResult').textContent=limitMessage||(demoMode?'試用模式無法送出設定。':eligible?'確認停車並輸入控制金鑰後送出。':'需連接 v4.1，兩側均已歸零、正常，回報在 10 秒內。');
+}
+for(const id of ['limitRoad','limitHill'])$(id).oninput=()=>{editing=true;limitMessage='';};
+$('limitReset').onclick=()=>{editing=true;$('limitRoad').value='3.0';$('limitHill').value='5.0';limitMessage='已填入預設值，尚未送出。';health();};
+$('limitSend').onclick=async()=>{
+ if(!canChange(snapshot)||pendingLimits)return;
+ const key=$('limitKey').value.trim(),a=$('limitRoad'),b=$('limitHill');
+ if(!a.value||!b.value||!a.checkValidity()||!b.checkValidity()||!$('limitCheck').checked||!/^[A-Za-z0-9_-]{32,128}$/.test(key)){
+  limitMessage='請輸入 1.0 至 10.0 度（最多一位小數）、控制金鑰，並確認已停車。';health();return;
+ }
+ const body={requestId:makeUuidV4(),bootId:snapshot.snapshot.bootId,normal10:Math.round(a.valueAsNumber*10),rough10:Math.round(b.valueAsNumber*10)};
+ const job=pendingLimits=body.requestId;
+ $('limitKey').value='';$('limitCheck').checked=false;limitMessage='正在送出…';health();
+ try{
+  const resp=await fetch(apiUrl('/api/v1/devices/'+encodeURIComponent(device)+'/limits'),{method:'POST',credentials:API_CREDENTIALS,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+  if(job!==pendingLimits)return;
+  if(!resp.ok)throw Error(resp.status===401?'控制金鑰無效或未設定。':'裝置忙碌、離線或不允許修改。');
+  limitMessage='命令已排隊，等候 ESP32 寫入確認。';health();
+  const until=Date.now()+33000;
+  while(job===pendingLimits&&Date.now()<until){
+   await new Promise(resolve=>setTimeout(resolve,1200));if(job!==pendingLimits)return;
+   const commands=await (await get('commands')).json().catch(()=>({}));
+   const cmd=commands.commands?.find(x=>x.id===job&&x.type==='limits');
+   if(job!==pendingLimits)return;
+   if(cmd?.state==='executed'&&cmd.result==='OK'){editing=false;limitMessage='ESP32 已確認寫入 '+body.normal10/10+'°／'+body.rough10/10+'°。';kickoff(generation);return;}
+   if(cmd&&cmd.state!=='queued')throw Error('裝置未套用設定，請檢查連線、儲存狀態及束帶。');
+  }
+  throw Error('確認逾時，請核對裝置回報。');
+ }catch(e){if(job===pendingLimits)limitMessage=e.name==='Error'?e.message:'未收到確認，請檢查最新回報。';}
+ finally{if(job===pendingLimits){pendingLimits=null;health();}}
+};
+
 function state(){
+ health();
  const nowMs=Date.now();
  renderRemoteRoadUi();
  control.render();
@@ -523,9 +630,9 @@ function state(){
  const receivedMs=(s?.receivedMs??Math.max(lastKnownRemote[0]?.at||0,lastKnownRemote[1]?.at||0))||null;
 
  // 若實機回報 config（一般 3° / 山路 5°），自動對齊 4G 頁雙儀表門檻顯示
- if(!demoMode&&s?.snapshot?.config?.alarmDeg&&s.snapshot.config.alarmDeg!==ALARM_THRESHOLD_DEG){
+ if(!demoMode&&s?.snapshot?.config?.alarmDeg&&(s.snapshot.config.alarmDeg!==ALARM_THRESHOLD_DEG||s.snapshot.config.roadMode!==roadMode)){
   ALARM_THRESHOLD_DEG=Number(s.snapshot.config.alarmDeg);
-  roadMode=s.snapshot.config.roadMode===1?1:ALARM_THRESHOLD_DEG>=5?1:0;
+  roadMode=s.snapshot.config.roadMode??(ALARM_THRESHOLD_DEG>=5?1:0);
   buildDialGauge(document.getElementById('remoteAngleGauge1'),'remoteDial1',ALARM_THRESHOLD_DEG);
   buildDialGauge(document.getElementById('remoteAngleGauge2'),'remoteDial2',ALARM_THRESHOLD_DEG);
  }
@@ -1185,6 +1292,7 @@ async function poll(run){
   $('remoteFirmware').textContent=data.snapshot?`${data.snapshot.firmware||'版本未知'} · ${data.snapshot.calibrated?'已歸零':'未歸零'} · ${netMode} · ${ownerLabel}`:'等待首次回報';
   state();
   renderDiagnostics(data);
+  void watch(run);
   renderFleetBoard();
   $('remoteMessage').textContent=data.stale?'雲端連線正常，但裝置資料已逾時；自動輪詢檢查中。':'4G 雲端監測連線中，資料與人員確認自動更新。';
 
@@ -1219,10 +1327,11 @@ async function poll(run){
   }
   await control.refresh();
  }catch(e){if(run===generation)$('remoteMessage').textContent='部分資料處理失敗，稍後自動重試。';}
- finally{polling=false;if(hasRemoteAuth()&&!demoMode&&!staticHost){clearTimeout(timer);const current=generation;const nextMs=run!==current?0:connectionFailed?3000:snapshot?.stale?2500:document.hidden?4000:1000;timer=setTimeout(()=>poll(current),nextMs);}}
+ finally{polling=false;if(hasRemoteAuth()&&!demoMode&&!staticHost){clearTimeout(timer);const current=generation;const nextMs=run!==current?0:connectionFailed?3000:wanted?100:snapshot?.stale?2500:document.hidden?4000:streamOk?5000:1000;wanted=false;timer=setTimeout(()=>poll(current),nextMs);}}
 }
 
 function clearProtectedData(){
+ stopStream();resetLimits();
  events=[];snapshot=null;connectionFailed=false;lastResponseAt=0;
  lastReceivedMs=null;lastSeq=null;lastBootId=null;lastAckMs=null;lastLatestAlertAckMs=null;lastFullSyncAt=0;
  lastKnownRemote=[null,null];unresolvedAlarms.clear();

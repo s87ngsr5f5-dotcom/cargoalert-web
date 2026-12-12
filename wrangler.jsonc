@@ -3,6 +3,8 @@
   "name": "cargoalert-dual-monitor",
   "main": "dist/server/index.js",
   "compatibility_date": "2026-01-01",
+  "durable_objects":{"bindings":[{"name":"LIVE","class_name":"DeviceSignal"}]},
+  "migrations":[{"tag":"cargo-live-v1","new_sqlite_classes":["DeviceSignal"]}],
   "triggers": {
     "crons": ["* * * * *"]
   },

@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://cargoalert-dual-monitor.skybound-global-ops.workers.dev; object-src 'none'; base-uri 'none'">
 <title>貨物鬆脫警示器｜4G 遠端遙測面板</title>
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote-control.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=9.0"><link rel="stylesheet" href="hud-theme.css?v=9.0">
-<link rel="stylesheet" href="field-console.css?v=9.2">
+<link rel="stylesheet" href="field-console.css?v=9.3">
 </head>
 <body class="console kh-shell">
 <header class="kh-brandbar">
@@ -445,6 +445,11 @@
 
 <!-- 分頁五：工程設定與診斷 -->
 <div class="workspace-panel" data-tab-panel="engineering" hidden>
+<section class="card ca41" id="health41" aria-labelledby="healthTitle">
+<div class="ca-title"><h2 id="healthTitle">裝置健康診斷</h2><span id="signal41" class="pill">等待連線</span></div>
+<p id="healthNote" class="footnote">連線後顯示最近一次裝置回報。</p>
+<div id="healthList" class="ca-grid"></div>
+</section>
 <section class="card roadmode-card" aria-labelledby="r-roadmode-title">
   <div class="section-head">
     <h2 id="r-roadmode-title">路況防震門檻（工程參數）</h2>
@@ -454,7 +459,15 @@
     <button id="remoteRoadNormal" type="button" class="road-btn" aria-pressed="true"><strong>一般道路</strong><small>3.0° · 800 ms · α 0.45</small></button>
     <button id="remoteRoadRough" type="button" class="road-btn" aria-pressed="false"><strong>顛簸山路</strong><small>5.0° · 1200 ms · α 0.25</small></button>
   </div>
-  <p class="footnote">與即時監測頁共用設定；藍牙或本機頁切換後寫入 ESP32 保存。</p>
+  <p class="footnote">實機模式由 ESP32 回報，路況切換請使用本機面板或藍牙。</p><details id="limitPanel" class="ca41">
+<summary>遠端調整鬆脫角度</summary>
+<p class="footnote">v4.1 裝置專用。兩側共用門檻，確認時間維持 800／1200 ms。提高角度會延後警報。</p>
+<div class="ca-fields"><label>一般道路（°）<input type="number" id="limitRoad" step="0.1" min="1" max="10" required inputmode="decimal"></label>
+<label>顛簸山路（°）<input type="number" id="limitHill" step="0.1" min="1" max="10" required inputmode="decimal"></label></div>
+<label>裝置控制金鑰<input id="limitKey" type="password" maxlength="128" autocomplete="off" placeholder="僅用於本次設定"></label>
+<label class="ca-check"><input type="checkbox" id="limitCheck">車輛已停妥，已確認兩側束帶拉緊</label>
+<div class="ca-actions"><button type="button" id="limitSend">送出設定</button><button type="button" class="secondary" id="limitReset">填入預設 3°／5°</button></div>
+<p id="limitResult" role="status" aria-live="polite">等待裝置回報</p></details>
   <div class="remote-values">
     <div><span>最大偏移</span><strong id="remoteAngle">—</strong></div>
     <div><span>最後回報時間</span><strong id="remoteReceived">—</strong></div>
@@ -520,7 +533,7 @@
 
 <footer>貨物鬆脫警示器 · 4G 雲端監測系統</footer>
 <script src="vendor/gsap.min.js" defer></script>
-<script type="module" src="remote.mjs?v=9.2"></script>
+<script type="module" src="remote.mjs?v=9.3"></script>
 <script type="module" src="hud-motion.mjs?v=9.0"></script>
 <script type="module" src="khunter-shell.mjs?v=9.0"></script>
 </body></html>

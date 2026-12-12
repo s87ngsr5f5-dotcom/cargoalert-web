@@ -77,3 +77,48 @@ test('switch to device owner suppresses existing pending backend notifications',
 });
 
 
+
+test('v4.1 control-only angle update binds device, session, timeout and ack',async t=>{
+ const f=await fixture(t),g=await f.open(),key='k'.repeat(43);
+ f.env.CARGO_CONTROL_HASHES_JSON=JSON.stringify([{id:'unit-01',controlHash:await hashToken(key)}]);
+ const packet=(seq,warning=false)=>f.packet(g,seq,{config:{normal10:30,rough10:50,alarmDeg:3,roadMode:0},sensors:[1,2].map(sensorId=>({sensorId,valid:true,calibrated:true,state:warning?'confirming':'normal',delta:warning?4:0,uptimeMs:1000,fault:0})),stats:{hz1:110,queue:2}});
+ const p={requestId:crypto.randomUUID(),bootId:boot,normal10:34,rough10:52};
+ assert.equal((await f.req('reports',packet(1))).status,200);
+ assert.equal((await f.req('limits',p,read)).status,401);
+ assert.equal((await f.req('limits',{...p,normal10:0},key)).status,400);
+ assert.equal((await f.req('limits',{...p,bootId:boot2},key)).status,409);
+ assert.equal((await f.req('limits',p,key)).status,200);
+ const cmd=(await(await f.req('reports',packet(2))).json()).command;
+ assert.deepEqual(cmd,{type:'limits',id:p.requestId,normal10:34,rough10:52,ttlMs:30000});
+ const ack={id:p.requestId,bootId:boot,sessionGeneration:g,uptimeMs:1300,result:'OK'};
+ assert.equal((await f.req('command-ack',{...ack,bootId:boot2})).status,409);
+ assert.equal((await f.req('command-ack',ack)).status,200);
+ const done=(await(await f.req('commands')).json()).commands[0];
+ assert.equal(done.type,'limits');assert.equal(done.state,'executed');assert.equal(done.result,'OK');
+ const row=(await(await f.req('status')).json()).snapshot;assert.equal(row.deviceStats.hz1,110);assert.equal(row.config.rough10,50);
+ await f.req('reports',packet(3,true));p.requestId=crypto.randomUUID();
+ assert.equal((await f.req('limits',p,key)).status,409);
+ await f.req('reports',packet(4));assert.equal((await f.req('limits',p,key)).status,200);
+ f.advance(31000);assert.equal((await f.req('command-ack',{...ack,id:p.requestId})).status,409);
+ assert.equal((await f.req('limits',{...p,requestId:crypto.randomUUID()},key)).status,409);
+});
+test('v4.1 previous boot replay is historical, idempotent and preserves original threshold',async t=>{
+ const f=await fixture(t),g=await f.open();
+ const event={bootId:boot2,seq:9,uptimeMs:15000,epochMs:null,type:'alarm',sensorId:1,config:{roadMode:0,alarmDeg:2.5,alarmHoldMs:800},sample:{uptimeMs:14999,valid:true,calibrated:true,state:'alarm',fault:0,delta:2.7}};
+ for(let seq=1;seq<=2;seq++){
+  const res=await f.req('reports',f.packet(g,seq,{events:[event],config:{roadMode:1,alarmDeg:seq+4}}));
+  assert.deepEqual((await res.json()).ack,[{bootId:boot2,seq:9}]);
+ }
+ const rows=(await(await f.req('events')).json()).events;
+ assert.equal(rows.length,1);assert.equal(+rows[0].historical,1);assert.equal(JSON.parse(rows[0].payload).config.alarmDeg,2.5);assert.equal(f.calls.length,0);
+});
+test('SSE streams require authorization and contain only change signals',async t=>{
+ const f=await fixture(t),g=await f.open();
+ const {DeviceSignal}=await import('../backend/api.mjs');const signal=new DeviceSignal();
+ f.env.LIVE={idFromName:id=>id,get:id=>{assert.equal(id,'unit-01');return {fetch:(u,o)=>signal.fetch(new Request(u,o))}}};
+ assert.equal((await f.req('live',undefined,'x'.repeat(43))).status,401);
+ const r=await f.req('live'),reader=r.body.getReader();t.after(()=>reader.cancel());
+ assert.equal(r.status,200);assert.equal(new TextDecoder().decode((await reader.read()).value),'data: ready\n\n');
+ assert.equal((await f.req('reports',f.packet(g))).status,200);
+ assert.equal(new TextDecoder().decode((await reader.read()).value),'data: update\n\n');
+});
