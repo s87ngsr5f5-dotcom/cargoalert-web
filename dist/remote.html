@@ -210,6 +210,7 @@
       <button id="remoteLogout" type="button" class="secondary" disabled>結束本次查看</button>
     </div>
   </form>
+  <div><strong id="cloudAge">等待裝置回報</strong> <button type="button" class="secondary" id="cloudRetry">立即重連／更新</button></div>
   <p id="remoteMessage" role="status" aria-live="polite">正在檢查 4G 雲端服務狀態…</p>
   <p class="footnote">事發路段由貨車車內藍牙端或車載定位模組記錄，遠端頁僅唯讀顯示車輛回報位置。</p>
 
@@ -519,7 +520,7 @@
 
 <footer>貨物鬆脫警示器 · 4G 雲端監測系統</footer>
 <script src="vendor/gsap.min.js" defer></script>
-<script type="module" src="remote.mjs?v=9.0"></script>
+<script type="module" src="remote.mjs?v=9.1"></script>
 <script type="module" src="hud-motion.mjs?v=9.0"></script>
 <script type="module" src="khunter-shell.mjs?v=9.0"></script>
 </body></html>

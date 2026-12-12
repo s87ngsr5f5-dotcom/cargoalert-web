@@ -753,7 +753,7 @@ async function remoteCommand(request,env,cfg,id,action,now,deps,ctx){
   const d=await first(env.DB,'SELECT * FROM devices WHERE device_id=?',id);
   if(!d||d.boot_id!==p.bootId||d.active_gen!==p.sessionGeneration||command.boot_id!==p.bootId||command.session_gen!==p.sessionGeneration)fail('inactive boot session',409);
   const target=command.event_id.split(':')[2]||'all';
-  const result=typeof p.result==='string'&&/^[A-Za-z0-9_-]{1,16}$/.test(p.result)?p.result:'OK';
+  const result=typeof p.result==='string'&&/^[A-Za-z0-9_-]{1,16}$/.test(p.result)?p.result:'UNKNOWN';
   const nextState=result==='OK'?'executed':'failed';
   await stmt(env.DB,'UPDATE remote_commands SET state=?,event_id=? WHERE id=? AND device_id=? AND state=\'queued\'',nextState,`res:recalibrate:${target}:${result}`,p.id,id).run();
   return json({ok:true,type:'recalibrate',target,state:nextState,result});
@@ -764,7 +764,7 @@ async function remoteCommand(request,env,cfg,id,action,now,deps,ctx){
   if(command.state!=='queued'||command.expires_ms<=clock)fail('command expired or cancelled',409);
   const d=await first(env.DB,'SELECT * FROM devices WHERE device_id=?',id);
   if(!d||d.boot_id!==p.bootId||d.active_gen!==p.sessionGeneration||command.boot_id!==p.bootId||command.session_gen!==p.sessionGeneration)fail('inactive boot session',409);
-  const result=typeof p.result==='string'&&/^[A-Za-z0-9_-]{1,16}$/.test(p.result)?p.result:'OK';
+  const result=typeof p.result==='string'&&/^[A-Za-z0-9_-]{1,16}$/.test(p.result)?p.result:'UNKNOWN';
   const nextState=result==='OK'?'executed':'failed';
   await stmt(env.DB,'UPDATE remote_commands SET state=?,event_id=? WHERE id=? AND device_id=? AND state=\'queued\'',nextState,`res:line_test:${result}`,p.id,id).run();
   return json({ok:true,type:'line_test',state:nextState,result,owner:'device',phoneDelivery:'unknown'});

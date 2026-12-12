@@ -5,8 +5,8 @@ self.addEventListener('notificationclick',event=>{
   event.notification.close();
   event.waitUntil((async()=>{
     const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    const client=windows.find(w=>new URL(w.url).origin===self.location.origin);
+    const client=windows.find(w=>w.url.startsWith(self.registration.scope));
     if(client){await client.focus();return;}
-    await self.clients.openWindow('/#monitor');
+    await self.clients.openWindow(new URL('./#monitor',self.registration.scope).href);
   })());
 });

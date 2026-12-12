@@ -19,7 +19,7 @@ export function parseStatus(text) {
   return {state,angle,fault,calibrated};
 }
 export function parseReply(text) {
-  const m=/^(0|[1-9]\d{0,3}),(OK|LOCKED|BAD|OVERRIDE|LINEOK|LINENET|LINECFG|E[1-5]|S[12]E[1-5])$/.exec(text);
+  const m=/^(0|[1-9]\d{0,3}),(OK|LOCKED|BAD|OVERRIDE|LINEOK|LINENET|LINECFG|E[1-5]|S[12]E[1-589]|S0E9)$/.exec(text);
   return m?{id:Number(m[1]),result:m[2]}:null;
 }
 export function parseWanReply(text) {

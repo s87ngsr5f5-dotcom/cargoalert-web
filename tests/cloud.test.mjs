@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {database} from '../backend/sqlite.mjs';import {api,hashToken,dispatch} from '../backend/api.mjs';
+import {database} from './sqlite-fixture.mjs';import {api,hashToken,dispatch} from '../backend/api.mjs';
 const write='w'.repeat(43),read='r'.repeat(43),boot='a'.repeat(32),boot2='b'.repeat(32);
 async function fixture(t,{simulation=false}={}){
  const DB=database();DB.exec(readFileSync(new URL('../backend/schema.sql',import.meta.url),'utf8'));t.after(()=>DB.close());
@@ -56,12 +56,12 @@ test('direct device owner handshake and alarm history never call backend LINE',a
 test('backend-owner configuration rejects a direct-device session',async t=>{
  const f=await fixture(t);assert.equal((await f.req('session',{bootId:boot,firmware:'test',notificationOwner:'device'})).status,409);assert.equal(f.calls.length,0);
 });
-test('inclusive 6 degree alarm boundary is enforced and sanitized WAN and LINE diagnostics are stored',async t=>{
+test('3 degree alarm with telemetry tolerance is enforced and sanitized WAN and LINE diagnostics are stored',async t=>{
  const f=await fixture(t),g=await f.open();
- const edge=f.packet(g,1,{sample:{uptimeMs:1000,valid:true,calibrated:true,state:'alarm',fault:0,delta:5.99}});
+ const edge=f.packet(g,1,{sample:{uptimeMs:1000,valid:true,calibrated:true,state:'alarm',fault:0,delta:2.84}});
  edge.events=[{bootId:boot,seq:1,type:'alarm',uptimeMs:1000,epochMs:null,sample:edge.sample}];
  assert.equal((await f.req('reports',edge)).status,400);assert.equal(f.calls.length,0);
- const p=f.packet(g,2,{sample:{uptimeMs:1000,valid:true,calibrated:true,state:'alarm',fault:0,delta:6},wan:{state:'retry_wait',lastError:'ip_timeout',sim:'ready',transport:'4G',registration:5,signalQuality:12,retries:3,uartResponding:true,simReady:true,hasIp:false,secret:'must-not-persist'},line:{phase:'retrying',http:503,attempts:2,transportError:0,tlsError:0,tlsFlags:0,socketError:0,configured:true,networkReady:true,clockReady:true,pending:true,token:'must-not-persist'}});
+ const p=f.packet(g,2,{sample:{uptimeMs:1000,valid:true,calibrated:true,state:'alarm',fault:0,delta:3},wan:{state:'retry_wait',lastError:'ip_timeout',sim:'ready',transport:'4G',registration:5,signalQuality:12,retries:3,uartResponding:true,simReady:true,hasIp:false,secret:'must-not-persist'},line:{phase:'retrying',http:503,attempts:2,transportError:0,tlsError:0,tlsFlags:0,socketError:0,configured:true,networkReady:true,clockReady:true,pending:true,token:'must-not-persist'}});
  p.events=[{bootId:boot,seq:2,type:'alarm',uptimeMs:1000,epochMs:null,sample:p.sample}];
  assert.equal((await f.req('reports',p)).status,200);const s=await(await f.req('status')).json();
  assert.equal(s.snapshot.wan.lastError,'ip_timeout');assert.equal(s.snapshot.wan.hasIp,false);assert.equal('secret' in s.snapshot.wan,false);assert.equal(s.snapshot.line.phase,'retrying');assert.equal('token' in s.snapshot.line,false);
@@ -75,3 +75,5 @@ test('switch to device owner suppresses existing pending backend notifications',
  const cfg=JSON.parse(f.env.CARGO_DEVICES_JSON);cfg[0].notificationOwner='device';f.env.CARGO_DEVICES_JSON=JSON.stringify(cfg);f.env.LINE_CHANNEL_ACCESS_TOKEN='MOCK_ONLY_NEVER_LIVE';f.advance(20000);
  await dispatch(f.env,f.deps,'unit-01');assert.equal(f.calls.length,0);assert.equal((await(await f.req('events')).json()).events[0].line_state,'device_owned');
 });
+
+

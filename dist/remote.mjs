@@ -1,3 +1,5 @@
+import {dualHold} from './dual-hold.mjs';
+const holdClock=dualHold();
 import {createRemoteLineControl} from './remote-control.mjs?v=6.5';
 import {apiUrl,API_CREDENTIALS} from './api-base.mjs?v=6.5';
 import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=7.0';
@@ -334,7 +336,7 @@ function updateRecalButtonState(){
  const isReadOnlyCookie=!demoMode&&authMode==='cookie'&&!token;
 
  let blockReason='';
- if(!demoMode&&staticHost)blockReason='目前為靜態展示站點，請前往正式 4G 控制台或使用免裝置試用';
+ if(!demoMode&&staticHost)blockReason='雲端暫時無法使用，將自動重試。也可按「立即重連／更新」。';
  else if(!demoMode&&(!snapshot||connectionFailed))blockReason='尚未連接 4G 裝置或目前離線，禁止遠端歸零';
  else if(isReadOnlyCookie&&!hasValidCtrlKey)blockReason='目前為唯讀記住登入，不可執行遠端歸零（請展開進階診斷輸入控制金鑰，或切換為金鑰登入）';
  else if(!demoMode&&snapshot?.recalibrateRequiresControlKey&&!hasValidCtrlKey)blockReason='此裝置歸零需於進階診斷輸入專屬控制金鑰（不記住）';
@@ -527,6 +529,13 @@ function state(){
   buildDialGauge(document.getElementById('remoteAngleGauge1'),'remoteDial1',ALARM_THRESHOLD_DEG);
   buildDialGauge(document.getElementById('remoteAngleGauge2'),'remoteDial2',ALARM_THRESHOLD_DEG);
  }
+ const fresh=$('cloudAge');
+ if(fresh){
+   const secs=receivedMs?Math.max(0,Math.floor(((s?.serverMs??lastResponseAt)+age-receivedMs)/1000)):null;
+   fresh.textContent=demoMode?'模擬資料':(!hasData||!receivedMs)?'等待裝置回報':stale?'資料已逾時，請檢查 4G 與裝置供電':`雲端上次收到資料距今 ${secs} 秒`+(secs>8?' · 更新偏慢':'');
+   fresh.style.color=(!demoMode&&hasData&&(stale||secs>8))?'#d97706':'inherit';
+   $('cloudRetry').hidden=demoMode;
+ }
  syncUnresolvedRemoteAlarms(s1,s2,stale,receivedMs);
  updateSingleGauge(1,s1,stale,receivedMs,nowMs);
  updateSingleGauge(2,s2,stale,receivedMs,nowMs);
@@ -546,7 +555,7 @@ function state(){
  const activeAlarms=liveAlarms.length?liveAlarms:[...unresolvedAlarms.values()];
  const isUnresolvedStale=!liveAlarms.length&&activeAlarms.length>0&&(stale||connectionFailed);
 
- let overallState='no_data',detailText=staticHost?'目前為靜態展示站點，請前往正式 4G 控制台或按「免裝置試用」。':'請輸入裝置識別碼與查看金鑰，或按「免裝置試用」。';
+ let overallState='no_data',detailText=staticHost?'雲端暫時無法使用，將自動重試。也可按「立即重連／更新」。':'請輸入裝置識別碼與查看金鑰，或按「免裝置試用」。';
  if(activeAlarms.length){
   overallState='alarm';
   detailText=formatOverallAlarmLine(activeAlarms,receivedMs,nowMs,{
@@ -556,7 +565,7 @@ function state(){
   });
  }else if(!hasData&&!demoMode){
   overallState=connectionFailed?'offline':'no_data';
-  detailText=connectionFailed?'暫時無法連線雲端，保留登入狀態並自動重試中。':staticHost?'公開展示站點不直接呼叫 4G API，請按「免裝置試用」或前往正式 4G 控制台。':'尚未載入裝置資料。';
+  detailText=connectionFailed?'暫時無法連線雲端，保留登入狀態並自動重試中。':staticHost?'雲端暫時無法使用，將自動重試。也可按「立即重連／更新」。':'尚未載入裝置資料。';
  }else if(connectionFailed){
   overallState='offline';
   detailText=`雲端連線中斷（最後回報 ${formatRelativeAge(receivedMs,nowMs)}），顯示最後已知值，自動重試中。`;
@@ -720,7 +729,7 @@ function disconnected(message){
 }
 
 async function get(action){
- if(staticHost)throw Object.assign(Error('目前為靜態公開展示站點，請前往正式 4G 控制台連線'),{status:0,staticHost:true});
+ if(staticHost)throw Object.assign(Error('雲端暫時無法使用，將自動重試。也可按「立即重連／更新」。'),{status:0,staticHost:true});
  const headers=token?{Authorization:'Bearer '+token}:{};
  const response=await fetch(apiUrl(`/api/v1/devices/${encodeURIComponent(device)}/${action}`),{headers,credentials:API_CREDENTIALS,cache:'no-store',signal:AbortSignal.timeout(8000)});
  if(!response.ok)throw Object.assign(Error(response.status===401?'登入已逾期、撤銷或查看金鑰不正確':response.status===403?'唯讀登入無此操作權限':response.status===503?'後端尚未完成資料庫設定':`雲端讀取失敗（HTTP ${response.status}）`),{status:response.status});
@@ -1185,7 +1194,8 @@ async function poll(run){
   const isDataNew=(data.receivedMs!==lastReceivedMs)||(data.snapshot?.seq!==lastSeq)||(data.snapshot?.bootId!==lastBootId)||ackChanged;
   const isTimeForFullSync=(Date.now()-lastFullSyncAt>10000);
 
-  if(isDataNew||isTimeForFullSync||!events.length){
+  const alarmNow=data.snapshot?.sensors?.some(ch=>ch.state==='alarm');
+  if(isTimeForFullSync||ackChanged||(isDataNew&&Date.now()-lastFullSyncAt>=(alarmNow?1500:5000))){
    const results=await Promise.allSettled(['events','trend','metrics'].map(async action=>(await get(action)).json()));
    if(run!==generation)return;
    if(results.every(r=>r.status==='fulfilled')){
@@ -1209,7 +1219,7 @@ async function poll(run){
   }
   await control.refresh();
  }catch(e){if(run===generation)$('remoteMessage').textContent='部分資料處理失敗，稍後自動重試。';}
- finally{polling=false;if(hasRemoteAuth()&&!demoMode&&!staticHost){clearTimeout(timer);const current=generation;const nextMs=connectionFailed?3000:snapshot?.stale?2500:1500;timer=setTimeout(()=>poll(current),nextMs);}}
+ finally{polling=false;if(hasRemoteAuth()&&!demoMode&&!staticHost){clearTimeout(timer);const current=generation;const nextMs=run!==current?0:connectionFailed?3000:snapshot?.stale?2500:document.hidden?4000:1000;timer=setTimeout(()=>poll(current),nextMs);}}
 }
 
 function clearProtectedData(){
@@ -1259,9 +1269,10 @@ function selectDemoTruck(id,{switchTab=false}={}){
  if($('demoSlider2'))$('demoSlider2').value=String(t.d2);
  unresolvedAlarms.clear();
  alarmMuted=false;
+ clearTimeout(remoteDemoConfirmTimer);holdClock.reset();
  applyDemoState(t.d1,t.d2,{fault2:!!t.fault2});
  if(t.stale){
-  demoStale=true;
+  holdClock.reset();clearTimeout(remoteDemoConfirmTimer);demoStale=true;
   const oldTs=Date.now()-75000;
   if(snapshot){snapshot.receivedMs=oldTs;snapshot.stale=true;}
   state();
@@ -1469,7 +1480,7 @@ function applyDemoState(d1,d2,{fault2=false,logMode=null,forceConfirming=false}=
  const makeS=(id,delta,fault=false)=>{
   if(fault)return {sensorId:id,sensorName:sensorNameOf(id),uptimeMs:120000,valid:false,calibrated:true,state:'sensor_error',fault:2,delta:null};
   const prev=prevSensors.find(x=>x.sensorId===id);
-  const st=Math.abs(delta)>=ALARM_THRESHOLD_DEG?(forceConfirming&&prev?.state!=='alarm'?'confirming':'alarm'):'normal';
+  const st=Math.abs(delta)>=ALARM_THRESHOLD_DEG?(forceConfirming?.[id-1]?'confirming':'alarm'):'normal';
   return {sensorId:id,sensorName:sensorNameOf(id),uptimeMs:120000,valid:true,calibrated:true,state:st,fault:0,delta};
  };
  const s1=makeS(1,d1,false),s2=makeS(2,d2,fault2);
@@ -1526,26 +1537,15 @@ function updateDemoFromSliders(opts={}){
  const d1=Number($('demoSlider1').value),d2=Number($('demoSlider2').value);
  $('demoVal1').textContent=`${d1>0?'+':''}${d1.toFixed(1)}°`;
  $('demoVal2').textContent=`${d2>0?'+':''}${d2.toFixed(1)}°`;
- const prevSensors=Array.isArray(snapshot?.snapshot?.sensors)?snapshot.snapshot.sensors:[];
- const needsConfirm=!opts.instant&&!opts.fault2&&(
-  (Math.abs(d1)>=ALARM_THRESHOLD_DEG&&prevSensors.find(x=>x.sensorId===1)?.state!=='alarm')||
-  (Math.abs(d2)>=ALARM_THRESHOLD_DEG&&prevSensors.find(x=>x.sensorId===2)?.state!=='alarm')
- );
- if(needsConfirm){
-  applyDemoState(d1,d2,{...opts,logMode:null,forceConfirming:true});
-  const holdMs=roadMode===1?1200:800;
-  remoteDemoConfirmTimer=setTimeout(()=>{
-   remoteDemoConfirmTimer=null;
-   if(!demoMode||demoStale)return;
-   applyDemoState(Number($('demoSlider1').value),Number($('demoSlider2').value),{...opts,forceConfirming:false});
-  },holdMs);
-  return;
- }
- applyDemoState(d1,d2,{...opts,forceConfirming:false});
+ const {waiting,next}=holdClock.sample([d1,opts.fault2?null:d2],ALARM_THRESHOLD_DEG,alarmHoldNow());
+ applyDemoState(d1,d2,{...opts,logMode:Number.isFinite(next)?null:opts.logMode,forceConfirming:waiting});
+ if(Number.isFinite(next))remoteDemoConfirmTimer=setTimeout(()=>{
+   if(demoMode&&!demoStale)updateDemoFromSliders(opts);
+ },next);
 }
 
 function setRemoteDemoMode(next){
- demoMode=!!next;
+ holdClock.reset();demoMode=!!next;
  demoStale=false;
  clearTimeout(remoteDemoConfirmTimer);
  remoteDemoConfirmTimer=null;
@@ -1577,8 +1577,8 @@ function setRemoteDemoMode(next){
   }
   savedRemoteRoadModeBeforeDemo=null;
   clearProtectedData();
-  $('remoteMessage').textContent=staticHost?'已關閉免裝置試用。本頁為公開展示站點，真機連線請前往正式 4G 控制台。':'已關閉免裝置試用，正式設定與事件紀錄未受影響。';
-  if(hasRemoteAuth()&&!staticHost)poll(++generation);
+  $('remoteMessage').textContent=staticHost?'雲端暫時無法使用，將自動重試。也可按「立即重連／更新」。':'已關閉免裝置試用，正式設定與事件紀錄未受影響。';
+  if(hasRemoteAuth()&&!staticHost)poll(++generation);else if(!backendReady)void initRemoteHostAndSession();
  }
 }
 
@@ -1592,7 +1592,7 @@ document.querySelectorAll('[data-demo]').forEach(btn=>{
   if(!demoMode)return;
   const mode=btn.dataset.demo;
   if(mode==='stale'){
-   demoStale=true;
+   holdClock.reset();clearTimeout(remoteDemoConfirmTimer);demoStale=true;
    const oldTs=Date.now()-75000;
    if(snapshot){snapshot.receivedMs=oldTs;snapshot.stale=true;}
    if(lastKnownRemote[0])lastKnownRemote[0].at=oldTs;
@@ -1653,7 +1653,7 @@ async function pollRecalStatus(id,target,startedAt){
   }
   if(cmd&&(cmd.state==='failed'||cmd.state==='expired'||cmd.state==='cancelled')){
    recalPending=null;
-   const detail=cmd.result?`（裝置回覆：${cmd.result}）`:cmd.state==='expired'?'（逾時未確認）':'（裝置重啟取消）';
+   const detail=/E9$/.test(cmd.result)?'（請排除鬆脫、確認中或資料中斷）':/E8$/.test(cmd.result)?'（裝置未能保存基準）':cmd.result?`（裝置回覆：${cmd.result}）`:cmd.state==='expired'?'（逾時未確認）':'（裝置重啟取消）';
    setRecalStage('逾時或失敗','err');
    setRecalStatus(`遠端歸零失敗或逾時${detail}`,'err');
    updateRecalButtonState();
@@ -1759,6 +1759,7 @@ $('remoteVoiceToggle')?.addEventListener('click',()=>{
 });
 
 function setRemoteRoadMode(next){
+ if(!demoMode){$('remoteMessage').textContent='實機模式由 ESP32 回報，請使用本機熱點或藍牙切換路況。';return;}
  roadMode=next===1?1:0;
  ALARM_THRESHOLD_DEG=roadMode===1?5:3;
  if(!demoMode){try{localStorage.setItem(ROAD_KEY,String(roadMode));}catch{}}
@@ -1835,7 +1836,7 @@ $('forgetDeviceBtn')?.addEventListener('click',()=>{void forgetCurrentDevice();}
 $('remoteLogin').addEventListener('submit',async e=>{
  e.preventDefault();
  if(staticHost){
-  $('remoteMessage').textContent='本頁為 GitHub Pages 公開展示靜態主機，請前往正式 4G Worker 控制台登入。';
+  $('remoteMessage').textContent='雲端暫時無法使用，將自動重試。也可按「立即重連／更新」。';
   return;
  }
  const id=$('remoteId').value.trim(),key=$('remoteKey').value.trim();
@@ -1943,7 +1944,14 @@ async function restoreRememberedCookieSession(attempt=1){
  }
 }
 
+let reconnectTimer,checkingHost=false,hostBackoff=3000;
 async function initRemoteHostAndSession(){
+ if(checkingHost||demoMode)return;
+ clearTimeout(reconnectTimer);
+ checkingHost=true;
+ try{await checkHost();}finally{checkingHost=false;}
+}
+async function checkHost(){
  let healthOk=false,healthData=null;
  try{
   const r=await fetch(apiUrl('/api/v1/health'),{cache:'no-store',signal:AbortSignal.timeout(4000)});
@@ -1957,17 +1965,23 @@ async function initRemoteHostAndSession(){
  }catch{}
 
  if(!healthOk){
+  reconnectTimer=setTimeout(()=>void initRemoteHostAndSession(),hostBackoff);
+  hostBackoff=Math.min(30000,2*hostBackoff);
+  if(demoMode)return;
   staticHost=true;backendReady=false;
   for(const id of ['remoteId','remoteKey','rememberDevice30d','remoteSubmitBtn']){
    if($(id))$(id).disabled=true;
   }
   renderAuthUi();
-  $('remoteMessage').textContent='目前為公開展示站點（無 4G 雲端資料庫），請點選上方「免裝置試用」或切換「車隊多車追蹤」預覽完整功能。';
+  $('remoteMessage').textContent='暫時無法連上雲端，系統將自動重試。可先使用「免裝置試用」。';
   state();
   return;
  }
 
+ if(demoMode)return;
+ hostBackoff=3000;
  backendReady=true;staticHost=false;
+ for(const id of ['remoteId','remoteKey','rememberDevice30d','remoteSubmitBtn'])if($(id))$(id).disabled=false;
  if(healthData&&healthData.storageReady===false){
   $('remoteMessage').textContent='後端 Worker 已回應，但 D1 資料庫尚未完成連線／建表（storageReady=false）。';
  }
@@ -1991,13 +2005,15 @@ async function initRemoteHostAndSession(){
  await restoreRememberedCookieSession(1);
 }
 
+$('cloudRetry').addEventListener('click',()=>resume());
 setInterval(state,1000);
 state();
 renderFleetBoard();
 void initRemoteHostAndSession();
 
 function resume(){
- if(staticHost||demoMode)return;
+ if(demoMode)return;
+ if(staticHost||!backendReady){void initRemoteHostAndSession();return;}
  if(!hasRemoteAuth()){void restoreRememberedCookieSession(1);return;}
  if(polling)return;
  clearTimeout(timer);poll(generation);

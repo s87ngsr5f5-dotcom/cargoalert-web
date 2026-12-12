@@ -162,6 +162,8 @@ test('scheduleAlarmTonePattern generates distinct frequencies and rhythms for Se
 });
 
 test('BLE protocol parses 4G LINE test replies and WAN status frames', () => {
+  for(const result of ['S0E9','S1E8','S2E9'])assert.deepEqual(parseReply('42,'+result),{id:42,result});
+  assert.equal(parseReply('42,S0E8'),null);
   assert.deepEqual(parseReply('42,LINEOK'), { id: 42, result: 'LINEOK' });
   assert.deepEqual(parseReply('7,LINENET'), { id: 7, result: 'LINENET' });
   assert.deepEqual(parseReply('9,LINECFG'), { id: 9, result: 'LINECFG' });

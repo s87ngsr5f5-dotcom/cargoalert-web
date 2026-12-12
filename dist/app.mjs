@@ -1,6 +1,8 @@
+import {dualHold} from './dual-hold.mjs';
+const holdClock=dualHold();
 import {initRoadMap} from './road-minimap.mjs';
 import {connectionHelp} from './compatibility.mjs';
-import {UUID,STATES,FAULTS,parseStatus,parseReply,parseWanReply,isFresh,pruneEvents} from './protocol.mjs?v=6.3';
+import {UUID,STATES,FAULTS,parseStatus,parseReply,parseWanReply,isFresh,pruneEvents} from './protocol.mjs?v=9.1';
 import {createAlerts} from './alerts.mjs?v=6.9';
 import {EVENT_TYPES,eventType,normalizeEvents,eventsCSV} from './experience.mjs';
 import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=7.0';
@@ -1094,6 +1096,9 @@ async function calibrate(){
       setCalStage('逾時或失敗', 'err');
       record(msg, 'calibration');
       calFeedback(msg, true);
+    } else if(/^S[012]E[89]$/.test(result)){
+      const msg=result.endsWith('9')?'歸零受阻，請檢查束帶、警報與連線。':'基準寫入失敗，請檢查裝置儲存狀態。';
+      setCalStage('未完成','err');record(msg,'calibration');calFeedback(msg,true);
     } else if(result === 'LOCKED'){
       setCalStage('逾時或失敗', 'err');
       calFeedback('韌體為鎖定模式，請長按實體鍵 GPIO27 或更新韌體', true);
@@ -1114,12 +1119,12 @@ async function calibrate(){
 }
 
 function commitBleDemo({ a1, a2, lim, logScenario = null, forceConfirming = false }){
-  const mk = (a, prev) => {
+  const mk = (a, prev, index) => {
     if(Math.abs(a) < lim) return { state: 'N', angle: a, fault: 0, calibrated: true };
-    if(forceConfirming && prev?.state !== 'A') return { state: 'T', angle: a, fault: 0, calibrated: true };
+    if(forceConfirming?.[index]) return { state: 'T', angle: a, fault: 0, calibrated: true };
     return { state: 'A', angle: a, fault: 0, calibrated: true };
   };
-  sensors = [mk(a1, sensors[0]), mk(a2, sensors[1])];
+  sensors = [mk(a1, sensors[0],0), mk(a2, sensors[1],1)];
   statusCombined = Math.abs(a2) > Math.abs(a1) ? sensors[1] : sensors[0];
   const ts = Date.now();
   lastAt = [ts, ts]; lastCombined = ts;
@@ -1158,34 +1163,15 @@ function applyBleDemo({ logScenario = null, instant = false } = {}){
   $('bleDemoV1').textContent = `${a1>=0?'+':''}${a1.toFixed(1)}°`;
   $('bleDemoV2').textContent = `${a2>=0?'+':''}${a2.toFixed(1)}°`;
   const lim = alarmDegNow();
-  const needsConfirm = !instant && (
-    (Math.abs(a1) >= lim && sensors[0]?.state !== 'A') ||
-    (Math.abs(a2) >= lim && sensors[1]?.state !== 'A')
-  );
-  if(needsConfirm){
-    // 對齊實機狀態機：N → T（確認中 800/1200ms）→ A（鬆脫警報），中途回正即退回 N
-    commitBleDemo({ a1, a2, lim, logScenario: null, forceConfirming: true });
-    setDemoHint(`超標確認中（模擬實機持續 ${alarmHoldNow()} ms 防震判定）…`);
-    demoConfirmTimer = setTimeout(() => {
-      demoConfirmTimer = null;
-      if(!demoMode || demoStale) return;
-      const cur1 = Number($('bleDemoS1').value), cur2 = Number($('bleDemoS2').value);
-      const curLim = alarmDegNow();
-      const confirmed = commitBleDemo({ a1: cur1, a2: cur2, lim: curLim, logScenario, forceConfirming: false });
-      if(confirmed){
-        if(logScenario === 'alarm1'){
-          setDemoHint(`已確認「${cargoModel.formatLocation(1)}」鬆脫（${cur1>=0?'+':''}${cur1.toFixed(1)}°）：上方紅色警示與 #1 儀表已同步顯示，可按「僅靜音」測試停聲留警。`);
-        } else if(logScenario === 'alarm2'){
-          setDemoHint(`已確認「${cargoModel.formatLocation(2)}」鬆脫（${cur2>=0?'+':''}${cur2.toFixed(1)}°）：上方紅色警示與 #2 儀表已同步顯示。`);
-        } else if(logScenario === 'both'){
-          setDemoHint('已確認雙側同時鬆脫：可按「僅靜音」確認聲音關閉但雙側紅色警報仍顯示。');
-        }
-        focusMobileAlarmView();
-      }
-    }, alarmHoldNow());
-    return;
+  const {waiting,next}=holdClock.sample([a1,a2],lim,alarmHoldNow());
+  const confirmed=commitBleDemo({a1,a2,lim,logScenario,forceConfirming:Number.isFinite(next)?waiting:false});
+  if(Number.isFinite(next)){
+    setDemoHint(`各側獨立確認中（持續 ${alarmHoldNow()} ms）`);
+    demoConfirmTimer=setTimeout(()=>{if(demoMode&&!demoStale)applyBleDemo({logScenario});},next);
+  }else if(confirmed){
+    setDemoHint('已確認鬆脫，點選「僅靜音」可保留畫面警報。');
+    focusMobileAlarmView();
   }
-  commitBleDemo({ a1, a2, lim, logScenario, forceConfirming: false });
 }
 
 function setRoadMode(nextMode){
@@ -1196,7 +1182,7 @@ function setRoadMode(nextMode){
   buildDialGauge(document.getElementById('bleGauge1'), 'bleDial1', alarmDegNow());
   buildDialGauge(document.getElementById('bleGauge2'), 'bleDial2', alarmDegNow());
   if(!demoMode) record(`切換防震路況模式：${roadMode===1?'顛簸山路（5.0° / 1200ms）':'一般道路（3.0° / 800ms）'}。`, 'status');
-  if(demoMode) applyBleDemo({ instant: true });
+  if(demoMode) applyBleDemo();
   else update();
   if(connected && control && !demoMode) void syncRoadModeToEsp32();
 }
@@ -1237,6 +1223,7 @@ function focusMobileAlarmView(){
 }
 
 function setDemoMode(next){
+  holdClock.reset();
   demoMode = !!next;
   demoStale = false;
   document.body.dataset.demo = String(demoMode);
@@ -1301,7 +1288,7 @@ document.querySelectorAll('[data-bledemo]').forEach(btn => {
     if(m === 'stale'){
       clearTimeout(demoConfirmTimer);
       demoConfirmTimer = null;
-      demoStale = true;
+      holdClock.reset();demoStale = true;
       const oldTs = Date.now() - 18000;
       if(lastKnown[0]) lastKnown[0].at = oldTs;
       if(lastKnown[1]) lastKnown[1].at = oldTs;
