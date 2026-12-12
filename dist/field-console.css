@@ -1,10 +1,10 @@
 /* Field console surfaces and type are shared by local and fleet monitoring. */
 html[data-theme] body.console {
-  --sheet:#fff; --canvas:#f3f4ef; --ink:#172637; --secondary-ink:#465970;
-  --border:#c9d3de; --action:#006757; --on-action:#fff; --tint:#e0f3ec;
-  --rail:#143730; --quiet:#45566b; --quiet-bg:#ecf0f5;
-  --ok:#08704b; --ok-bg:#e2f5eb; --warn:#825000; --warn-bg:#fff2cd;
-  --danger:#b42318; --danger-bg:#fee4e2;
+  --sheet:#ffffff; --canvas:#f3f4f6; --ink:#111827; --secondary-ink:#4b5563;
+  --border:#d1d5db; --action:#1f2937; --on-action:#ffffff; --tint:#f3f4f6;
+  --rail:#ffffff; --quiet:#4b5563; --quiet-bg:#f3f4f6;
+  --ok:#047857; --ok-bg:#ecfdf5; --warn:#92400e; --warn-bg:#fffbeb;
+  --danger:#b91c1c; --danger-bg:#fef2f2;
   --ui-font:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
   --apple-font-display:var(--ui-font); --apple-font-text:var(--ui-font);
   --apple-ink:var(--ink); --apple-muted:var(--secondary-ink); --apple-caption:var(--secondary-ink);
@@ -13,20 +13,20 @@ html[data-theme] body.console {
 }
 html[data-theme="dark"] body.console {
   --sheet:#1c232c; --canvas:#12171d; --ink:#f2f5fa; --secondary-ink:#c2cddb;
-  --border:#4b5969; --action:#79dfbf; --on-action:#07352a; --tint:#193c33;
+  --border:#4b5969; --action:#e5e7eb; --on-action:#111827; --tint:#26303d;
   --rail:#181f27; --quiet:#dde6f1; --quiet-bg:#334154;
-  --ok:#adf5ce; --ok-bg:#173e2d; --warn:#ffdc92; --warn-bg:#493615;
-  --danger:#ffc6bf; --danger-bg:#552923;
+  --ok:#6ee7b7; --ok-bg:#14382a; --warn:#fcd34d; --warn-bg:#423114;
+  --danger:#fca5a5; --danger-bg:#4c1d1d;
 }
-.console .console-layout {max-width:1500px;margin:auto;padding:24px clamp(14px,3vw,44px);display:grid;grid-template-columns:244px minmax(0,1fr);gap:24px;}
+.console .console-layout {max-width:none;margin:0;padding:18px 24px 24px 12px;display:grid;grid-template-columns:216px minmax(0,1fr);gap:18px;}
 .console-content {min-width:0;}
 html[data-theme] body.console > header {background:var(--sheet)!important;border-bottom:1px solid var(--border)!important;backdrop-filter:none;}
 html[data-theme] .console header .brandmark {background:var(--action)!important;color:var(--on-action)!important;border-radius:7px;}
 html[data-theme] .console header .brand strong {font:700 21px/1.2 var(--ui-font);letter-spacing:0;color:var(--ink)!important;}
 html[data-theme] .console header .brand small {color:var(--secondary-ink)!important;}
-html[data-theme="light"] .console header nav a {color:#33465c!important;background:transparent!important;white-space:nowrap;}
+html[data-theme="light"] .console header nav a {color:#4b5563!important;background:transparent!important;white-space:nowrap;}
 html[data-theme="light"] .console header nav a:hover,
-html[data-theme="light"] .console header nav a.nav-active {background:#e2f3ec!important;color:#005246!important;font-weight:700!important;}
+html[data-theme="light"] .console header nav a.nav-active {background:#e5e7eb!important;color:#111827!important;font-weight:700!important;}
 html[data-theme="dark"] .console header nav a {color:#d4dfec!important;background:transparent!important;white-space:nowrap;}
 html[data-theme="dark"] .console header nav a:hover,
 html[data-theme="dark"] .console header nav a.nav-active {background:#283444!important;color:#ffffff!important;font-weight:700!important;}
@@ -43,21 +43,28 @@ html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu).workspace-men
   background:var(--rail)!important;padding:14px 10px!important;border:1px solid var(--border)!important;
   border-radius:10px!important;gap:4px;margin:0!important;box-shadow:none!important;
 }
-.console .workspace-label {color:#d6e2ef;font-size:14px;font-weight:600;padding:2px 10px 8px;}
-html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab {
+html[data-theme="light"] .console .workspace-label {color:#6b7280;font-size:13px;font-weight:600;padding:2px 10px 8px;}
+html[data-theme="dark"] .console .workspace-label {color:#c2cddb;font-size:13px;font-weight:600;padding:2px 10px 8px;}
+html[data-theme="light"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab {
   display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;white-space:nowrap;
-  min-height:44px!important;padding:8px 10px!important;border:0!important;border-radius:6px!important;
-  background:transparent!important;color:#f2f7fc!important;font:600 15px/1.35 var(--ui-font)!important;
+  min-height:44px!important;padding:8px 10px!important;border:0!important;border-radius:8px!important;
+  background:transparent!important;color:#374151!important;font:600 15px/1.35 var(--ui-font)!important;
+  box-shadow:none!important;transition:none!important;
+}
+html[data-theme="dark"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab {
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;white-space:nowrap;
+  min-height:44px!important;padding:8px 10px!important;border:0!important;border-radius:8px!important;
+  background:transparent!important;color:#e5e7eb!important;font:600 15px/1.35 var(--ui-font)!important;
   box-shadow:none!important;transition:none!important;
 }
 html[data-theme="light"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:hover:not([aria-selected="true"]):not(.is-active) {
-  background:rgba(255,255,255,0.14)!important;color:#ffffff!important;
+  background:#f3f4f6!important;color:#111827!important;
 }
 html[data-theme="dark"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:hover:not([aria-selected="true"]):not(.is-active) {
-  background:rgba(255,255,255,0.12)!important;color:#ffffff!important;
+  background:rgba(255,255,255,0.10)!important;color:#ffffff!important;
 }
 html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:focus-visible {
-  outline:2px solid #79dfbf!important;outline-offset:-2px!important;
+  outline:2px solid var(--action)!important;outline-offset:-2px!important;
 }
 html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab[aria-selected="true"],
 html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab.is-active {
@@ -65,25 +72,31 @@ html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-ta
 }
 html[data-theme="light"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab[aria-selected="true"]:hover,
 html[data-theme="light"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab.is-active:hover {
-  background:#005749!important;color:#ffffff!important;
+  background:#111827!important;color:#ffffff!important;
 }
 html[data-theme="dark"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab[aria-selected="true"]:hover,
 html[data-theme="dark"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab.is-active:hover {
-  background:#91e7cb!important;color:#052920!important;
+  background:#ffffff!important;color:#111827!important;
 }
 .console .workspace-tab svg {width:18px;height:18px;flex:none;color:currentColor;}
 .console .workspace-tab .nav-full {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge {
+html[data-theme="light"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge {
   flex:none;white-space:nowrap;margin-left:auto;padding:2px 8px;border-radius:999px;
-  background:rgba(255,255,255,0.16)!important;color:#ffffff!important;
-  border:1px solid rgba(255,255,255,0.34)!important;font-size:12px;font-weight:700;line-height:1.3;
+  background:#e5e7eb!important;color:#1f2937!important;
+  border:1px solid #d1d5db!important;font-size:12px;font-weight:700;line-height:1.3;
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme="dark"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge {
+  flex:none;white-space:nowrap;margin-left:auto;padding:2px 8px;border-radius:999px;
+  background:rgba(255,255,255,0.14)!important;color:#f3f4f6!important;
+  border:1px solid rgba(255,255,255,0.28)!important;font-size:12px;font-weight:700;line-height:1.3;
   font-variant-numeric:tabular-nums;
 }
 html[data-theme="light"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"],.is-active) .tab-badge {
-  background:#ffffff!important;color:#005246!important;border-color:rgba(0,82,70,0.25)!important;
+  background:#ffffff!important;color:#111827!important;border-color:rgba(255,255,255,0.5)!important;
 }
 html[data-theme="dark"] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"],.is-active) .tab-badge {
-  background:#07352a!important;color:#e9fcf5!important;border-color:rgba(7,53,42,0.55)!important;
+  background:#111827!important;color:#f9fafb!important;border-color:rgba(17,24,39,0.5)!important;
 }
 html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge:is([data-tone="err"],.is-alarm,[data-alarm="true"]),
 html[data-theme] .console :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"],.is-active) .tab-badge:is([data-tone="err"],.is-alarm,[data-alarm="true"]) {
@@ -118,6 +131,8 @@ html[data-theme] .console :is(.hero-freshness,.summary-k,.sensor-last-seen,.angl
 html[data-theme] .console :is(.overall-status-bar p,.remote-summary-strip strong) {font:600 16px/1.5 var(--ui-font);}
 .console .angle-readout-text {font-variant-numeric:tabular-nums;}
 html[data-theme] .console :is(#bleCard1,#bleCard2,#sensorCard1,#sensorCard2) {border-radius:10px!important;}
+.console .sensor-reading-row {display:flex;justify-content:center;align-items:center;padding:8px 4px 6px;}
+html[data-theme] .console .mini-angle-gauge {width:100%!important;max-width:420px!important;height:auto!important;max-height:none!important;display:block;margin:0 auto;}
 html[data-theme] .console :is(.sensor-state-pill,.state,.pill)[data-state="normal"] {background:var(--ok-bg)!important;color:var(--ok)!important;}
 html[data-theme] .console :is(.sensor-state-pill,.state,.pill):is([data-state="warning"],[data-state="confirming"]) {background:var(--warn-bg)!important;color:var(--warn)!important;}
 html[data-theme] .console :is(.sensor-state-pill,.state,.pill)[data-state="alarm"] {background:var(--danger-bg)!important;color:var(--danger)!important;}
@@ -171,6 +186,478 @@ html[data-theme] body.console #monitor .sensor-focus-hint {color:var(--action)!i
 .road-map[data-located="false"] .road-map-view {display:none;}
 /* Physical webbing remains visible while a sensor is waiting for a reading. */
 .console .cargo-model-svg .cm-strap-standby {stroke:#e39843;stroke-width:4;}
+
+/* ============================================================================
+   CargoAlert v9.0 — K-Hunter Shell × Clean Grey-White Monitoring Workspace
+   ============================================================================ */
+:root {
+  --kh-rail-w: 208px;
+  --kh-brand-h: 56px;
+  --kh-emerald: #059669;
+  --kh-emerald-hover: #047857;
+  --kh-emerald-bright: #00dc82;
+  --kh-emerald-soft: #ecfdf5;
+  --kh-emerald-border: rgba(5, 150, 105, 0.28);
+}
+
+html[data-rail-collapsed="true"] {
+  --kh-rail-w: 64px;
+}
+
+html[data-theme="light"] body.kh-shell {
+  --canvas: #f4f6f8;
+  --sheet: #ffffff;
+  --ink: #111827;
+  --secondary-ink: #4b5563;
+  --border: #e2e8f0;
+  --action: #059669;
+  --on-action: #ffffff;
+  --tint: #ecfdf5;
+  --rail: #ffffff;
+  background: var(--canvas) !important;
+  padding-top: var(--kh-brand-h);
+}
+
+html[data-theme="dark"] body.kh-shell {
+  --canvas: #06080c;
+  --sheet: #0c1017;
+  --ink: #f1f5f9;
+  --secondary-ink: #94a3b8;
+  --border: #1e293b;
+  --action: #00dc82;
+  --on-action: #042016;
+  --tint: rgba(0, 220, 130, 0.14);
+  --rail: #0c1017;
+  background: var(--canvas) !important;
+  padding-top: var(--kh-brand-h);
+}
+
+/* 1. Fixed Full-Width Dark Top Brand Bar (K-Hunter signature) */
+html[data-theme] body.kh-shell > header.kh-brandbar {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100% !important;
+  max-width: none !important;
+  z-index: 100;
+  height: var(--kh-brand-h);
+  min-height: var(--kh-brand-h);
+  padding: 0 22px !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: linear-gradient(100deg, #06090e 0%, #0c131a 100%) !important;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.24) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22) !important;
+}
+
+html[data-theme] body.kh-shell > header.kh-brandbar .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+html[data-theme] body.kh-shell > header.kh-brandbar .brandmark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #059669, #00dc82) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  box-shadow: 0 3px 12px rgba(0, 220, 130, 0.34);
+}
+
+html[data-theme] body.kh-shell > header.kh-brandbar .brand strong {
+  color: #f8fafc !important;
+  font-size: 16.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em;
+}
+
+html[data-theme] body.kh-shell > header.kh-brandbar .brand small {
+  color: #94a3b8 !important;
+  font-size: 12px !important;
+  display: block;
+}
+
+html[data-theme] body.kh-shell > header.kh-brandbar nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-theme] body.kh-shell > header.kh-brandbar nav a {
+  color: #cbd5e1 !important;
+  background: transparent !important;
+  border-radius: 8px !important;
+  padding: 6px 14px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  border: 1px solid transparent !important;
+}
+
+html[data-theme] body.kh-shell > header.kh-brandbar nav a:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-theme] body.kh-shell > header.kh-brandbar nav a.nav-active {
+  color: #ffffff !important;
+  background: rgba(5, 150, 105, 0.28) !important;
+  border-color: rgba(0, 220, 130, 0.45) !important;
+}
+
+/* 2. Action Toolbar Sub-Bar (bound to surface token in both Light & Dark!) */
+.kh-subbar {
+  margin-left: var(--kh-rail-w);
+  min-height: 58px;
+  padding: 8px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: var(--kh-brand-h);
+  z-index: 35;
+}
+
+.kh-subbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.kh-mode-crumb {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--secondary-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kh-subbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-theme] body.kh-shell .kh-tool-btn {
+  min-height: 36px !important;
+  padding: 6px 14px !important;
+  border-radius: 9px !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  cursor: pointer;
+}
+
+html[data-theme="light"] body.kh-shell .kh-tool-primary {
+  background: #059669 !important;
+  color: #ffffff !important;
+  border: 1px solid #059669 !important;
+}
+html[data-theme="light"] body.kh-shell .kh-tool-primary:hover {
+  background: #047857 !important;
+}
+html[data-theme="dark"] body.kh-shell .kh-tool-primary {
+  background: #00dc82 !important;
+  color: #042016 !important;
+  border: 1px solid #00dc82 !important;
+}
+
+html[data-theme="light"] body.kh-shell .kh-tool-outline {
+  background: #ffffff !important;
+  color: #047857 !important;
+  border: 1px solid rgba(5, 150, 105, 0.42) !important;
+}
+html[data-theme="light"] body.kh-shell .kh-tool-outline:hover {
+  background: #ecfdf5 !important;
+}
+html[data-theme="dark"] body.kh-shell .kh-tool-outline {
+  background: #101620 !important;
+  color: #00dc82 !important;
+  border: 1px solid rgba(0, 220, 130, 0.38) !important;
+}
+
+html[data-theme] body.kh-shell .kh-tool-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px !important;
+  padding: 6px 13px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  background: var(--canvas) !important;
+  color: var(--secondary-ink) !important;
+  border: 1px solid var(--border) !important;
+}
+.kh-tool-pill .kh-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex: none;
+}
+html[data-theme] body.kh-shell .kh-tool-pill[data-tone="ok"] {
+  background: var(--ok-bg) !important;
+  color: var(--ok) !important;
+  border-color: rgba(5, 150, 105, 0.35) !important;
+}
+.kh-tool-pill[data-tone="ok"] .kh-dot { background: #10b981; }
+html[data-theme] body.kh-shell .kh-tool-pill[data-tone="warn"] {
+  background: var(--warn-bg) !important;
+  color: var(--warn) !important;
+  border-color: rgba(217, 119, 6, 0.4) !important;
+}
+.kh-tool-pill[data-tone="warn"] .kh-dot { background: #f59e0b; }
+html[data-theme] body.kh-shell .kh-tool-pill[data-tone="alarm"] {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border-color: #f87171 !important;
+}
+html[data-theme="dark"] body.kh-shell .kh-tool-pill[data-tone="alarm"] {
+  background: #450a0a !important;
+  color: #fecaca !important;
+  border-color: #ef4444 !important;
+}
+.kh-tool-pill[data-tone="alarm"] .kh-dot { background: #dc2626; }
+
+/* 3. Fixed Left Collapsible Pure-White Rail (208px <-> 64px) */
+html[data-theme] body.kh-shell main.console-layout {
+  display: block !important;
+  max-width: none !important;
+  margin: 0 0 0 var(--kh-rail-w) !important;
+  padding: 20px 26px 36px !important;
+}
+
+html[data-theme] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu).workspace-menu {
+  position: fixed !important;
+  top: var(--kh-brand-h) !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  width: var(--kh-rail-w) !important;
+  z-index: 45;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 4px;
+  padding: 12px 8px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  border-right: 1px solid var(--border) !important;
+  background: var(--rail) !important;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+html[data-theme] body.kh-shell .rail-collapse-btn {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px !important;
+  padding: 8px 10px !important;
+  margin-bottom: 8px;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--secondary-ink) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+html[data-theme] body.kh-shell .rail-collapse-btn:hover {
+  color: var(--ink) !important;
+}
+.rail-collapse-btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Rail Nav Items — K-Hunter Mint Active Pill with Left Accent Bar */
+html[data-theme="light"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab {
+  position: relative;
+  color: #4b5563 !important;
+  background: transparent !important;
+  border-radius: 9px !important;
+  padding: 9px 10px !important;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+}
+html[data-theme="light"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:hover:not([aria-selected="true"]):not(.is-active) {
+  background: #f3f4f6 !important;
+  color: #111827 !important;
+}
+html[data-theme="light"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"],.is-active) {
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  font-weight: 700 !important;
+  box-shadow: inset 3px 0 0 #059669 !important;
+}
+html[data-theme="light"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"],.is-active):hover {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+}
+
+html[data-theme="dark"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab {
+  position: relative;
+  color: #94a3b8 !important;
+  background: transparent !important;
+  border-radius: 9px !important;
+  padding: 9px 10px !important;
+  font-size: 14.5px !important;
+}
+html[data-theme="dark"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:hover:not([aria-selected="true"]):not(.is-active) {
+  background: #101620 !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"],.is-active) {
+  background: rgba(0, 220, 130, 0.14) !important;
+  color: #00dc82 !important;
+  font-weight: 700 !important;
+  box-shadow: inset 3px 0 0 #00dc82 !important;
+}
+
+/* Rail Badges (Light & Dark, Selected & Unselected) */
+html[data-theme="light"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"],.is-active) .tab-badge {
+  background: #059669 !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+html[data-theme="dark"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"],.is-active) .tab-badge {
+  background: #00dc82 !important;
+  color: #042016 !important;
+  border-color: transparent !important;
+}
+
+/* Collapsed 64px Icon-Only State */
+html[data-rail-collapsed="true"] body.kh-shell .rail-collapse-btn {
+  justify-content: center;
+  padding: 8px 0 !important;
+}
+html[data-rail-collapsed="true"] body.kh-shell .rail-toggle-text,
+html[data-rail-collapsed="true"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .nav-full {
+  display: none !important;
+}
+html[data-rail-collapsed="true"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab {
+  justify-content: center !important;
+  padding: 10px 0 !important;
+}
+html[data-rail-collapsed="true"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 1px 4px !important;
+  font-size: 10px !important;
+  min-width: 16px;
+  text-align: center;
+}
+
+/* Emerald Primary CTA in Light & Dark */
+html[data-theme="light"] body.kh-shell :is(.work-action,#connect,#toggleDemoMode) {
+  background: #059669 !important;
+  color: #ffffff !important;
+  border-color: #059669 !important;
+}
+html[data-theme="light"] body.kh-shell :is(.work-action,#connect,#toggleDemoMode):hover:not(:disabled) {
+  background: #047857 !important;
+}
+html[data-theme="light"] body.kh-shell #bleDemoToggle {
+  background: #ffffff !important;
+  color: #047857 !important;
+  border-color: #059669 !important;
+}
+html[data-theme="light"] body.kh-shell #bleDemoToggle:hover:not(:disabled) {
+  background: #ecfdf5 !important;
+}
+
+/* Responsive Mobile (<= 880px): Stack Cleanly, Zero Overflow, First-Screen CTA Ready */
+@media (max-width: 880px) {
+  html[data-theme] body.kh-shell {
+    padding-top: 0 !important;
+  }
+  html[data-theme] body.kh-shell > header.kh-brandbar {
+    position: static !important;
+    height: auto !important;
+    min-height: 52px;
+    padding: 10px 12px !important;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  html[data-theme] body.kh-shell > header.kh-brandbar .brand strong {
+    font-size: 15px !important;
+  }
+  html[data-theme] body.kh-shell > header.kh-brandbar .brand small {
+    display: none;
+  }
+  html[data-theme] body.kh-shell > header.kh-brandbar nav {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  html[data-theme] body.kh-shell > header.kh-brandbar nav a {
+    padding: 5px 12px !important;
+    font-size: 13px !important;
+  }
+  .kh-subbar {
+    margin-left: 0 !important;
+    position: static;
+    min-height: 0;
+    padding: 8px 12px;
+    justify-content: space-between;
+  }
+  .kh-subbar-left,
+  .kh-tool-btn {
+    display: none !important;
+  }
+  .kh-subbar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  html[data-theme] body.kh-shell main.console-layout {
+    margin: 0 !important;
+    padding: 10px 12px 24px !important;
+  }
+  html[data-theme] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu).workspace-menu {
+    position: static !important;
+    width: auto !important;
+    border-right: 0 !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    padding: 6px !important;
+    margin: 0 0 12px !important;
+  }
+  html[data-theme] body.kh-shell .rail-collapse-btn {
+    display: none !important;
+  }
+  html[data-rail-collapsed="true"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab {
+    justify-content: center !important;
+    padding: 6px 8px !important;
+  }
+  html[data-rail-collapsed="true"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  html[data-theme] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu).workspace-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
 
 /* High-contrast fixes for secondary metadata, form labels, links, and diagnostics across both themes. */
 html[data-theme] body.console :is(.hud-sep,.trend-explain-time) {color:var(--secondary-ink)!important;}

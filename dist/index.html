@@ -5,28 +5,39 @@
 <meta name="theme-color" content="#F5F5F5"><meta name="description" content="CargoAlert 雙感知器藍牙監測、貨車束帶配置與出車前安檢介面">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com; connect-src 'self' https://cargoalert-dual-monitor.skybound-global-ops.workers.dev; object-src 'none'; base-uri 'none'">
 <title>貨物鬆脫警示器｜即時監測</title>
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="clarity.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="connection-methods.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=8.1"><link rel="stylesheet" href="hud-theme.css?v=8.1">
-<link rel="stylesheet" href="field-console.css">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="clarity.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="connection-methods.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=9.0"><link rel="stylesheet" href="hud-theme.css?v=9.0">
+<link rel="stylesheet" href="field-console.css?v=9.0">
 </head>
-<body class="console" data-page="ble">
-<header>
+<body class="console kh-shell" data-page="ble">
+<header class="kh-brandbar">
   <div class="brand">
-    <span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M5.6 6.6l2.8 2.8M18.4 6.6l-2.8 2.8M4 15a8 8 0 0 1 16 0"/><circle cx="12" cy="15" r="2.2"/><path d="M12 12.8V9.5"/></svg></span>
-    <div><strong>CargoAlert</strong><small>束帶監測 · 即時監測</small></div>
+    <span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M5.6 6.6l2.8 2.8M18.4 6.6l-2.8 2.8M4 15a8 8 0 0 1 16 0"/><circle cx="12" cy="15" r="2.2"/><path d="M12 12.8V9.5"/></svg></span>
+    <div><strong>CargoAlert 貨物鬆脫警示器</strong><small>即時監測</small></div>
   </div>
   <nav aria-label="主要導覽">
     <a class="nav-active" href="./">即時監測</a>
     <a href="remote.html">4G 遠端與車隊</a>
+  </nav>
+</header>
+
+<div class="kh-subbar" role="region" aria-label="快捷工具列">
+  <div class="kh-subbar-left">
+    <span class="kh-mode-crumb">近端藍牙與本機熱點監測</span>
+  </div>
+  <div class="kh-subbar-actions">
+    <button type="button" class="kh-tool-btn kh-tool-primary" data-proxy-click="connect">快速連線</button>
+    <button type="button" class="kh-tool-btn kh-tool-outline" data-proxy-click="bleDemoToggle">啟動試用</button>
+    <button id="toolbarAlertPill" type="button" class="kh-tool-pill" data-tone="idle" title="檢視目前束帶監測狀態"><span class="kh-dot" aria-hidden="true"></span><span id="toolbarAlertText">待命監測</span></button>
     <button id="themeToggle" type="button" class="theme-toggle-btn theme-switch" aria-pressed="false" aria-label="淺色 深色 主題切換" title="切換淺色／深色介面">
       <span class="theme-opt is-active" data-theme-opt="light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>淺色</span>
       <span class="theme-opt" data-theme-opt="dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z"/></svg>深色</span>
     </button>
-  </nav>
-</header>
+  </div>
+</div>
 
 <main class="console-layout">
 <div id="workspaceMenu" class="workspace-menu" role="tablist" aria-label="功能分頁選單">
-  <span class="workspace-label" aria-hidden="true">功能導覽</span>
+  <button id="railCollapseToggle" type="button" class="rail-collapse-btn" aria-expanded="true" title="收合導覽"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="rail-toggle-text">收合導覽</span></button>
   <button type="button" class="workspace-tab is-active" role="tab" aria-selected="true" data-tab-target="monitor" aria-label="即時監控"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l2-7 4 14 2-7h7"/></svg><span class="nav-full">即時監控</span><span aria-hidden="true" class="nav-short">即時監控</span></button>
   <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="truck" aria-label="3D 貨車與配置"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v11H2z M14 10h4l4 4v3h-8 M5 19h2m10 0h2"/></svg><span class="nav-full">3D 貨車與配置</span><span aria-hidden="true" class="nav-short">貨車配置</span></button>
   <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="analytics" aria-label="波形與事件紀錄"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v17h18 M6 15l4-5 4 2 6-7"/></svg><span class="nav-full">波形與事件紀錄</span><span aria-hidden="true" class="nav-short">波形紀錄</span><span class="tab-badge" hidden></span></button>
@@ -479,6 +490,7 @@
 
 <footer>貨物鬆脫警示器 · 雙 AS5600 磁性角度監測系統</footer>
 <script src="vendor/gsap.min.js" defer></script>
-<script type="module" src="app.mjs?v=8.0"></script>
-<script type="module" src="hud-motion.mjs?v=8.0"></script>
+<script type="module" src="app.mjs?v=9.0"></script>
+<script type="module" src="hud-motion.mjs?v=9.0"></script>
+<script type="module" src="khunter-shell.mjs?v=9.0"></script>
 </body></html>

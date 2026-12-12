@@ -947,22 +947,12 @@ function trend(points){
  const ySpan=Math.min(90,Math.max(15,Math.ceil((maxDelta||ALARM_THRESHOLD_DEG)*1.25/5)*5));
  const toY=deg=>yMid-Math.max(-ySpan,Math.min(ySpan,deg))/ySpan*(chartH/2);
  const yPosThr=toY(ALARM_THRESHOLD_DEG),yNegThr=toY(-ALARM_THRESHOLD_DEG);
- const isLight=typeof document!=='undefined'&&document.documentElement?.dataset?.theme==='light';
- const pal=isLight?{
-  plotBg:'#FAFBFD',plotBorder:'#E2E8F0',
-  safeFill:'rgba(16, 185, 129, 0.085)',safeBorder:'rgba(16, 185, 129, 0.22)',safeText:'#0F766E',
-  gridH:'#E8EEF4',gridV:'#EEF3F8',zeroLine:'#94A3B8',
-  axisText:'#64748B',axisZero:'#334155',
-  thrLine:'#F43F5E',thrText:'#E11D48',
-  s1:'#0071E3',s1Op:'0.18',s2:'#8B5CF6',s2Op:'0.15',
-  dotStroke:'#FFFFFF',alarmCore:'#E11D48',alarmHalo:'rgba(225, 29, 72, 0.20)',
-  peakBg:'#FFF1F2',peakBorder:'#FDA4AF',peakText:'#9F1239',
-  emptyBg:'#FFFFFF',emptyBorder:'#CBD5E1',emptyTitle:'#1E293B',emptySub:'#64748B',emptyAccent:'#0D9488'
- }:{
-  plotBg:'#0B1220',plotBorder:'rgba(148, 163, 184, 0.20)',
-  safeFill:'rgba(20, 184, 166, 0.10)',safeBorder:'rgba(45, 212, 191, 0.22)',safeText:'#5EEAD4',
-  gridH:'rgba(148, 163, 184, 0.13)',gridV:'rgba(148, 163, 184, 0.08)',zeroLine:'rgba(148, 163, 184, 0.38)',
-  axisText:'#94A3B8',axisZero:'#E2E8F0',
+ // High-contrast dark oscilloscope canvas (matches signature instrument screen across both themes)
+ const pal={
+  plotBg:'#0B1220',plotBorder:'rgba(148, 163, 184, 0.24)',
+  safeFill:'rgba(16, 185, 129, 0.11)',safeBorder:'rgba(52, 211, 153, 0.28)',safeText:'#6EE7B7',
+  gridH:'rgba(148, 163, 184, 0.14)',gridV:'rgba(148, 163, 184, 0.08)',zeroLine:'rgba(148, 163, 184, 0.42)',
+  axisText:'#94A3B8',axisZero:'#F1F5F9',
   thrLine:'#FB7185',thrText:'#FDA4AF',
   s1:'#38BDF8',s1Op:'0.22',s2:'#A78BFA',s2Op:'0.18',
   dotStroke:'#0B1220',alarmCore:'#FB7185',alarmHalo:'rgba(251, 113, 133, 0.24)',
