@@ -5,10 +5,10 @@ import {connectionHelp} from './compatibility.mjs';
 import {UUID,STATES,FAULTS,parseStatus,parseReply,parseWanReply,isFresh,pruneEvents} from './protocol.mjs?v=9.1';
 import {createAlerts} from './alerts.mjs?v=6.9';
 import {EVENT_TYPES,eventType,normalizeEvents,eventsCSV} from './experience.mjs';
-import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=7.0';
+import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=9.2';
 import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=6.9';
 import {createTrendChart} from './trend-chart.mjs?v=6.9';
-import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=6.5';
+import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=9.2';
 import {
   statusBadgeText,
   formatRelativeAge,

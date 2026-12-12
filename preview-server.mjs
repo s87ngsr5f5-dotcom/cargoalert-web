@@ -11,6 +11,7 @@ const MIME = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png':'image/png', '.webp':'image/webp',
   '.json': 'application/json; charset=utf-8',
 };
 const port = Number(process.env.PORT) || 8787;

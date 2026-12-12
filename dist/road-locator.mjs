@@ -175,10 +175,15 @@ export function initWorkspaceTabs({ menuSelector = '#workspaceMenu', defaultTab 
     if (!text) {
       badge.hidden = true;
       badge.textContent = '';
+      badge.removeAttribute('title');btn.removeAttribute('aria-description');
       badge.removeAttribute('data-tone');
     } else {
       badge.hidden = false;
-      badge.textContent = text;
+      // A count fits the narrow navigation rail; retain the full alarm text for hover and assistive technology.
+      const alarm=String(text).match(/^(\d+)\s*(警報|異常)$/);
+      badge.textContent=alarm?(Number(alarm[1])>99?'99+':alarm[1]):text;
+      badge.title=String(text);
+      btn.setAttribute('aria-description',String(text));
       badge.dataset.tone = tone;
     }
   }

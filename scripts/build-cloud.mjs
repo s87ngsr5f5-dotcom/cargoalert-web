@@ -12,8 +12,8 @@ for (const entry of readdirSync(distDir)) {
   if (entry === 'server' || statSync(full).isDirectory()) continue;
   assets['/' + entry] = entry.endsWith('.webp') ? readFileSync(full).toString('base64') : readFileSync(full, 'utf8');
 }
-for(const entry of ['assets/truck-top.png','assets/truck-3d.png','vendor/gsap.min.js']){
-  assets['/'+entry]=readFileSync(join(distDir,entry),entry.endsWith('.png')?'base64':'utf8');
+for(const entry of ['assets/truck-top.png','assets/truck-perspective.webp','vendor/gsap.min.js']){
+  assets['/'+entry]=readFileSync(join(distDir,entry),/\.(png|webp)$/.test(entry)?'base64':'utf8');
 }
 assets['/'] = assets['/index.html'];
 

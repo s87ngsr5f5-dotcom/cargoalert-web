@@ -671,3 +671,27 @@ html[data-theme="light"] body.console .diag-state:is([data-state="err"],[data-st
 html[data-theme="dark"] body.console .diag-state {color:#ffdc92!important;}
 html[data-theme="dark"] body.console .diag-state:is([data-state="ok"],[data-state="normal"],[data-state="ready"]) {color:#86efac!important;}
 html[data-theme="dark"] body.console .diag-state:is([data-state="err"],[data-state="error"],[data-state="alarm"],[data-state="failed"]) {color:#fca5a5!important;}
+
+/* Keep the active alarm count in the rail on both live dashboards. */
+.cm-truck-photo { filter:drop-shadow(0 9px 7px rgba(0,0,0,.42)); }
+html[data-theme] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab {
+  box-sizing:border-box; width:100%; max-width:100%; min-width:0;
+}
+html[data-theme] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge:not([hidden]){
+  box-sizing:border-box; flex:0 0 auto!important; min-width:21px;
+  text-align:center; font-size:11px!important; padding:2px 5px!important; line-height:1.25;
+}
+html[data-theme] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge[hidden]{display:none!important}
+@media(min-width:881px){
+  html[data-theme] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:has(.tab-badge:not([hidden])){
+    gap:5px!important; padding-inline:7px!important; font-size:14px!important;
+  }
+  html[data-rail-collapsed="true"] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab .tab-badge:not([hidden]){
+    right:0; top:0; font-size:9px!important; padding:1px 3px!important; min-width:15px;
+  }
+}
+@media(max-width:880px){
+  html[data-theme] body.kh-shell :is(#workspaceMenu,#remoteWorkspaceMenu) .workspace-tab:has(.tab-badge:not([hidden])){
+    padding-inline:5px!important;gap:4px!important;
+  }
+}
