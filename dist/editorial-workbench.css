@@ -115,24 +115,28 @@ html, body {
 }
 
 /* ==========================================================================
-   1. 頂部黏性報頭（sticky top-0 + #FAF8F4/95 backdrop-blur）
+   1. 頂部黏性報頭（徹底覆蓋 field-console.css 的 html[data-theme] 黑底與亮綠漸層）
    ========================================================================== */
+html[data-theme] body.console.kh-shell > header.kh-brandbar,
+html body.console.kh-shell > header.kh-brandbar,
 .kh-brandbar {
-  position: sticky !important;
-  top: 0 !important;
-  z-index: 60 !important;
-  background: rgba(250, 248, 244, 0.95) !important;
+  background: rgba(250, 248, 244, 0.96) !important;
+  background-color: rgba(250, 248, 244, 0.96) !important;
+  background-image: none !important;
   backdrop-filter: blur(10px) !important;
   -webkit-backdrop-filter: blur(10px) !important;
   border-bottom: 1px solid var(--ew-border) !important;
   color: var(--ew-ink) !important;
-  padding: 12px 20px !important;
   box-shadow: none !important;
 }
+html[data-theme="dark"] body.console.kh-shell > header.kh-brandbar,
 html[data-theme="dark"] .kh-brandbar {
-  background: rgba(31, 30, 27, 0.94) !important;
+  background: rgba(31, 30, 27, 0.95) !important;
+  background-color: rgba(31, 30, 27, 0.95) !important;
+  background-image: none !important;
 }
 
+html[data-theme] body.console.kh-shell > header.kh-brandbar .brand,
 .kh-brandbar .brand {
   display: flex;
   align-items: center;
@@ -140,12 +144,15 @@ html[data-theme="dark"] .kh-brandbar {
   min-width: 0;
 }
 
+html[data-theme] body.console.kh-shell > header.kh-brandbar .brandmark,
 .kh-brandbar .brandmark {
   width: 40px !important;
   height: 40px !important;
   flex-shrink: 0;
   border-radius: 10px !important;
   background: var(--ew-brand) !important;
+  background-color: var(--ew-brand) !important;
+  background-image: none !important;
   color: #FFFFFF !important;
   font-family: var(--ew-font-serif) !important;
   font-size: 20px !important;
@@ -153,10 +160,11 @@ html[data-theme="dark"] .kh-brandbar {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(28, 43, 58, 0.15) !important;
   box-shadow: none !important;
 }
 
+html[data-theme] body.console.kh-shell > header.kh-brandbar .brand strong,
 .kh-brandbar .brand strong {
   display: block;
   font-family: var(--ew-font-serif) !important;
@@ -167,6 +175,7 @@ html[data-theme="dark"] .kh-brandbar {
   line-height: 1.25;
 }
 
+html[data-theme] body.console.kh-shell > header.kh-brandbar .brand small,
 .kh-brandbar .brand small {
   display: block;
   font-family: var(--ew-font-mono) !important;
@@ -178,6 +187,7 @@ html[data-theme="dark"] .kh-brandbar {
   margin-top: 2px;
 }
 
+html[data-theme] body.console.kh-shell > header.kh-brandbar nav,
 .kh-brandbar nav {
   display: flex;
   align-items: center;
@@ -185,9 +195,11 @@ html[data-theme="dark"] .kh-brandbar {
   flex-wrap: wrap;
 }
 
+html[data-theme] body.console.kh-shell > header.kh-brandbar nav a,
 .kh-brandbar nav a {
   color: var(--ew-ink-sub) !important;
   background: transparent !important;
+  background-color: transparent !important;
   border: 1px solid transparent !important;
   border-radius: 8px !important;
   padding: 6px 12px !important;
@@ -197,72 +209,101 @@ html[data-theme="dark"] .kh-brandbar {
   text-decoration: none;
 }
 
+html[data-theme] body.console.kh-shell > header.kh-brandbar nav a.nav-active,
 .kh-brandbar nav a.nav-active {
   background: var(--ew-brand) !important;
+  background-color: var(--ew-brand) !important;
   color: #FFFFFF !important;
   border-color: var(--ew-brand) !important;
 }
 
+html[data-theme] body.console.kh-shell > header.kh-brandbar nav a:not(.nav-active):hover,
 .kh-brandbar nav a:not(.nav-active):hover {
   background: var(--ew-tag-bg) !important;
   color: var(--ew-ink) !important;
 }
 
-/* 次級報頭工具列 */
+/* 次級報頭工具列與所有按鈕去綠／去藍，統一深藏青與暖白 */
+html body.console.kh-shell .kh-subbar,
 .kh-subbar {
   background: var(--ew-surface-sub) !important;
+  background-color: var(--ew-surface-sub) !important;
   border-bottom: 1px solid var(--ew-divider) !important;
   padding: 8px 20px !important;
   color: var(--ew-ink-sub) !important;
 }
 
+html body.console.kh-shell .kh-mode-crumb,
 .kh-mode-crumb {
   font-size: 12.5px !important;
   color: var(--ew-ink-sub) !important;
   font-weight: 500 !important;
 }
 
-.kh-tool-btn,
-.primary-entry-btn,
-button.primary {
+html body.console.kh-shell button.kh-tool-btn,
+html body.console.kh-shell .primary-entry-btn,
+html body.console.kh-shell button.primary,
+html body.console.kh-shell button.hud-btn-primary {
   border-radius: 8px !important;
   font-weight: 600 !important;
   white-space: nowrap;
   box-shadow: none !important;
+  background-image: none !important;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.kh-tool-primary,
-.primary-entry-btn,
-button[type="submit"]:not(.secondary) {
+html[data-theme] body.console.kh-shell button.kh-tool-primary,
+html[data-theme] body.console.kh-shell .primary-entry-btn,
+html[data-theme] body.console.kh-shell button.hud-btn-primary,
+html[data-theme] body.console.kh-shell #connect,
+html[data-theme] body.console.kh-shell #remoteSubmitBtn,
+html[data-theme] body.console.kh-shell button[type="submit"]:not(.secondary) {
   background: var(--ew-brand) !important;
+  background-color: var(--ew-brand) !important;
+  background-image: none !important;
   color: #FFFFFF !important;
   border: 1px solid var(--ew-brand) !important;
+  box-shadow: none !important;
 }
 
-.kh-tool-primary:hover,
-.primary-entry-btn:hover,
-button[type="submit"]:not(.secondary):hover {
+html[data-theme] body.console.kh-shell button.kh-tool-primary:hover,
+html[data-theme] body.console.kh-shell .primary-entry-btn:hover,
+html[data-theme] body.console.kh-shell button.hud-btn-primary:hover,
+html[data-theme] body.console.kh-shell #connect:hover,
+html[data-theme] body.console.kh-shell #remoteSubmitBtn:hover,
+html[data-theme] body.console.kh-shell button[type="submit"]:not(.secondary):hover {
   background: var(--ew-brand-hover) !important;
+  background-color: var(--ew-brand-hover) !important;
 }
 
-.kh-tool-outline,
-button.secondary,
-.ble-remote-link {
+html[data-theme] body.console.kh-shell button.kh-tool-outline,
+html[data-theme] body.console.kh-shell button.secondary,
+html[data-theme] body.console.kh-shell button.hud-btn-demo,
+html[data-theme] body.console.kh-shell button.hud-btn-ghost,
+html[data-theme] body.console.kh-shell #bleDemoToggle,
+html[data-theme] body.console.kh-shell #toggleDemoMode,
+html[data-theme] body.console.kh-shell .ble-remote-link {
   background: var(--ew-surface) !important;
+  background-color: var(--ew-surface) !important;
+  background-image: none !important;
   color: var(--ew-ink) !important;
   border: 1px solid var(--ew-border) !important;
+  box-shadow: none !important;
 }
 
-.kh-tool-outline:hover,
-button.secondary:hover,
-.ble-remote-link:hover {
+html[data-theme] body.console.kh-shell button.kh-tool-outline:hover,
+html[data-theme] body.console.kh-shell button.secondary:hover,
+html[data-theme] body.console.kh-shell button.hud-btn-demo:hover,
+html[data-theme] body.console.kh-shell #bleDemoToggle:hover,
+html[data-theme] body.console.kh-shell #toggleDemoMode:hover,
+html[data-theme] body.console.kh-shell .ble-remote-link:hover {
   background: var(--ew-tag-bg) !important;
+  background-color: var(--ew-tag-bg) !important;
   border-color: var(--ew-ink-muted) !important;
   color: var(--ew-ink) !important;
 }
 
-.kh-tool-pill {
+html body.console.kh-shell .kh-tool-pill {
   border-radius: 999px !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
@@ -272,44 +313,55 @@ button.secondary:hover,
   color: var(--ew-off-fg) !important;
 }
 
-.kh-tool-pill[data-tone="ok"] {
+html body.console.kh-shell .kh-tool-pill[data-tone="ok"] {
   background: var(--ew-ok-bg) !important;
   color: var(--ew-ok-fg) !important;
   border-color: var(--ew-ok-bd) !important;
 }
-.kh-tool-pill[data-tone="ok"] .kh-dot { background: var(--ew-ok-dot) !important; }
+html body.console.kh-shell .kh-tool-pill[data-tone="ok"] .kh-dot { background: var(--ew-ok-dot) !important; }
 
-.kh-tool-pill[data-tone="warn"] {
+html body.console.kh-shell .kh-tool-pill[data-tone="warn"] {
   background: var(--ew-warn-bg) !important;
   color: var(--ew-warn-fg) !important;
   border-color: var(--ew-warn-bd) !important;
 }
-.kh-tool-pill[data-tone="warn"] .kh-dot { background: var(--ew-warn-dot) !important; }
+html body.console.kh-shell .kh-tool-pill[data-tone="warn"] .kh-dot { background: var(--ew-warn-dot) !important; }
 
-.kh-tool-pill[data-tone="err"] {
+html body.console.kh-shell .kh-tool-pill[data-tone="err"] {
   background: var(--ew-crit-bg) !important;
   color: var(--ew-crit-fg) !important;
   border-color: var(--ew-crit-bd) !important;
 }
-.kh-tool-pill[data-tone="err"] .kh-dot { background: var(--ew-crit-dot) !important; }
+html body.console.kh-shell .kh-tool-pill[data-tone="err"] .kh-dot { background: var(--ew-crit-dot) !important; }
 
-/* 側邊導覽列與既有卡片統一期刊暖白風格 */
-.workspace-menu {
+/* 側邊導覽列去綠，統一暖灰紙質與深藏青選中態 */
+html[data-theme] body.console.kh-shell .workspace-menu {
   background: var(--ew-surface-sub) !important;
   border-right: 1px solid var(--ew-border) !important;
 }
 
-.workspace-tab {
+html[data-theme] body.console.kh-shell .workspace-tab {
   color: var(--ew-ink-sub) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
   border-radius: 8px !important;
+  box-shadow: none !important;
 }
 
-.workspace-tab.is-active {
+html[data-theme] body.console.kh-shell .workspace-tab.is-active {
+  background: var(--ew-tag-bg) !important;
+  background-color: var(--ew-tag-bg) !important;
+  background-image: none !important;
+  color: var(--ew-brand) !important;
+  border-color: var(--ew-border) !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme] body.console.kh-shell .workspace-tab.is-active::before {
   background: var(--ew-brand) !important;
-  color: #FFFFFF !important;
 }
 
-.workspace-tab:not(.is-active):hover {
+html[data-theme] body.console.kh-shell .workspace-tab:not(.is-active):hover {
   background: var(--ew-tag-bg) !important;
   color: var(--ew-ink) !important;
 }
@@ -487,24 +539,31 @@ button.secondary:hover,
   gap: 3px;
 }
 
+html body.console.kh-shell button.ew-seg-tab,
 .ew-seg-tab {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--ew-ink-sub);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 6px 14px;
-  border-radius: 7px;
+  appearance: none !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--ew-ink-sub) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 14px !important;
+  border-radius: 7px !important;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: none !important;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+html body.console.kh-shell button.ew-seg-tab.is-active,
 .ew-seg-tab.is-active {
-  background: var(--ew-surface);
-  color: var(--ew-ink);
-  box-shadow: 0 1px 2px rgba(23, 22, 20, 0.06);
+  background: var(--ew-surface) !important;
+  background-color: var(--ew-surface) !important;
+  color: var(--ew-ink) !important;
+  border-color: var(--ew-border) !important;
+  box-shadow: 0 1px 2px rgba(23, 22, 20, 0.05) !important;
 }
 
 .ew-search-wrap {
@@ -547,22 +606,34 @@ button.secondary:hover,
   flex-wrap: wrap;
 }
 
+html body.console.kh-shell button.ew-zone-btn,
 .ew-zone-btn {
-  border: 1px solid var(--ew-border);
-  background: var(--ew-surface);
-  color: var(--ew-ink-sub);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
+  border: 1px solid var(--ew-border) !important;
+  background: var(--ew-surface) !important;
+  background-color: var(--ew-surface) !important;
+  background-image: none !important;
+  color: var(--ew-ink-sub) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 4px 11px !important;
+  border-radius: 999px !important;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: none !important;
 }
 
+html body.console.kh-shell button.ew-zone-btn:hover,
+.ew-zone-btn:hover {
+  background: var(--ew-tag-bg) !important;
+  color: var(--ew-ink) !important;
+}
+
+html body.console.kh-shell button.ew-zone-btn.is-active,
 .ew-zone-btn.is-active {
-  background: var(--ew-brand);
-  color: #FFFFFF;
-  border-color: var(--ew-brand);
+  background: var(--ew-brand) !important;
+  background-color: var(--ew-brand) !important;
+  color: #FFFFFF !important;
+  border-color: var(--ew-brand) !important;
 }
 
 .ew-filter-controls {
@@ -572,24 +643,31 @@ button.secondary:hover,
   flex-wrap: wrap;
 }
 
+html body.console.kh-shell .ew-select,
+html body.console.kh-shell button.ew-star-filter-btn,
 .ew-select,
 .ew-star-filter-btn {
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid var(--ew-border);
-  background: var(--ew-surface);
-  color: var(--ew-ink);
-  font-size: 12.5px;
-  font-weight: 500;
+  height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--ew-border) !important;
+  background: var(--ew-surface) !important;
+  background-color: var(--ew-surface) !important;
+  background-image: none !important;
+  color: var(--ew-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: none !important;
 }
 
+html body.console.kh-shell button.ew-star-filter-btn[aria-pressed="true"],
 .ew-star-filter-btn[aria-pressed="true"] {
-  background: var(--ew-warn-bg);
-  color: var(--ew-warn-fg);
-  border-color: var(--ew-warn-bd);
+  background: var(--ew-warn-bg) !important;
+  background-color: var(--ew-warn-bg) !important;
+  color: var(--ew-warn-fg) !important;
+  border-color: var(--ew-warn-bd) !important;
 }
 
 /* 12 欄對齊清單 */
@@ -624,20 +702,25 @@ button.secondary:hover,
   background: var(--ew-surface-sub);
 }
 
+html body.console.kh-shell button.ew-star-btn,
 .ew-star-btn {
-  appearance: none;
-  border: none;
-  background: transparent;
+  appearance: none !important;
+  border: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 16px !important;
   line-height: 1;
-  color: var(--ew-ink-muted);
-  padding: 4px;
+  color: var(--ew-ink-muted) !important;
+  padding: 4px !important;
   border-radius: 6px;
 }
 
+html body.console.kh-shell button.ew-star-btn[aria-pressed="true"],
 .ew-star-btn[aria-pressed="true"] {
-  color: var(--ew-warn-dot);
+  color: var(--ew-warn-dot) !important;
 }
 
 .ew-dev-cell {
@@ -853,16 +936,20 @@ html[data-theme="dark"] .ew-split-right {
   color: var(--ew-ink-sub);
 }
 
+html body.console.kh-shell button.ew-drawer-close,
 .ew-drawer-close {
-  border: 1px solid var(--ew-border);
-  background: var(--ew-surface);
-  color: var(--ew-ink);
-  border-radius: 8px;
-  padding: 6px 12px;
-  font-size: 13px;
-  font-weight: 600;
+  border: 1px solid var(--ew-border) !important;
+  background: var(--ew-surface) !important;
+  background-color: var(--ew-surface) !important;
+  background-image: none !important;
+  color: var(--ew-ink) !important;
+  border-radius: 8px !important;
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: none !important;
 }
 
 .ew-drawer-body {
@@ -907,22 +994,28 @@ html[data-theme="dark"] .ew-split-right {
   flex-wrap: wrap;
 }
 
+html body.console.kh-shell button.ew-settings-tab,
 .ew-settings-tab {
-  border: 1px solid var(--ew-border);
-  background: var(--ew-surface);
-  color: var(--ew-ink-sub);
-  border-radius: 8px;
-  padding: 6px 12px;
-  font-size: 13px;
-  font-weight: 600;
+  border: 1px solid var(--ew-border) !important;
+  background: var(--ew-surface) !important;
+  background-color: var(--ew-surface) !important;
+  background-image: none !important;
+  color: var(--ew-ink-sub) !important;
+  border-radius: 8px !important;
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: none !important;
 }
 
+html body.console.kh-shell button.ew-settings-tab.is-active,
 .ew-settings-tab.is-active {
-  background: var(--ew-brand);
-  color: #FFFFFF;
-  border-color: var(--ew-brand);
+  background: var(--ew-brand) !important;
+  background-color: var(--ew-brand) !important;
+  color: #FFFFFF !important;
+  border-color: var(--ew-brand) !important;
 }
 
 .ew-setting-block {

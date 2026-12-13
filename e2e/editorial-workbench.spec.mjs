@@ -15,9 +15,19 @@ for (const path of ['/', '/remote.html']) {
     await page.goto(path);
     await expect(page.locator('#ewKpiStrip .ew-kpi-card')).toHaveCount(4);
 
-    // 驗證暖白紙底色 #F8F6F1
-    const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(248, 246, 241)');
+    // 驗證暖白紙底色 #F8F6F1、暖白報頭（非黑色）、未選中區域按鈕為白底（非藍色）
+    const palette = await page.evaluate(() => ({
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      headerBg: getComputedStyle(document.querySelector('.kh-brandbar')).backgroundColor,
+      inactiveZoneBg: getComputedStyle(document.querySelector('[data-ew-zone="front"]')).backgroundColor,
+      activeZoneBg: getComputedStyle(document.querySelector('[data-ew-zone="all"]')).backgroundColor,
+      brandmarkBg: getComputedStyle(document.querySelector('.kh-brandbar .brandmark')).backgroundColor,
+    }));
+    expect(palette.bodyBg).toBe('rgb(248, 246, 241)');
+    expect(palette.headerBg).toContain('250, 248, 244');
+    expect(palette.inactiveZoneBg).toBe('rgb(255, 255, 255)');
+    expect(palette.activeZoneBg).toBe('rgb(28, 43, 58)');
+    expect(palette.brandmarkBg).toBe('rgb(28, 43, 58)');
 
     // 雙視角切換：總覽 -> 異常警示時間軸 -> 回到總覽
     await page.click('[data-ew-view="timeline"]');
