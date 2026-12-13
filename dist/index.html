@@ -2,17 +2,18 @@
 <html lang="zh-Hant" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#F5F5F5"><meta name="description" content="CargoAlert 雙感知器藍牙監測、貨車束帶配置與出車前安檢介面">
+<meta name="theme-color" content="#F8F6F1"><meta name="description" content="CargoAlert 雙感知器藍牙監測、貨車束帶配置與出車前安檢介面">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com; connect-src 'self' https://cargoalert-dual-monitor.skybound-global-ops.workers.dev; object-src 'none'; base-uri 'none'">
-<title>貨物鬆脫警示器｜即時監測</title>
+<title>貨物鬆脫警示系統｜即時監測</title>
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="clarity.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="connection-methods.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=9.0"><link rel="stylesheet" href="hud-theme.css?v=9.0">
 <link rel="stylesheet" href="field-console.css?v=9.2">
+<link rel="stylesheet" href="editorial-workbench.css?v=9.4">
 </head>
 <body class="console kh-shell" data-page="ble">
 <header class="kh-brandbar">
   <div class="brand">
-    <span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M5.6 6.6l2.8 2.8M18.4 6.6l-2.8 2.8M4 15a8 8 0 0 1 16 0"/><circle cx="12" cy="15" r="2.2"/><path d="M12 12.8V9.5"/></svg></span>
-    <div><strong>CargoAlert 貨物鬆脫警示器</strong><small>即時監測</small></div>
+    <span class="brandmark" aria-hidden="true">貨</span>
+    <div><strong>貨物鬆脫警示系統</strong><small>CARGO TENSION &amp; LOOSENING MONITOR</small></div>
   </div>
   <nav aria-label="主要導覽">
     <a class="nav-active" href="./">即時監測</a>
@@ -25,7 +26,10 @@
     <span class="kh-mode-crumb">近端藍牙與本機熱點監測</span>
   </div>
   <div class="kh-subbar-actions">
+    <button id="ewMuteToggleBtn" type="button" class="kh-tool-btn kh-tool-outline">聲音／靜音</button>
     <button type="button" class="kh-tool-btn kh-tool-primary" data-proxy-click="connect">快速連線</button>
+    <button id="ewInspectNowBtn" type="button" class="kh-tool-btn kh-tool-primary">立即巡檢／同步狀態</button>
+    <button id="ewOpenSettingsBtn" type="button" class="kh-tool-btn kh-tool-outline">設定與閾值</button>
     <button type="button" class="kh-tool-btn kh-tool-outline" data-proxy-click="bleDemoToggle">啟動試用</button>
     <button id="toolbarAlertPill" type="button" class="kh-tool-pill" data-tone="idle" title="檢視目前束帶監測狀態"><span class="kh-dot" aria-hidden="true"></span><span id="toolbarAlertText">待命監測</span></button>
     <button id="themeToggle" type="button" class="theme-toggle-btn theme-switch" aria-pressed="false" aria-label="淺色 深色 主題切換" title="切換淺色／深色介面">
@@ -495,4 +499,5 @@
 <script type="module" src="app.mjs?v=9.2"></script>
 <script type="module" src="hud-motion.mjs?v=9.0"></script>
 <script type="module" src="khunter-shell.mjs?v=9.0"></script>
+<script type="module" src="editorial-workbench.mjs?v=9.4"></script>
 </body></html>

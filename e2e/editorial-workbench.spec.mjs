@@ -1,0 +1,49 @@
+import { test, expect } from '@playwright/test';
+
+for (const path of ['/', '/remote.html']) {
+  test(`editorial workbench palette, 4 KPIs, dual view, drawers and zero overflow on ${path}`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('**/api/**', (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith('/health')) {
+        return route.fulfill({ json: { service: 'CargoAlert', storageReady: true } });
+      }
+      return route.fulfill({ status: 401, json: { authenticated: false } });
+    });
+
+    await page.goto(path);
+    await expect(page.locator('#ewKpiStrip .ew-kpi-card')).toHaveCount(4);
+
+    // 驗證暖白紙底色 #F8F6F1
+    const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(bodyBg).toBe('rgb(248, 246, 241)');
+
+    // 雙視角切換：總覽 -> 異常警示時間軸 -> 回到總覽
+    await page.click('[data-ew-view="timeline"]');
+    await expect(page.locator('#ewWorkbenchBody .ew-timeline-wrap')).toBeVisible();
+    await page.click('[data-ew-view="overview"]');
+    await expect(page.locator('#ewWorkbenchBody .ew-list-row').first()).toBeVisible();
+
+    // 點擊任一監測點開啟右側深度詳情抽屜
+    await page.locator('#ewWorkbenchBody .ew-list-row').first().click();
+    await expect(page.locator('#ewDetailDrawer')).toBeVisible();
+    await page.click('#ewDetailClose');
+    await expect(page.locator('#ewDetailDrawer')).toBeHidden();
+
+    // 點擊報頭「設定與閾值」開啟右側多分頁設定抽屜
+    await page.click('#ewOpenSettingsBtn');
+    await expect(page.locator('#ewSettingsDrawer')).toBeVisible();
+    await page.click('[data-ew-stab="notify"]');
+    await expect(page.locator('#ewSettingsContent')).toContainText('LINE');
+    await page.click('[data-ew-stab="logs"]');
+    await expect(page.locator('#ewSettingsContent')).toContainText('UTC+8');
+    await page.click('#ewSettingsClose');
+    await expect(page.locator('#ewSettingsDrawer')).toBeHidden();
+
+    // 驗證零橫向溢出與零 JS 錯誤
+    const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    expect(noOverflow).toBeTruthy();
+    expect(errors).toEqual([]);
+  });
+}
