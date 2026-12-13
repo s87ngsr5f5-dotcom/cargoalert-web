@@ -246,3 +246,8 @@
  #remoteEvents td{min-width:110px}
  .history-controls{width:100%;margin-top:8px}
 }
+.work-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.default-device-pill,.fleet-default-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;line-height:1.4}
+html[data-theme="dark"] .default-device-pill,html[data-theme="dark"] .fleet-default-badge{background:rgba(14,165,233,.18);color:#7dd3fc;border-color:rgba(125,211,252,.35)}
+.fleet-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+.fleet-card-actions button{flex:1 1 auto}

@@ -7,6 +7,14 @@ import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=6.9';
 import {scheduleAlarmTonePattern,buildAlarmVoiceText,speakAlarmChinese,stopVoiceSpeech} from './alerts.mjs?v=4.0';
 import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=9.2';
 import {
+  loadDefaultDevice,
+  saveDefaultDevice,
+  clearDefaultDevice,
+  loadDeviceDirectory,
+  upsertDeviceDirectory,
+  resolveInitialRemoteDevice,
+} from './default-device.mjs?v=9.4';
+import {
   statusBadgeText,
   statusLabel,
   formatRelativeAge,
@@ -52,27 +60,55 @@ let backendReady=false,staticHost=false,switchingDevice=false;
 let lastKnownRemote=[null,null];
 const unresolvedAlarms=new Map();
 const SESSION_KEY='cargoalert-view-session-v1';
+let defaultDevice=loadDefaultDevice();
+let deviceDirectory=loadDeviceDirectory();
 
 const hasRemoteAuth=()=>!!(device&&(token||authMode==='cookie'));
+const isCurrentDefault=()=>!!(device&&defaultDevice&&defaultDevice.id===device);
+function rememberDeviceInDirectory(id,name){
+ if(!id)return;
+ deviceDirectory=upsertDeviceDirectory({id,name:name||id});
+ if(defaultDevice&&defaultDevice.id===id&&name&&name!==defaultDevice.name){
+  defaultDevice=saveDefaultDevice({id,name});
+ }
+}
+function upsertRealFleetEntry({id,name,token:itemToken,statusData=null}){
+ if(!id||!itemToken)return;
+ const idx=realFleet.findIndex(x=>x.id===id);
+ const prev=idx>=0?realFleet[idx]:null;
+ const entry={id,name:name||prev?.name||id,token:itemToken,statusData:statusData||prev?.statusData||null,error:''};
+ if(idx>=0)realFleet[idx]=entry;else realFleet.push(entry);
+ saveRealFleet();
+}
 function saveSession(){try{if(device&&token)sessionStorage.setItem(SESSION_KEY,JSON.stringify({device,token}));}catch{}}
 function forgetSession(){try{sessionStorage.removeItem(SESSION_KEY);}catch{}}
 function renderAuthUi(){
  const bar=$('rememberedDeviceBar'),form=$('remoteLogin');
  const authed=hasRemoteAuth();
+ const isDef=isCurrentDefault();
+ const defBadge=$('remoteDefaultBadge');
+ if(defBadge)defBadge.hidden=demoMode||!authed||!isDef;
  if(bar){
   bar.hidden=!authed;
   if(authed){
    const label=snapshot?.name?`${snapshot.name}（${device}）`:device;
-   if($('rememberedDeviceTitle'))$('rememberedDeviceTitle').textContent=`目前查看裝置：${label}`;
+   if($('rememberedDeviceTitle'))$('rememberedDeviceTitle').textContent=`目前查看裝置：${label}${isDef?'（預設裝置）':''}`;
    if($('rememberedDeviceInfo')){
+    const promptDefault=!defaultDevice?' · 首次連線可按「設為預設裝置」，之後開頁直接顯示這台':'';
     if(authMode==='cookie'){
      const expText=rememberExpiresMs?`有效期至 ${formatDateYMD(rememberExpiresMs)}`:'最長 30 天';
-     $('rememberedDeviceInfo').textContent=`已記住此裝置（唯讀登入，${expText}，不含控制權限）`;
+     $('rememberedDeviceInfo').textContent=`已記住此裝置（唯讀登入，${expText}，不含控制權限）${promptDefault}`;
     }else{
-     $('rememberedDeviceInfo').textContent='本次分頁登入（未勾選 30 天記住，關閉瀏覽器後需重新登入）';
+     $('rememberedDeviceInfo').textContent=`本次分頁登入（臨時查看，不改動預設裝置）${promptDefault}`;
     }
    }
   }
+ }
+ const setDefBtn=$('setDefaultDeviceBtn');
+ if(setDefBtn){
+  setDefBtn.hidden=!authed||demoMode;
+  setDefBtn.disabled=!authed||isDef||staticHost;
+  setDefBtn.textContent=isDef?'已為預設裝置':'設為預設裝置';
  }
  if(form){
   form.hidden=staticHost||(authed&&!switchingDevice);
@@ -586,7 +622,8 @@ function health(){
   $(id).querySelector('small').textContent=((demoMode?base:c?.[key]||base)/10).toFixed(1)+'° · '+hold+' ms';
  }
  $('limitSend').disabled=!eligible||!!pendingLimits;
- $('limitResult').textContent=limitMessage||(demoMode?'試用模式無法送出設定。':eligible?'確認停車並輸入控制金鑰後送出。':'需連接 v4.1，兩側均已歸零、正常，回報在 10 秒內。');
+ const isReadOnlyLimit=!demoMode&&authMode==='cookie'&&!token;
+ $('limitResult').textContent=limitMessage||(demoMode?'試用模式無法送出設定。':eligible?(isReadOnlyLimit?'目前為唯讀登入，不可直接修改角度；需另輸入控制金鑰並確認已停車。':'確認停車並輸入控制金鑰後送出。'):'需連接 v4.1，兩側均已歸零、正常，回報在 10 秒內。');
 }
 for(const id of ['limitRoad','limitHill'])$(id).oninput=()=>{editing=true;limitMessage='';};
 $('limitReset').onclick=()=>{editing=true;$('limitRoad').value='3.0';$('limitHill').value='5.0';limitMessage='已填入預設值，尚未送出。';health();};
@@ -673,6 +710,9 @@ function state(){
  }else if(!hasData&&!demoMode){
   overallState=connectionFailed?'offline':'no_data';
   detailText=connectionFailed?'暫時無法連線雲端，保留登入狀態並自動重試中。':staticHost?'雲端暫時無法使用，將自動重試。也可按「立即重連／更新」。':'尚未載入裝置資料。';
+ }else if(!receivedMs&&!demoMode){
+  overallState='no_data';
+  detailText='已連接此裝置，等待裝置通電回報（收到新回報將自動更新，無須重整）。';
  }else if(connectionFailed){
   overallState='offline';
   detailText=`雲端連線中斷（最後回報 ${formatRelativeAge(receivedMs,nowMs)}），顯示最後已知值，自動重試中。`;
@@ -1281,6 +1321,9 @@ async function poll(run){
   connectionFailed=false;snapshot=data;lastResponseAt=Date.now();lastServerMs=data.serverMs;
   notificationOwner=data.notificationOwner||'backend';
   if(data.authMode==='cookie'&&!token)authMode='cookie';
+  rememberDeviceInDirectory(device,data.name||data.deviceId||device);
+  const fleetSelf=realFleet.find(x=>x.id===device);
+  if(fleetSelf){fleetSelf.statusData=data;fleetSelf.name=data.name||fleetSelf.name||device;fleetSelf.error='';}
   renderAuthUi();
 
   $('remoteName').textContent=`${data.name || data.deviceId || device}`;
@@ -1327,7 +1370,7 @@ async function poll(run){
   }
   await control.refresh();
  }catch(e){if(run===generation)$('remoteMessage').textContent='部分資料處理失敗，稍後自動重試。';}
- finally{polling=false;if(hasRemoteAuth()&&!demoMode&&!staticHost){clearTimeout(timer);const current=generation;const nextMs=run!==current?0:connectionFailed?3000:wanted?100:snapshot?.stale?2500:document.hidden?4000:streamOk?5000:1000;wanted=false;timer=setTimeout(()=>poll(current),nextMs);}}
+ finally{polling=false;if(hasRemoteAuth()&&!demoMode&&!staticHost){clearTimeout(timer);const current=generation;const nextMs=run!==current?0:connectionFailed?3000:wanted?100:(!snapshot?.receivedMs||snapshot?.stale)?1500:document.hidden?4000:streamOk?5000:1000;wanted=false;timer=setTimeout(()=>poll(current),nextMs);}}
 }
 
 function clearProtectedData(){
@@ -1337,7 +1380,11 @@ function clearProtectedData(){
  lastKnownRemote=[null,null];unresolvedAlarms.clear();
  alarmAudibleActive=false;alarmMuted=false;alarmKey='';
  recalPending=null;clearTimeout(recalPollTimer);
+ ALARM_THRESHOLD_DEG=roadMode===1?5:3;
+ buildDialGauge(document.getElementById('remoteAngleGauge1'),'remoteDial1',ALARM_THRESHOLD_DEG);
+ buildDialGauge(document.getElementById('remoteAngleGauge2'),'remoteDial2',ALARM_THRESHOLD_DEG);
  const chk=$('recalConfirmCheck');if(chk)chk.checked=false;
+ const defBadge=$('remoteDefaultBadge');if(defBadge)defBadge.hidden=true;
  setRecalStage('待命','muted');
  setRecalStatus('先讀取 4G 裝置狀態並確認束帶拉緊');
  const banner=$('remoteAlarmBanner');if(banner){banner.hidden=true;banner.dataset.muted='false';}
@@ -1453,6 +1500,17 @@ function computeFleetEntries(){
    token:item.token,
   });
  }
+ for(const dirItem of deviceDirectory){
+  if(seen.has(dirItem.id))continue;
+  seen.add(dirItem.id);
+  list.push({
+   id:dirItem.id,name:dirItem.name||dirItem.id,simulated:false,active:false,needsLogin:true,
+   roadName:'重新輸入查看金鑰即可讀取',
+   d1:null,d2:null,status:'stale',
+   ageText:'未載入此台金鑰',
+   lineText:'切換時需輸入金鑰',
+  });
+ }
  return list;
 }
 function renderFleetBoard(){
@@ -1488,8 +1546,13 @@ function renderFleetBoard(){
   const head=document.createElement('div');head.className='fleet-card-head';
   const titleWrap=document.createElement('div');
   const h3=document.createElement('h3');h3.textContent=v.name;
+  const isDef=!v.simulated&&defaultDevice?.id===v.id;
   const sub=document.createElement('small');sub.textContent=`${v.id}${v.simulated?' · 模擬車隊':''}${v.active?' · 目前監控中':''}`;
   titleWrap.append(h3,sub);
+  if(isDef){
+   const defTag=document.createElement('span');defTag.className='fleet-default-badge';defTag.textContent='預設裝置';
+   titleWrap.append(defTag);
+  }
   const badge=document.createElement('span');badge.className='sensor-state-pill';badge.dataset.state=v.status;badge.textContent=stText;
   head.append(titleWrap,badge);
 
@@ -1507,21 +1570,43 @@ function renderFleetBoard(){
 
   const actions=document.createElement('div');actions.className='fleet-card-actions';
   const openBtn=document.createElement('button');openBtn.type='button';
-  openBtn.textContent=v.active?'檢視圓環與 3D':'切換監控此車';
+  openBtn.textContent=v.active?'檢視圓環與 3D':v.needsLogin?'輸入金鑰切換':'切換監控此車';
   openBtn.addEventListener('click',()=>{
    if(v.simulated){
     selectDemoTruck(v.id,{switchTab:true});
    }else if(v.active){
     remoteTabs.activate('monitor');
    }else if(v.token){
+    generation++;
+    clearTimeout(timer);
     clearProtectedData();
     device=v.id;token=v.token;authMode='bearer';rememberExpiresMs=null;switchingDevice=false;
-    saveSession();cargoModel.load(device);renderAuthUi();
-    clearTimeout(timer);poll(++generation);
+    saveSession();cargoModel.load(device);renderAuthUi();renderFleetBoard();
+    poll(generation);
+    remoteTabs.activate('monitor');
+   }else if(v.needsLogin){
+    switchingDevice=true;
+    renderAuthUi();
+    if($('remoteId'))$('remoteId').value=v.id;
+    if($('remoteKey')){$('remoteKey').value='';$('remoteKey').focus();}
+    if($('rememberDevice30d'))$('rememberDevice30d').checked=false;
+    $('remoteMessage').textContent=`請輸入「${v.name}（${v.id}）」的查看金鑰以臨時切換（不會改動預設裝置）。`;
     remoteTabs.activate('monitor');
    }
   });
   actions.append(openBtn);
+  if(!v.simulated){
+   const defBtn=document.createElement('button');defBtn.type='button';defBtn.className='secondary';
+   const isDef=defaultDevice?.id===v.id;
+   defBtn.textContent=isDef?'已為預設':'設為預設';
+   defBtn.disabled=isDef||staticHost;
+   defBtn.dataset.setDefaultId=v.id;
+   defBtn.addEventListener('click',()=>{
+    const targetToken=v.token||(v.active?token:'');
+    void setAsDefaultDevice(v.id,v.name,targetToken);
+   });
+   actions.append(defBtn);
+  }
   if(v.simulated){
    const simBtn=document.createElement('button');simBtn.type='button';simBtn.className='secondary';
    simBtn.textContent=v.status==='alarm'?'恢復正常':'模擬前左鬆脫';
@@ -1567,8 +1652,9 @@ $('fleetAddForm')?.addEventListener('submit',async e=>{
   const entry={id,name:name||statusData.name||id,token:key,statusData,error:''};
   if(idx>=0)realFleet[idx]=entry;else realFleet.push(entry);
   saveRealFleet();
+  rememberDeviceInDirectory(id,entry.name);
   $('fleetAddId').value='';$('fleetAddName').value='';$('fleetAddKey').value='';
-  if(msg)msg.textContent=`已將「${entry.name}」加入本分頁車隊追蹤清單。`;
+  if(msg)msg.textContent=`已將「${entry.name}」加入車隊追蹤清單。`;
   renderFleetBoard();
  }catch(err){
   if(msg)msg.textContent=err?.message||'加入失敗，請稍後再試。';
@@ -1913,16 +1999,74 @@ const setupToggle=(btnId,inputId)=>{
 setupToggle('toggleViewKey','remoteKey');
 setupToggle('toggleControlKey','remoteControlKey');
 
+async function setAsDefaultDevice(targetId,targetName='',targetToken=''){
+ if(!targetId||staticHost||demoMode)return false;
+ const resolvedName=targetName||(targetId===device?snapshot?.name:'')||deviceDirectory.find(x=>x.id===targetId)?.name||targetId;
+ const isSameCookie=device===targetId&&authMode==='cookie';
+ const effectiveToken=targetToken||(targetId===device?token:'')||realFleet.find(x=>x.id===targetId)?.token||'';
+ if(!isSameCookie){
+  if(!effectiveToken){
+   switchingDevice=true;
+   renderAuthUi();
+   if($('remoteId'))$('remoteId').value=targetId;
+   if($('remoteKey')){$('remoteKey').value='';$('remoteKey').focus();}
+   if($('rememberDevice30d'))$('rememberDevice30d').checked=true;
+   $('remoteMessage').textContent=`請輸入「${resolvedName}（${targetId}）」的查看金鑰以建立唯讀登入並設為預設裝置。`;
+   remoteTabs.activate('monitor');
+   return false;
+  }
+  const btn=$('setDefaultDeviceBtn');
+  if(btn)btn.disabled=true;
+  try{
+   const r=await fetch(apiUrl('/api/v1/auth/view-session'),{
+    method:'POST',
+    headers:{Authorization:'Bearer '+effectiveToken,'Content-Type':'application/json'},
+    credentials:API_CREDENTIALS,
+    body:JSON.stringify({deviceId:targetId}),
+    signal:AbortSignal.timeout(8000),
+   });
+   const body=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(r.status===401?'查看金鑰已失效，請重新輸入後再設為預設裝置':(body.error||`建立唯讀登入失敗（HTTP ${r.status}）`));
+   defaultDevice=saveDefaultDevice({id:targetId,name:resolvedName});
+   rememberDeviceInDirectory(targetId,resolvedName);
+   if(device===targetId){
+    authMode='cookie';token='';rememberExpiresMs=body.expiresMs||null;
+    forgetSession();
+   }
+   renderAuthUi();
+   renderFleetBoard();
+   $('remoteMessage').textContent=`已將「${resolvedName}（${targetId}）」設為預設裝置（唯讀登入，不含控制權限）；之後開啟 4G 頁將直接顯示這台。`;
+   return true;
+  }catch(err){
+   $('remoteMessage').textContent=err?.message||'無法設為預設裝置，請稍後再試。';
+   renderAuthUi();
+   return false;
+  }
+ }
+ defaultDevice=saveDefaultDevice({id:targetId,name:resolvedName});
+ rememberDeviceInDirectory(targetId,resolvedName);
+ renderAuthUi();
+ renderFleetBoard();
+ $('remoteMessage').textContent=`已將「${resolvedName}（${targetId}）」設為預設裝置；之後開啟 4G 頁將直接顯示這台。`;
+ return true;
+}
+
+$('setDefaultDeviceBtn')?.addEventListener('click',()=>{
+ if(!hasRemoteAuth()||demoMode)return;
+ void setAsDefaultDevice(device,snapshot?.name||device,token);
+});
+
 $('switchDeviceBtn')?.addEventListener('click',()=>{
  switchingDevice=true;
  renderAuthUi();
  if($('remoteId')){$('remoteId').value='';$('remoteId').focus();}
  if($('remoteKey'))$('remoteKey').value='';
  if($('rememberDevice30d'))$('rememberDevice30d').checked=false;
- $('remoteMessage').textContent='請輸入要切換的新裝置識別碼與查看金鑰。';
+ $('remoteMessage').textContent='請輸入要臨時切換的裝置識別碼與查看金鑰（不會改動預設裝置）。';
 });
 
 async function forgetCurrentDevice(){
+ const prevDevice=device;
  generation++;
  clearTimeout(timer);
  try{
@@ -1930,6 +2074,10 @@ async function forgetCurrentDevice(){
    await fetch(apiUrl('/api/v1/auth/view-session'),{method:'DELETE',credentials:API_CREDENTIALS,signal:AbortSignal.timeout(6000)});
   }
  }catch{}
+ if(defaultDevice&&defaultDevice.id===prevDevice){
+  clearDefaultDevice();
+  defaultDevice=null;
+ }
  clearProtectedData();
  token='';authMode='none';rememberExpiresMs=null;device='';switchingDevice=false;
  forgetSession();
@@ -1938,6 +2086,7 @@ async function forgetCurrentDevice(){
  if($('remoteKey'))$('remoteKey').value='';
  if($('rememberDevice30d'))$('rememberDevice30d').checked=false;
  renderAuthUi();
+ renderFleetBoard();
  $('remoteMessage').textContent='已忘記此裝置並撤銷後端唯讀登入，金鑰已自本頁清除。';
 }
 $('forgetDeviceBtn')?.addEventListener('click',()=>{void forgetCurrentDevice();});
@@ -1968,17 +2117,21 @@ $('remoteLogin').addEventListener('submit',async e=>{
    });
    const body=await r.json().catch(()=>({}));
    if(!r.ok)throw Object.assign(Error(r.status===401?'裝置識別碼或查看金鑰不正確':body.error||`HTTP ${r.status}`),{status:r.status});
+   generation++;
+   clearTimeout(timer);
    clearProtectedData();
    device=id;token='';authMode='cookie';rememberExpiresMs=body.expiresMs||null;switchingDevice=false;
+   rememberDeviceInDirectory(id,id);
    forgetSession();
    cargoModel.load(device);
    $('remoteKey').value='';
    if($('rememberDevice30d'))$('rememberDevice30d').checked=false;
    renderAuthUi();
+   renderFleetBoard();
    $('remoteState').textContent='正在讀取雲端…';
-   clearTimeout(timer);poll(++generation);
+   poll(generation);
   }else{
-   // Verify first before saving to same-tab sessionStorage
+   // Verify first before saving to same-tab sessionStorage (DO NOT revoke existing remembered cookie or alter default device)
    const r=await fetch(apiUrl(`/api/v1/devices/${encodeURIComponent(id)}/status`),{
     headers:{Authorization:'Bearer '+key},
     credentials:API_CREDENTIALS,
@@ -1986,16 +2139,21 @@ $('remoteLogin').addEventListener('submit',async e=>{
     signal:AbortSignal.timeout(8000),
    });
    if(!r.ok)throw Object.assign(Error(r.status===401?'裝置識別碼或查看金鑰不正確':`雲端驗證失敗（HTTP ${r.status}）`),{status:r.status});
-   // Clear any previous remembered cookie if switching to non-remembered login
-   try{await fetch(apiUrl('/api/v1/auth/view-session'),{method:'DELETE',credentials:API_CREDENTIALS,signal:AbortSignal.timeout(4000)});}catch{}
+   const verifiedStatus=await r.json().catch(()=>null);
+   const verifiedName=verifiedStatus?.name||id;
+   generation++;
+   clearTimeout(timer);
    clearProtectedData();
    device=id;token=key;authMode='bearer';rememberExpiresMs=null;switchingDevice=false;
    saveSession();
+   upsertRealFleetEntry({id,name:verifiedName,token:key,statusData:verifiedStatus});
+   rememberDeviceInDirectory(id,verifiedName);
    cargoModel.load(device);
    $('remoteKey').value='';
    renderAuthUi();
+   renderFleetBoard();
    $('remoteState').textContent='正在讀取雲端…';
-   clearTimeout(timer);poll(++generation);
+   poll(generation);
   }
  }catch(err){
   $('remoteMessage').textContent=err.message||'無法連線至 4G 雲端服務，請稍後再試。';
@@ -2027,18 +2185,29 @@ async function restoreRememberedCookieSession(attempt=1){
   const r=await fetch(apiUrl('/api/v1/auth/view-session'),{credentials:API_CREDENTIALS,cache:'no-store',signal:AbortSignal.timeout(6000)});
   if(r.ok){
    const data=await r.json();
-   if(data&&data.authenticated&&/^[a-zA-Z0-9_-]{1,48}$/.test(data.deviceId)){
-    device=data.deviceId;token='';authMode='cookie';rememberExpiresMs=data.expiresMs||null;switchingDevice=false;
+   const decision=resolveInitialRemoteDevice({cookieSession:data,defaultDevice});
+   if(decision.source==='cookie'){
+    device=decision.deviceId;token='';authMode='cookie';rememberExpiresMs=decision.expiresMs||null;switchingDevice=false;
+    rememberDeviceInDirectory(device,defaultDevice?.id===device?defaultDevice.name:device);
     if($('remoteId'))$('remoteId').value=device;
     cargoModel.load(device);
     renderAuthUi();
-    $('remoteMessage').textContent='已自動載入上次記住的裝置（唯讀登入），正在讀取 4G 雲端…';
+    renderFleetBoard();
+    $('remoteMessage').textContent=decision.isDefault
+     ?'已自動載入預設裝置（唯讀登入），正在讀取 4G 雲端…'
+     :'已自動載入上次記住的裝置（唯讀登入），正在讀取 4G 雲端…';
     poll(++generation);
     return;
    }
   }
   if(r.status===401){
-   $('remoteMessage').textContent='尚未載入裝置資料。可輸入金鑰連接，或按「免裝置試用」。';
+   const fallback=resolveInitialRemoteDevice({defaultDevice});
+   if(fallback.source==='default_prefill'){
+    if($('remoteId')&&!$('remoteId').value)$('remoteId').value=fallback.deviceId;
+    $('remoteMessage').textContent=`預設裝置「${fallback.name}（${fallback.deviceId}）」尚未有有效唯讀登入，請輸入查看金鑰重新登入。`;
+   }else{
+    $('remoteMessage').textContent='尚未載入裝置資料。可輸入金鑰連接，或按「免裝置試用」。';
+   }
    return;
   }
   throw Object.assign(Error(`HTTP ${r.status}`),{status:r.status});
@@ -2098,11 +2267,13 @@ async function checkHost(){
  // 1) Preserve same-tab auto-restore via sessionStorage
  try{
   const saved=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');
-  if(saved&&/^[a-zA-Z0-9_-]{1,48}$/.test(saved.device)&&/^[A-Za-z0-9_-]{32,128}$/.test(saved.token)){
-   device=saved.device;token=saved.token;authMode='bearer';switchingDevice=false;
+  const sessionDecision=resolveInitialRemoteDevice({sessionEntry:saved,defaultDevice});
+  if(sessionDecision.source==='session'){
+   device=sessionDecision.deviceId;token=sessionDecision.token;authMode='bearer';switchingDevice=false;
    if($('remoteId'))$('remoteId').value=device;
    cargoModel.load(device);
    renderAuthUi();
+   renderFleetBoard();
    $('remoteMessage').textContent='正在恢復同分頁 4G 連線，自動讀取雲端…';
    poll(++generation);
    return;

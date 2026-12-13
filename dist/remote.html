@@ -76,7 +76,10 @@
 <!-- 分頁一：單車即時監控 -->
 <div class="workspace-panel is-active-panel" data-tab-panel="monitor">
 <div class="work-heading">
-  <div><h1>遠端車隊監測</h1><p id="remoteName" class="work-device">尚未連線</p></div>
+  <div>
+    <div class="work-title-row"><h1>遠端車隊監測</h1><span id="remoteDefaultBadge" class="default-device-pill" hidden>預設裝置</span></div>
+    <p id="remoteName" class="work-device">尚未連線</p>
+  </div>
   <a class="work-action" href="#remoteEntry">連線與試用</a>
 </div>
 <!-- 1. 首屏：4G 頂部摘要（裝置回報／資料新鮮度／最近 LINE 警報結果）→ 兩張束帶狀態卡 -->
@@ -188,6 +191,7 @@
       <span id="rememberedDeviceInfo">登入狀態</span>
     </div>
     <div class="remember-session-actions">
+      <button id="setDefaultDeviceBtn" type="button" class="secondary">設為預設裝置</button>
       <button id="switchDeviceBtn" type="button" class="secondary">切換裝置</button>
       <button id="forgetDeviceBtn" type="button" class="secondary">忘記此裝置</button>
     </div>

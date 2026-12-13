@@ -3417,6 +3417,24 @@ html[data-theme="light"] .fleet-truck-card {
   gap: 8px;
   align-items: center;
 }
+.ble-remote-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--ca-border);
+  background: var(--ca-surface);
+  color: var(--ca-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.ble-remote-link:hover {
+  border-color: var(--ca-accent, #0284c7);
+  color: var(--ca-accent, #0284c7);
+}
 .ble-4g-box .footnote {
   margin: 8px 0 0;
 }
