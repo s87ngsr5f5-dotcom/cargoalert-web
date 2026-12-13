@@ -172,6 +172,7 @@ test('既有功能入口保留：頁籤、3D 貨車、工程診斷、深淺色�
   await guardExternalRequests(page);
   await page.goto('/');
 
+  await page.locator('[data-tab-target="pair"]').click();
   await expect(page.locator('#connect')).toBeVisible();
   await expect(page.locator('#bleLineTestBtn')).toBeVisible();
   await expect(page.locator('#bleWanRefreshBtn')).toBeVisible();

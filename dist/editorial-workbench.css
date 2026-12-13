@@ -462,7 +462,20 @@ html[data-theme] body.console.kh-shell .workspace-tab:not(.is-active):hover {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+  margin-top: 16px;
   margin-bottom: 16px;
+}
+
+#monitor .head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#monitor #bleDemoToggle {
+  min-height: 44px;
+  padding: 8px 14px;
 }
 
 .ew-kpi-card {

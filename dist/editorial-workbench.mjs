@@ -184,8 +184,8 @@ function initEditorialWorkbench() {
   wb.append(wbTop, filterBar, wbBody);
   root.append(kpiGrid, wb);
 
-  // 插入到監控分頁中「雙感測器主卡片」之後或頂端不破壞手機首屏焦點
-  const heroSection = monitorPanel.querySelector('#remoteHero, #connection');
+  // 插入到監控分頁中「雙感測器主卡片」之後，確保雙感知器即時監測在最上面
+  const heroSection = monitorPanel.querySelector('#remoteHero, #monitor, #connection');
   if (heroSection && heroSection.nextSibling) {
     monitorPanel.insertBefore(root, heroSection.nextSibling);
   } else {

@@ -43,6 +43,7 @@
 <div id="workspaceMenu" class="workspace-menu" role="tablist" aria-label="功能分頁選單">
   <button id="railCollapseToggle" type="button" class="rail-collapse-btn" aria-expanded="true" title="收合導覽"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="rail-toggle-text">收合導覽</span></button>
   <button type="button" class="workspace-tab is-active" role="tab" aria-selected="true" data-tab-target="monitor" aria-label="即時監控"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l2-7 4 14 2-7h7"/></svg><span class="nav-full">即時監控</span><span aria-hidden="true" class="nav-short">即時監控</span></button>
+  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="pair" aria-label="配對"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11L12 22V2l5.5 4.5-11 11"/></svg><span class="nav-full">配對</span><span aria-hidden="true" class="nav-short">配對</span></button>
   <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="truck" aria-label="3D 貨車與配置"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v11H2z M14 10h4l4 4v3h-8 M5 19h2m10 0h2"/></svg><span class="nav-full">3D 貨車與配置</span><span aria-hidden="true" class="nav-short">貨車配置</span></button>
   <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="analytics" aria-label="波形與事件紀錄"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v17h18 M6 15l4-5 4 2 6-7"/></svg><span class="nav-full">波形與事件紀錄</span><span aria-hidden="true" class="nav-short">波形紀錄</span><span class="tab-badge" hidden></span></button>
   <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="pretrip" aria-label="出車安檢與歸零"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5z M8 12l3 3 5-6"/></svg><span class="nav-full">出車安檢與歸零</span><span aria-hidden="true" class="nav-short">出車安檢</span></button>
@@ -76,23 +77,26 @@
 <!-- 輕工業清爽分頁工作台菜單 -->
 
 
-<!-- 分頁一：HUD 即時遙測戰情台（指令操控條 → 雙雷達儀表 → 4G／定位／安檢） -->
+<!-- 分頁一：雙感知器即時監測（置頂首屏直接顯示） -->
 <div class="workspace-panel is-active-panel" data-tab-panel="monitor">
 
-<!-- 1. 頂部 HUD 連線與試用指令帶（手機首屏零捲動直達） -->
-<section id="connection" class="card entry-card connection hud-command-deck" aria-labelledby="connect-title" data-connected="false">
-  <div class="entry-head hud-command-row">
-    <div class="hud-command-ident">
-      <h1 id="connect-title">近端束帶監測</h1>
-      <p class="hud-conn-meta"><span id="connectionText">未連線</span><span class="hud-sep">·</span><span id="deviceName">CargoAlert</span></p>
+<!-- 1. 主視覺置頂：HUD 雙感知器即時遙測儀表板 -->
+<section class="card monitoring hero-monitor hud-telemetry-stage" id="monitor" aria-labelledby="monitor-title">
+  <div class="section-head hud-stage-head">
+    <div>
+      <h2 id="monitor-title" class="hero-h1">雙感知器即時監測</h2>
+      <p id="heroFreshnessLine" class="hero-freshness">最後回報：尚無資料</p>
     </div>
-    <div class="entry-actions hud-command-actions">
-      <button id="connect" type="button" class="primary-entry-btn hud-btn-primary">連接藍牙</button>
+    <div class="head-actions">
       <button id="bleDemoToggle" type="button" class="secondary demo-entry-btn hud-btn-demo" aria-pressed="false">免裝置試用</button>
-      <button id="disconnect" type="button" class="secondary hud-btn-ghost" disabled>中斷連線</button>
+      <span id="liveBadge" class="pill" data-state="no_data">○ 尚無資料</span>
     </div>
   </div>
-  <p id="message" class="message hud-status-line" role="status" aria-live="polite">開啟 ESP32 電源後連接藍牙，或點選免裝置試用。</p>
+
+  <div class="overall-status-bar hud-overall-strip" id="overallStatusBar" data-state="no_data">
+    <div id="state" class="state" data-state="no_data">○ 尚無資料</div>
+    <p id="stateDetail">請至「配對」分頁連接藍牙，或點選免裝置試用</p>
+  </div>
 
   <section id="bleDemoPanel" class="demo-panel-inline hud-demo-console" hidden>
     <div class="section-head">
@@ -113,40 +117,6 @@
       <div class="demo-sensor-ctrl"><label for="bleDemoS2"><strong>二號角度</strong> <span id="bleDemoV2">-0.4°</span><input id="bleDemoS2" type="range" min="-15" max="15" step="0.2" value="-0.4"></label></div>
     </div>
   </section>
-
-  <p id="compatibility" class="notice" role="status"></p>
-
-  <section id="iphoneHelp" class="alt-connect-box" aria-labelledby="iphone-help-title" hidden>
-    <h3 id="iphone-help-title">此瀏覽器無法使用網頁藍牙？可用替代方式</h3>
-    <ol class="hotspot-steps">
-      <li><strong>裝置 Wi-Fi 熱點（免上網）</strong>：手機連上 ESP32 熱點（<code>CargoAlert-AP</code>），瀏覽器開啟 <a href="http://192.168.4.1/" referrerpolicy="no-referrer"><code>http://192.168.4.1/</code></a> 直接監測。</li>
-      <li><strong>4G 雲端監測</strong>：切換至上方 <a href="remote.html">4G 遠端</a> 頁面輸入裝置識別碼與查看金鑰。</li>
-      <li><strong>支援藍牙的瀏覽器</strong>：iPhone／iPad 可用 Bluefy 開啟本站；Android／電腦請用 Chrome 或 Edge。</li>
-    </ol>
-    <div class="copy-address">
-      <input id="siteAddress" type="url" readonly value="https://s87ngsr5f5-dotcom.github.io/cargoalert-web/">
-      <button id="copySiteAddress" type="button" class="secondary">複製網址</button>
-    </div>
-    <p id="copyAddressResult" role="status" aria-live="polite"></p>
-  </section>
-</section>
-
-<!-- 2. 主視覺：HUD 雙感知器即時遙測儀表板 -->
-<section class="card monitoring hero-monitor hud-telemetry-stage" id="monitor" aria-labelledby="monitor-title">
-  <div class="section-head hud-stage-head">
-    <div>
-      <h2 id="monitor-title" class="hero-h1">雙感知器即時監測</h2>
-      <p id="heroFreshnessLine" class="hero-freshness">最後回報：尚無資料</p>
-    </div>
-    <div class="head-actions">
-      <span id="liveBadge" class="pill" data-state="no_data">○ 尚無資料</span>
-    </div>
-  </div>
-
-  <div class="overall-status-bar hud-overall-strip" id="overallStatusBar" data-state="no_data">
-    <div id="state" class="state" data-state="no_data">○ 尚無資料</div>
-    <p id="stateDetail">請連接藍牙裝置或開啟免裝置試用</p>
-  </div>
 
   <div class="dual-gauge-grid hero-sensor-grid hud-gauge-deck">
     <article id="bleCard1" class="sensor-gauge-card hero-sensor-card hud-channel-unit" data-state="no_data" tabindex="0" role="button" title="點選可於貨車模型標亮一號感知器對應位置">
@@ -202,8 +172,40 @@
     </article>
   </div>
 </section>
+</div>
 
-<!-- 3. 戰情雙模組列：左欄（4G LINE 直控 + 車內藍牙定位）｜右欄（出車前安檢與唯一歸零） -->
+<!-- 分頁二：配對（整合藍牙連線、熱點備援、4G LINE 測試與車內手機定位） -->
+<div class="workspace-panel" data-tab-panel="pair" hidden>
+<section id="connection" class="card entry-card connection hud-command-deck" aria-labelledby="connect-title" data-connected="false">
+  <div class="entry-head hud-command-row">
+    <div class="hud-command-ident">
+      <h1 id="connect-title">藍牙配對與連線</h1>
+      <p class="hud-conn-meta"><span id="connectionText">未連線</span><span class="hud-sep">·</span><span id="deviceName">CargoAlert</span></p>
+    </div>
+    <div class="entry-actions hud-command-actions">
+      <button id="connect" type="button" class="primary-entry-btn hud-btn-primary">連接藍牙</button>
+      <button id="disconnect" type="button" class="secondary hud-btn-ghost" disabled>中斷連線</button>
+    </div>
+  </div>
+  <p id="message" class="message hud-status-line" role="status" aria-live="polite">開啟 ESP32 電源後點選連接藍牙，即可同步雙感知器角度。</p>
+
+  <p id="compatibility" class="notice" role="status"></p>
+
+  <section id="iphoneHelp" class="alt-connect-box" aria-labelledby="iphone-help-title" hidden>
+    <h3 id="iphone-help-title">此瀏覽器無法使用網頁藍牙？可用替代方式</h3>
+    <ol class="hotspot-steps">
+      <li><strong>裝置 Wi-Fi 熱點（免上網）</strong>：手機連上 ESP32 熱點（<code>CargoAlert-AP</code>），瀏覽器開啟 <a href="http://192.168.4.1/" referrerpolicy="no-referrer"><code>http://192.168.4.1/</code></a> 直接監測。</li>
+      <li><strong>4G 雲端監測</strong>：切換至上方 <a href="remote.html">4G 遠端</a> 頁面輸入裝置識別碼與查看金鑰。</li>
+      <li><strong>支援藍牙的瀏覽器</strong>：iPhone／iPad 可用 Bluefy 開啟本站；Android／電腦請用 Chrome 或 Edge。</li>
+    </ol>
+    <div class="copy-address">
+      <input id="siteAddress" type="url" readonly value="https://s87ngsr5f5-dotcom.github.io/cargoalert-web/">
+      <button id="copySiteAddress" type="button" class="secondary">複製網址</button>
+    </div>
+    <p id="copyAddressResult" role="status" aria-live="polite"></p>
+  </section>
+</section>
+
 <div class="ops-asymmetric-grid hud-ops-grid">
   <section class="card hud-telemetry-tools" aria-label="4G 通訊與車內定位">
     <div class="ble-4g-box hud-tool-band" id="ble4gBox" aria-label="4G 與 LINE 測試">
@@ -245,9 +247,6 @@
       <p id="bleRoadStatus" class="footnote" role="status"></p>
     </div>
   </section>
-
-  <!-- 出車前安檢（本頁唯一正式歸零入口） -->
-  
 </div>
 </div>
 
