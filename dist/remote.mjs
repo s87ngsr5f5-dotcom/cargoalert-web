@@ -611,6 +611,11 @@ function health(){
   put('感知器 '+i+' · '+(stale?'最後狀態':st),stale?st:num(stat['hz'+i],' Hz')+' · 失敗 '+num(stat['fail'+i]),ch&&(!ch.valid||ch.state!=='normal'||stat['fail'+i]>0));
  }
  put('上傳路徑 · 4G 訊號',s?(s.networkMode||'—')+' · '+(wan?.signalQuality>=0&&wan.signalQuality<=31?wan.signalQuality+'/31':'未知'):'—');
+ if(wan&&!demoMode){
+  const step=wan.hasIp?'已取得 IP':!wan.uartResponding?'檢查電源、共地與 TX／RX':!wan.simReady?'檢查 SIM 卡狀態':![1,5].includes(wan.registration)?'等待電信註冊':'確認 APN 與數據服務';
+  put(stale?'4G 最後回報':'4G 連線進度',step,!wan.hasIp);
+  if(wan.historicalError&&wan.historicalError!=='none')put('上次異常（歷史）',wan.historicalError);
+ }
  put('上線時長 · 重連',s?uptime(s.uptimeMs)+' · '+num(stat.reconnects,' 次'):'—');
  put('LINE 最近 HTTP',s?.line?.http||'尚無回應',s?.line?.http>=400);
  put('事件待傳 · 重啟復原',num(stat.queue)+' · '+num(stat.restored));
@@ -844,7 +849,8 @@ function renderDiagnostics(data,forceStale=false){
  $('remoteWanIp').textContent=wan?wan.hasIp?'已取得 PPP IP':'未取得 PPP IP':'—';
  $('remoteUartSim').textContent=wan?`AT=${wan.uartResponding?'有回應':'未確認'} · SIM=${wan.simReady?'READY':'未 READY'}`:'—';
  $('remoteSignal').textContent=wan?wan.signalQuality<0||wan.signalQuality===99?'未取得':`${wan.signalQuality}（撥號前快照）`:'—';
- $('remoteWanRetries').textContent=wan?String(wan.retries):'—';
+ const retryHint=wan?.retryInMs>0?' · 回報時距重試 '+Math.ceil(wan.retryInMs/1000)+' 秒':'';
+ $('remoteWanRetries').textContent=wan?String(wan.retries)+retryHint:'—';
  const lineNode=$('remoteLinePhase');
  lineNode.textContent=stale&&line?`資料逾時 · 最後：${LINE_LABELS[line.phase]||line.phase}`:line?LINE_LABELS[line.phase]||'未知 LINE 狀態':snap?'韌體尚未回報 LINE 診斷':'等待裝置首次回報';
  lineNode.dataset.state=line?.phase==='accepted'?'normal':line?.phase==='failed'||line?.phase==='invalid_settings'?'alarm':line?'warning':'unknown';
@@ -875,10 +881,11 @@ function disconnected(message){
  state();
 }
 
-async function get(action){
+let activeStatus=null;
+async function get(action,signal=AbortSignal.timeout(8000)){
  if(staticHost)throw Object.assign(Error('雲端暫時無法使用，將自動重試。也可按「立即重連／更新」。'),{status:0,staticHost:true});
  const headers=token?{Authorization:'Bearer '+token}:{};
- const response=await fetch(apiUrl(`/api/v1/devices/${encodeURIComponent(device)}/${action}`),{headers,credentials:API_CREDENTIALS,cache:'no-store',signal:AbortSignal.timeout(8000)});
+ const response=await fetch(apiUrl(`/api/v1/devices/${encodeURIComponent(device)}/${action}`),{headers,credentials:API_CREDENTIALS,cache:'no-store',signal});
  if(!response.ok)throw Object.assign(Error(response.status===401?'登入已逾期、撤銷或查看金鑰不正確':response.status===403?'唯讀登入無此操作權限':response.status===503?'後端尚未完成資料庫設定':`雲端讀取失敗（HTTP ${response.status}）`),{status:response.status});
  return response;
 }
@@ -1302,43 +1309,8 @@ function trend(points){
  $('trendNote').textContent=`最近 ${points.length} 次回報（最多 240 筆，縱軸 ±${ySpan}°）。${outOfRange?'超過 ±90° 的點顯示於邊界。':''}`;
 }
 
-async function poll(run){
- if(run!==generation||!hasRemoteAuth()||polling||demoMode||staticHost)return;
- polling=true;
- try{
-  let data;
-  try{data=await(await get('status')).json();}
-  catch(e){
-   if(run!==generation)return;
-   if(e.status===401){
-    clearProtectedData();token='';authMode='none';rememberExpiresMs=null;device='';switchingDevice=false;forgetSession();renderAuthUi();
-    disconnected('登入已逾期、遭撤銷或查看金鑰失效，請重新輸入裝置識別碼與金鑰。');return;
-   }
-   // Transient network error: NEVER clear remembered cookie or sessionStorage; retry automatically!
-   disconnected('暫時斷網或無法讀取雲端，保留登入狀態並自動重試中（保留最後已知值與未解除警報）。');return;
-  }
-  if(run!==generation)return;
-  connectionFailed=false;snapshot=data;lastResponseAt=Date.now();lastServerMs=data.serverMs;
-  notificationOwner=data.notificationOwner||'backend';
-  if(data.authMode==='cookie'&&!token)authMode='cookie';
-  rememberDeviceInDirectory(device,data.name||data.deviceId||device);
-  const fleetSelf=realFleet.find(x=>x.id===device);
-  if(fleetSelf){fleetSelf.statusData=data;fleetSelf.name=data.name||fleetSelf.name||device;fleetSelf.error='';}
-  renderAuthUi();
-
-  $('remoteName').textContent=`${data.name || data.deviceId || device}`;
-  $('simulationBadge').hidden=!data.simulation;
-  $('remoteReceived').textContent=time(data.receivedMs);
-  $('remoteUptime').textContent=uptime(data.snapshot?.uptimeMs);
-  const netMode=data.snapshot?.networkMode||'網路未知';
-  const ownerLabel=notificationOwner==='device'?'裝置直發 LINE':'雲端代發 LINE';
-  $('remoteFirmware').textContent=data.snapshot?`${data.snapshot.firmware||'版本未知'} · ${data.snapshot.calibrated?'已歸零':'未歸零'} · ${netMode} · ${ownerLabel}`:'等待首次回報';
-  state();
-  renderDiagnostics(data);
-  void watch(run);
-  renderFleetBoard();
-  $('remoteMessage').textContent=data.stale?'雲端連線正常，但裝置資料已逾時；自動輪詢檢查中。':'4G 雲端監測連線中，資料與人員確認自動更新。';
-
+let detailRun=null;
+async function syncDetails(run,data){
   const latestAck=data.latestAckMs??null;
   const latestAlertAck=data.latestLineAlert?.ackMs??null;
   const ackChanged=(latestAck!==lastAckMs)||(latestAlertAck!==lastLatestAlertAckMs);
@@ -1363,17 +1335,74 @@ async function poll(run){
    }
    if(results[1].status==='fulfilled')trend(results[1].value.points);
    if(results[2].status==='fulfilled'){
-    const metrics=results[2].value,stats=data.snapshot?.deviceStats||{},notice=Object.fromEntries(metrics.notification.map(x=>[x.state,x.count]));
+    const metrics=results[2].value,stats=snapshot?.snapshot?.deviceStats||{},notice=Object.fromEntries(metrics.notification.map(x=>[x.state,x.count]));
     $('remoteMetrics').textContent=`後端唯一回報 ${metrics.uniqueReports} 筆 · 裝置成功 ${stats.uploaded??'未知'}／失敗 ${stats.failed??'未知'}／重連 ${stats.reconnects??'未知'} · LINE 已受理 ${notice.accepted||0}／待重試 ${notice.retry||0}／未知 ${notice.unknown||0}／失敗 ${notice.failed||0}`;
    }
    if(results.some(r=>r.status==='rejected'))$('remoteMessage').textContent+=' 部分歷史資料暫時無法讀取，稍後自動重試。';
   }
-  await control.refresh();
- }catch(e){if(run===generation)$('remoteMessage').textContent='部分資料處理失敗，稍後自動重試。';}
- finally{polling=false;if(hasRemoteAuth()&&!demoMode&&!staticHost){clearTimeout(timer);const current=generation;const nextMs=run!==current?0:connectionFailed?3000:wanted?100:(!snapshot?.receivedMs||snapshot?.stale)?1500:document.hidden?4000:streamOk?5000:1000;wanted=false;timer=setTimeout(()=>poll(current),nextMs);}}
+  if(run===generation)await control.refresh();
 }
 
+async function poll(run){
+ if(run!==generation||!hasRemoteAuth()||polling||demoMode||staticHost)return;
+ polling=true;
+ try{
+  let data;
+  const request=activeStatus=new AbortController();
+  const deadline=setTimeout(()=>request.abort(),8000);
+  try{
+   data=await(await get('status',request.signal)).json();
+   if(request.signal.aborted) return;
+  }
+  catch(e){
+   if(run!==generation||request.detached)return;
+   if(e.status===401){
+    clearProtectedData();token='';authMode='none';rememberExpiresMs=null;device='';switchingDevice=false;forgetSession();renderAuthUi();
+    disconnected('登入已逾期、遭撤銷或查看金鑰失效，請重新輸入裝置識別碼與金鑰。');return;
+   }
+   // Transient network error: NEVER clear remembered cookie or sessionStorage; retry automatically!
+   disconnected('暫時斷網或無法讀取雲端，保留登入狀態並自動重試中（保留最後已知值與未解除警報）。');return;
+  }
+  finally{clearTimeout(deadline);if(activeStatus===request)activeStatus=null;}
+  if(run!==generation)return;
+  connectionFailed=false;snapshot=data;lastResponseAt=Date.now();lastServerMs=data.serverMs;
+  notificationOwner=data.notificationOwner||'backend';
+  if(data.authMode==='cookie'&&!token)authMode='cookie';
+  rememberDeviceInDirectory(device,data.name||data.deviceId||device);
+  const fleetSelf=realFleet.find(x=>x.id===device);
+  if(fleetSelf){fleetSelf.statusData=data;fleetSelf.name=data.name||fleetSelf.name||device;fleetSelf.error='';}
+  renderAuthUi();
+
+  $('remoteName').textContent=`${data.name || data.deviceId || device}`;
+  $('simulationBadge').hidden=!data.simulation;
+  $('remoteReceived').textContent=time(data.receivedMs);
+  $('remoteUptime').textContent=uptime(data.snapshot?.uptimeMs);
+  const netMode=data.snapshot?.networkMode||'網路未知';
+  const ownerLabel=notificationOwner==='device'?'裝置直發 LINE':'雲端代發 LINE';
+  $('remoteFirmware').textContent=data.snapshot?`${data.snapshot.firmware||'版本未知'} · ${data.snapshot.calibrated?'已歸零':'未歸零'} · ${netMode} · ${ownerLabel}`:'等待首次回報';
+  state();
+  renderDiagnostics(data);
+  void watch(run);
+  renderFleetBoard();
+  $('remoteMessage').textContent=data.stale?'雲端連線正常，但裝置資料已逾時；自動輪詢檢查中。':'雲端監測連線中，資料與人員確認自動更新。';
+
+  // History, charts and controls can take seconds on cellular. Never stall live status.
+  if(detailRun!==run){
+   detailRun=run;
+   void syncDetails(run,data).catch(()=>{
+    if(run===generation)lastFullSyncAt=0;
+   }).finally(()=>{if(detailRun===run)detailRun=null;});
+  }
+
+ }catch(e){if(run===generation)$('remoteMessage').textContent='部分資料處理失敗，稍後自動重試。';}
+ finally{polling=false;if(hasRemoteAuth()&&!demoMode&&!staticHost){clearTimeout(timer);const current=generation;const nextMs=run!==current?0:wanted?100:connectionFailed?3000:(!snapshot?.receivedMs||snapshot?.stale)?1500:document.hidden?4000:streamOk?5000:1000;wanted=false;timer=setTimeout(()=>poll(current),nextMs);}}
+}
+
+function cancelStatusRead(){
+ if(activeStatus){activeStatus.detached=true;activeStatus.abort();}
+}
 function clearProtectedData(){
+ cancelStatusRead();
  stopStream();resetLimits();
  events=[];snapshot=null;connectionFailed=false;lastResponseAt=0;
  lastReceivedMs=null;lastSeq=null;lastBootId=null;lastAckMs=null;lastLatestAlertAckMs=null;lastFullSyncAt=0;
@@ -2298,5 +2327,12 @@ function resume(){
  if(polling)return;
  clearTimeout(timer);poll(generation);
 }
-window.addEventListener('online',resume);
+function recoverNetwork(){
+ if(demoMode)return;
+ stopStream();nextStream=0;
+ if(polling){wanted=true;cancelStatusRead();}
+ resume();
+}
+window.addEventListener('online',recoverNetwork);
+window.addEventListener('pageshow',e=>{if(e.persisted)recoverNetwork();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resume();});

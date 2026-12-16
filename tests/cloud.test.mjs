@@ -122,3 +122,17 @@ test('SSE streams require authorization and contain only change signals',async t
  assert.equal((await f.req('reports',f.packet(g))).status,200);
  assert.equal(new TextDecoder().decode((await reader.read()).value),'data: update\n\n');
 });
+test('WAN retry and historical diagnostics survive upload with legacy and invalid fields isolated',async t=>{
+ const f=await fixture(t),g=await f.open();
+ const a=f.packet(g);
+ Object.assign(a.wan,{stageElapsedMs:321,retryInMs:4500,historicalError:'uart_no_response'});
+ assert.equal((await f.req('reports',a)).status,200);
+ const first=(await(await f.req('status')).json()).snapshot.wan;
+ assert.equal(first.retryInMs,4500);assert.equal(first.stageElapsedMs,321);assert.equal(first.historicalError,'uart_no_response');
+ f.advance(1000);
+ const b=f.packet(g,a.seq+1);
+ Object.assign(b.wan,{stageElapsedMs:-8,retryInMs:999999,historicalError:'unsupported'});
+ assert.equal((await f.req('reports',b)).status,200);
+ const second=(await(await f.req('status')).json()).snapshot.wan;
+ for(const key of ['stageElapsedMs','retryInMs','historicalError'])assert.equal(second[key],undefined);
+});

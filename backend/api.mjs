@@ -172,7 +172,10 @@ function sample(s,maxUptime,alarmDeg=ALARM_THRESHOLD_DEG){
 function wanStatus(w){
  if(w===undefined)return null;
  if(!w||!WAN_STATES.has(w.state)||!WAN_ERRORS.has(w.lastError)||!SIM_STATES.has(w.sim)||!['4G','Wi-Fi'].includes(w.transport)||!int(w.registration,-1,11)||!int(w.signalQuality,-1,99)||!int(w.retries,0,100000)||typeof w.uartResponding!=='boolean'||typeof w.simReady!=='boolean'||typeof w.hasIp!=='boolean')fail('invalid WAN diagnostics');
- return {state:w.state,lastError:w.lastError,sim:w.sim,transport:w.transport,registration:w.registration,signalQuality:w.signalQuality,retries:w.retries,uartResponding:w.uartResponding,simReady:w.simReady,hasIp:w.hasIp};
+ return {state:w.state,lastError:w.lastError,sim:w.sim,transport:w.transport,registration:w.registration,signalQuality:w.signalQuality,retries:w.retries,uartResponding:w.uartResponding,simReady:w.simReady,hasIp:w.hasIp,
+  ...(int(w.retryInMs,0,120000)?{retryInMs:w.retryInMs}:{}),
+  ...(int(w.stageElapsedMs,0,4294967295)?{stageElapsedMs:w.stageElapsedMs}:{}),
+  ...(WAN_ERRORS.has(w.historicalError)?{historicalError:w.historicalError}:{})};
 }
 function lineStatus(l){
  if(l===undefined)return null;
