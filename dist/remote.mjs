@@ -472,22 +472,22 @@ function renderTopSummary(s,stale,nowMs){
   if(repStatus)repStatus.textContent='尚無資料';
   if(repAge)repAge.textContent='輸入金鑰或按「免裝置試用」';
   if(freshEl)freshEl.textContent='尚無資料';
-  if(freshHint)freshHint.textContent='逾 60 秒無新回報將標示資料逾時';
+  if(freshHint)freshHint.textContent='';
  }else if(connectionFailed){
-  if(repStatus)repStatus.textContent='離線（無法讀取雲端）';
-  if(repAge)repAge.textContent=receivedMs?`最後回報 ${formatRelativeAge(receivedMs,nowMs)}`:'尚未成功連線';
-  if(freshEl)freshEl.textContent='離線・最後已知值';
-  if(freshHint)freshHint.textContent='舊讀值不代表目前正常，自動重試中';
+  if(repStatus)repStatus.textContent='離線';
+  if(repAge)repAge.textContent=receivedMs?formatRelativeAge(receivedMs,nowMs):'—';
+  if(freshEl)freshEl.textContent='離線';
+  if(freshHint)freshHint.textContent='';
  }else if(stale){
-  if(repStatus)repStatus.textContent=demoMode?'模擬資料逾時':'資料逾時';
-  if(repAge)repAge.textContent=receivedMs?`最後回報 ${formatRelativeAge(receivedMs,nowMs)}`:'尚未收到新回報';
-  if(freshEl)freshEl.textContent='資料逾時（最後已知值）';
-  if(freshHint)freshHint.textContent='超過新鮮度門檻，未解決警報不自動清除';
+  if(repStatus)repStatus.textContent=demoMode?'模擬逾時':'已逾時';
+  if(repAge)repAge.textContent=receivedMs?formatRelativeAge(receivedMs,nowMs):'—';
+  if(freshEl)freshEl.textContent='已逾時';
+  if(freshHint)freshHint.textContent='';
  }else{
-  if(repStatus)repStatus.textContent=demoMode?'免裝置試用中（模擬）':`${s.snapshot?.networkMode||'4G'} 正常回報`;
-  if(repAge)repAge.textContent=`最後回報 ${formatRelativeAge(receivedMs,nowMs)}`;
-  if(freshEl)freshEl.textContent=demoMode?'模擬即時資料':'即時（60 秒內）';
-  if(freshHint)freshHint.textContent=demoMode?'僅供操作測試，不發送 LINE':'讀值與車斗模型同步更新';
+  if(repStatus)repStatus.textContent=demoMode?'試用中':`${s.snapshot?.networkMode||'4G'} 正常`;
+  if(repAge)repAge.textContent=formatRelativeAge(receivedMs,nowMs);
+  if(freshEl)freshEl.textContent=demoMode?'模擬':'即時';
+  if(freshHint)freshHint.textContent='';
  }
 
  // Latest LINE alert summary (split LINE send result vs Human Ack)
@@ -534,8 +534,8 @@ function renderTopSummary(s,stale,nowMs){
   }
  }
  if(!summarySrc){
-  if(lineDel)lineDel.textContent='尚無警報通知紀錄';
-  if(lineAck)lineAck.textContent='人員確認：—';
+  if(lineDel)lineDel.textContent='無警報';
+  if(lineAck)lineAck.textContent='';
   return;
  }
  const loc=summarySrc.locationLabel||(summarySrc.sensorId?cargoModel.formatLocation(summarySrc.sensorId):'');
@@ -720,19 +720,19 @@ function state(){
   });
  }else if(!hasData&&!demoMode){
   overallState=connectionFailed?'offline':'no_data';
-  detailText=connectionFailed?'暫時無法連線雲端，保留登入狀態並自動重試中。':staticHost?'雲端暫時無法使用，將自動重試。也可按「立即重連／更新」。':'尚未載入裝置資料。';
+  detailText=connectionFailed?'雲端離線，重試中':'尚未載入';
  }else if(!receivedMs&&!demoMode){
   overallState='no_data';
-  detailText='已連接此裝置，等待裝置通電回報（收到新回報將自動更新，無須重整）。';
+  detailText='等待裝置通電回報';
  }else if(connectionFailed){
   overallState='offline';
-  detailText=`雲端連線中斷（最後回報 ${formatRelativeAge(receivedMs,nowMs)}），顯示最後已知值，自動重試中。`;
+  detailText=`雲端斷線（${formatRelativeAge(receivedMs,nowMs)}）`;
  }else if(stale){
   overallState='stale';
-  detailText=`資料逾時（最後回報 ${formatRelativeAge(receivedMs,nowMs)}），卡片僅顯示最後已知值，不代表目前正常。`;
+  detailText=`資料逾時（${formatRelativeAge(receivedMs,nowMs)}）`;
  }else if(s.displayState==='sensor_error'||(s1&&!s1.valid)||(s2&&!s2.valid)){
   overallState='sensor_error';
-  detailText=`感知器異常，請檢查磁鐵與接線｜最後回報 ${formatRelativeAge(receivedMs,nowMs)}`;
+  detailText='感知器異常';
  }else if(s.displayState==='confirming'||s.displayState==='warning'){
   overallState='confirming';
   detailText=`角度超標確認中｜最後回報 ${formatRelativeAge(receivedMs,nowMs)}`;

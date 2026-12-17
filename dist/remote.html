@@ -7,7 +7,7 @@
 <title>貨物鬆脫警示系統｜4G 遠端與車隊監測</title>
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote-control.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=9.0"><link rel="stylesheet" href="hud-theme.css?v=9.0">
 <link rel="stylesheet" href="field-console.css?v=9.3">
-<link rel="stylesheet" href="editorial-workbench.css?v=9.6">
+<link rel="stylesheet" href="editorial-workbench.css?v=9.7">
 </head>
 <body class="console kh-shell">
 <header class="kh-brandbar kh-unified-topbar">
@@ -98,22 +98,22 @@
         <p id="remoteDetail">輸入下方裝置金鑰讀取 4G 回報，或點選「免裝置試用」直接體驗。</p>
       </div>
 
-      <!-- 4G 頁頂部三格摘要 -->
-      <div class="remote-summary-strip" aria-label="4G 遠端摘要">
+      <!-- 4G 頁頂部三格精簡摘要 -->
+      <div class="remote-summary-strip remote-summary-compact" aria-label="4G 遠端摘要">
         <div class="summary-tile" id="tileReport">
-          <span class="summary-k">裝置回報</span>
-          <strong id="summaryReportStatus">尚無資料</strong>
-          <small id="summaryReportAge">尚未回報</small>
+          <span class="summary-k">回報</span>
+          <strong id="summaryReportStatus">—</strong>
+          <small id="summaryReportAge"></small>
         </div>
         <div class="summary-tile" id="tileFreshness">
-          <span class="summary-k">資料新鮮度</span>
-          <strong id="summaryFreshness">尚無資料</strong>
-          <small id="summaryFreshnessHint">逾 60 秒標示逾時</small>
+          <span class="summary-k">狀態</span>
+          <strong id="summaryFreshness">—</strong>
+          <small id="summaryFreshnessHint"></small>
         </div>
         <div class="summary-tile" id="tileLine">
-          <span class="summary-k">最近 LINE 警報</span>
-          <strong id="summaryLineDelivery">尚無警報紀錄</strong>
-          <small id="summaryLineAck">人員確認：—</small>
+          <span class="summary-k">LINE</span>
+          <strong id="summaryLineDelivery">無警報</strong>
+          <small id="summaryLineAck"></small>
         </div>
       </div>
 
@@ -553,7 +553,7 @@
 
 <footer>貨物鬆脫警示器 · 4G 雲端監測系統</footer>
 <script src="vendor/gsap.min.js" defer></script>
-<script type="module" src="remote.mjs?v=9.5"></script>
+<script type="module" src="remote.mjs?v=9.6"></script>
 <script type="module" src="hud-motion.mjs?v=9.0"></script>
 <script type="module" src="khunter-shell.mjs?v=9.5"></script>
 <script type="module" src="editorial-workbench.mjs?v=9.5"></script>

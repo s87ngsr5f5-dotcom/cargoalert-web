@@ -1599,3 +1599,13 @@ html[data-theme] body.console.kh-shell > header.kh-unified-topbar nav.kh-mode-na
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
+
+/* 4G 遠端三格精簡化：去除多餘副標，縮成乾淨單行 */
+.remote-summary-compact .summary-tile {
+  padding: 8px 12px !important;
+  gap: 2px !important;
+}
+.remote-summary-compact .summary-tile small:empty,
+#summaryFreshnessHint {
+  display: none !important;
+}
