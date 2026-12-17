@@ -1423,3 +1423,179 @@ html[data-theme] body.console.kh-shell .hud-readout-primary {
     gap: 12px !important;
   }
 }
+
+/* ==========================================================================
+   v9.6 極簡無副詞、放大歸零圖標、大波形與「藍牙直連 / 4G 遠端」清楚區分
+   ========================================================================== */
+.mode-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.mode-badge-ble {
+  background: #E8EFF6;
+  color: #1C2B3A;
+  border: 1px solid #C5D5E6;
+}
+.mode-badge-4g {
+  background: #EDF7F3;
+  color: #17644B;
+  border: 1px solid #BCE3D4;
+}
+html[data-theme="dark"] .mode-badge-ble {
+  background: rgba(143, 179, 217, 0.16);
+  color: #CFE2F7;
+  border-color: rgba(143, 179, 217, 0.35);
+}
+html[data-theme="dark"] .mode-badge-4g {
+  background: rgba(29, 122, 92, 0.22);
+  color: #8AD7B8;
+  border-color: rgba(138, 215, 184, 0.35);
+}
+
+/* 角度歸零主角區：放大圖標＋大字勾選＋大按鈕 */
+.zero-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.zero-hero-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--ew-brand);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.zero-hero-icon svg {
+  width: 34px;
+  height: 34px;
+}
+.zero-action-stage {
+  background: var(--ew-surface-sub);
+  border: 1.5px solid var(--ew-border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin: 14px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.zero-remote-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.zero-big-check {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: var(--ew-ink) !important;
+  cursor: pointer;
+}
+.zero-big-check input[type="checkbox"] {
+  width: 22px !important;
+  height: 22px !important;
+  accent-color: var(--ew-brand);
+}
+.zero-btn-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+html[data-theme] body.console.kh-shell button.zero-big-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px !important;
+  padding: 12px 26px !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  border-radius: 10px !important;
+  background: var(--ew-brand) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--ew-brand) !important;
+}
+html[data-theme] body.console.kh-shell button.zero-big-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.zero-big-btn svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+/* 安檢四項大圖標卡片 */
+.pretrip-big-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+.pretrip-icon-card {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px !important;
+  border-radius: 10px !important;
+}
+.pretrip-icon-card strong {
+  display: block;
+  font-size: 16px !important;
+  color: var(--ew-ink);
+}
+.pretrip-icon-card span {
+  display: block;
+  font-size: 14px !important;
+  color: var(--ew-ink-sub);
+}
+.pretrip-big-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  color: var(--ew-brand);
+}
+html[data-theme="dark"] .pretrip-big-icon {
+  color: #8FB3D9;
+}
+
+/* 放大全寬波形圖 */
+.trend-svg-large {
+  width: 100%;
+  min-height: 260px;
+  display: block;
+}
+
+/* 貨車進階位置收合鈕縮小不搶戲 */
+.model-placement-drawer > summary {
+  font-size: 13.5px;
+  padding: 5px 10px;
+  color: var(--ew-ink-sub);
+}
+
+/* 導覽切換大字凸顯藍牙直連 vs 4G 遠端 */
+html[data-theme] body.console.kh-shell > header.kh-unified-topbar nav.kh-mode-nav a {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  padding: 7px 16px !important;
+}
+
+@media (max-width: 900px) {
+  .pretrip-big-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}

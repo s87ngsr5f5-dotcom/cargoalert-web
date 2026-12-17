@@ -7,7 +7,7 @@
 <title>貨物鬆脫警示系統｜4G 遠端與車隊監測</title>
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote-control.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=9.0"><link rel="stylesheet" href="hud-theme.css?v=9.0">
 <link rel="stylesheet" href="field-console.css?v=9.3">
-<link rel="stylesheet" href="editorial-workbench.css?v=9.5">
+<link rel="stylesheet" href="editorial-workbench.css?v=9.6">
 </head>
 <body class="console kh-shell">
 <header class="kh-brandbar kh-unified-topbar">
@@ -20,8 +20,8 @@
   </div>
 
   <nav class="kh-mode-nav" aria-label="主要導覽">
-    <a href="./">近端藍牙監測</a>
-    <a class="nav-active" href="./remote.html">4G 遠端與車隊</a>
+    <a href="./">藍牙直連</a>
+    <a class="nav-active" href="./remote.html">4G 遠端</a>
   </nav>
 
   <div class="kh-header-tools" role="region" aria-label="全域快捷控制">
@@ -176,8 +176,7 @@
     <section id="cargoModelSection" class="card cargo-model-card monitor-truck-card" aria-labelledby="cargo-model-title">
       <div class="section-head">
         <div>
-          <h2 id="cargo-model-title">車斗束帶即時位置</h2>
-          <p class="hero-freshness">異常時自動標亮鬆脫束帶位置</p>
+          <h2 id="cargo-model-title">車斗束帶位置</h2>
         </div>
         <div class="model-view-switch" role="group" aria-label="視角切換">
           <button id="viewTruck" type="button" class="seg-btn" aria-pressed="true">俯視圖</button>
@@ -191,11 +190,11 @@
           <button id="pickSensor2" type="button" class="picker-btn picker-s2" aria-pressed="false"><span class="picker-dot s2"></span>二號 #2</button>
         </div>
         <div id="cargoModelCanvas" class="cargo-model-canvas"></div>
-        <p id="modelPlacementHint" class="footnote model-hint">點選車斗圓點或拖曳 #1／#2 即可變更顯示位置</p>
+        <p id="modelPlacementHint" class="footnote model-hint" hidden></p>
       </div>
 
       <details class="model-placement-drawer">
-        <summary>調整束帶安裝位置與常用綁法</summary>
+        <summary>進階位置選單</summary>
         <aside class="model-sidebar">
           <div class="placement-pair-grid">
             <div class="placement-card placement-s1">
@@ -227,15 +226,15 @@
   <!-- 下方全寬：雙感知器即時角度波形圖 -->
   <section class="card monitor-trend-card" id="remoteWaveformCard">
     <div class="section-head">
-      <h2>雙感知器角度變化波形</h2>
+      <h2>角度即時波形</h2>
       <div class="trend-stats"><span id="trendPeak" class="trend-peak-pill">峰值 —</span></div>
     </div>
     <div class="trend-legend">
       <span><i class="trend-swatch s1"></i>一號 #1</span>
       <span><i class="trend-swatch s2"></i>二號 #2</span>
     </div>
-    <svg id="remoteTrend" viewBox="0 0 600 170" role="img" aria-label="角度趨勢"></svg>
-    <p id="trendNote" class="footnote">顯示最近 240 筆回報與 ±3° 門檻。</p>
+    <svg id="remoteTrend" class="trend-svg-large" viewBox="0 0 600 210" role="img" aria-label="角度趨勢"></svg>
+    <p id="trendNote" class="footnote" hidden></p>
   </section>
 
   <!-- 裝置連線、預設裝置切換與免裝置試用入口 -->
@@ -347,55 +346,67 @@
   </section>
 </div>
 
-<!-- 步驟三：連線與安檢（出車前四項安檢與遠端基準歸零） -->
+<!-- 步驟三：連線與安檢（主角：0° 遠端角度歸零＋放大圖標） -->
 <div class="workspace-panel" data-tab-panel="pretrip" hidden>
-  <section class="card pretrip-card" id="remotePreTripSection" aria-labelledby="r-pretrip-title">
+  <section class="card pretrip-card zero-focus-card" id="remotePreTripSection" aria-labelledby="r-pretrip-title">
     <div class="section-head">
-      <div>
-        <h2 id="r-pretrip-title">出車前安檢與遠端基準歸零</h2>
-        <p class="footnote">離線、資料逾時或警報期間禁止遠端歸零，須待裝置回傳確認才視為完成。</p>
+      <div class="zero-title-wrap">
+        <span class="zero-hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="18"/><path d="M24 12v12l8 4"/><path d="M10 10l4 4M38 10l-4 4"/></svg>
+        </span>
+        <div>
+          <span class="mode-badge mode-badge-4g">4G 遠端</span>
+          <h2 id="r-pretrip-title">0° 遠端歸零與安檢</h2>
+        </div>
       </div>
       <span id="remotePreTripPill" class="pill pretrip-pill" data-ready="false">待檢查</span>
     </div>
 
-    <div class="pretrip-split">
-      <div class="pretrip-group">
-        <h3 class="pretrip-subhead">一、安檢四項狀態</h3>
-        <div class="pretrip-grid">
-          <div id="rPtSensors" class="pretrip-item" data-ok="false" data-tone="muted"><strong>感知器自檢</strong><span id="rPtSensorsText">尚無資料</span></div>
-          <div id="rPtPhysical" class="pretrip-item" data-ok="false" data-tone="warn"><strong>束帶實體檢查</strong><span id="rPtPhysicalText">待人工確認拉緊</span></div>
-          <div id="rPtWan" class="pretrip-item" data-ok="false" data-tone="muted"><strong>4G 回報</strong><span id="rPtWanText">尚無資料</span></div>
-          <div id="rPtLine" class="pretrip-item" data-ok="false" data-tone="muted"><strong>LINE 通知</strong><span id="rPtLineText">尚未確認</span></div>
-        </div>
+    <div class="zero-action-stage" id="remoteCalibrationBox" aria-labelledby="recal-title">
+      <h3 id="recal-title" hidden>遠端歸零</h3>
+      <div class="zero-remote-bar">
+        <label class="recal-check zero-big-check"><input id="recalConfirmCheck" type="checkbox"><span>已確認雙側束帶拉緊</span></label>
+        <label class="recal-target-label" for="recalTarget">對象
+          <select id="recalTarget">
+            <option value="all">一號＋二號</option>
+            <option value="1">僅一號</option>
+            <option value="2">僅二號</option>
+          </select>
+        </label>
       </div>
-
-      <div class="pretrip-group pretrip-physical" id="remoteCalibrationBox" aria-labelledby="recal-title">
-        <div class="recal-head">
-          <div>
-            <h3 id="recal-title" class="pretrip-subhead">二、實體束帶確認與遠端歸零</h3>
-            <p class="footnote">拉緊束帶並確認擺臂貼合後送出歸零；唯讀登入不可執行控制。</p>
-          </div>
-          <label class="recal-target-label" for="recalTarget">對象
-            <select id="recalTarget">
-              <option value="all">一號與二號（預設）</option>
-              <option value="1">僅一號感知器</option>
-              <option value="2">僅二號感知器</option>
-            </select>
-          </label>
-        </div>
-        <div class="recal-controls">
-          <label class="recal-check"><input id="recalConfirmCheck" type="checkbox">我已實體檢查束帶並確認拉緊、搖臂位於正常位置</label>
-          <button id="remoteRecalBtn" type="button" disabled>送出遠端歸零命令</button>
-        </div>
+      <div class="zero-btn-row">
+        <button id="remoteRecalBtn" type="button" class="zero-big-btn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          <span>送出 0° 遠端歸零</span>
+        </button>
         <div class="recal-status-row">
           <span id="remoteRecalStagePill" class="pill" data-tone="muted">待命</span>
-          <p id="recalStatus" class="recal-status" role="status" aria-live="polite">先讀取 4G 裝置狀態並確認束帶拉緊</p>
+          <p id="recalStatus" class="recal-status" role="status" aria-live="polite">待讀取 4G 狀態</p>
         </div>
       </div>
     </div>
 
+    <div class="pretrip-grid pretrip-big-grid">
+      <div id="rPtSensors" class="pretrip-item pretrip-icon-card" data-ok="false" data-tone="muted">
+        <svg class="pretrip-big-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/></svg>
+        <div><strong>感知器</strong><span id="rPtSensorsText">尚無資料</span></div>
+      </div>
+      <div id="rPtPhysical" class="pretrip-item pretrip-icon-card" data-ok="false" data-tone="warn">
+        <svg class="pretrip-big-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 12l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg>
+        <div><strong>束帶拉緊</strong><span id="rPtPhysicalText">待確認</span></div>
+      </div>
+      <div id="rPtWan" class="pretrip-item pretrip-icon-card" data-ok="false" data-tone="muted">
+        <svg class="pretrip-big-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 18h2v-4H4zm5 0h2v-7H9zm5 0h2v-10h-2zm5 0h2V5h-2z"/></svg>
+        <div><strong>4G 回報</strong><span id="rPtWanText">尚無資料</span></div>
+      </div>
+      <div id="rPtLine" class="pretrip-item pretrip-icon-card" data-ok="false" data-tone="muted">
+        <svg class="pretrip-big-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <div><strong>LINE 通知</strong><span id="rPtLineText">尚未確認</span></div>
+      </div>
+    </div>
+
     <div class="pretrip-actions">
-      <span id="rPtSummary" class="footnote">裝置自檢通過並完成實體束帶檢查後可匯出安檢紀錄</span>
+      <span id="rPtSummary" class="footnote"></span>
       <button id="remoteExportPreTrip" type="button" class="secondary">匯出安檢紀錄</button>
     </div>
   </section>

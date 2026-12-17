@@ -151,8 +151,7 @@ export function createTrendChart({
     if (!explainEl) return;
     if (!events.length) {
       explainEl.dataset.hasEvent = 'false';
-      explainEl.innerHTML =
-        '<span class="trend-explain-empty">尚無鬆脫事件；觸發警報後可點選紅點查看超標感知器。</span>';
+      explainEl.innerHTML = '';
       return;
     }
     const ev = events.find(e => e.id === selectedEventId) || events[events.length - 1];

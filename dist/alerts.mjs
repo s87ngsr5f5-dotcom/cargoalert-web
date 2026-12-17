@@ -105,27 +105,27 @@ export function createAlerts(record, { onMuteChange } = {}) {
   const support = () => isSecureContext && typeof Notification !== 'undefined' && typeof Notification.requestPermission === 'function' && 'serviceWorker' in navigator && typeof ServiceWorkerRegistration !== 'undefined' && 'showNotification' in ServiceWorkerRegistration.prototype;
 
   function render() {
-    $('soundToggle').textContent = sound ? '關閉提示音' : '啟用提示音';
+    $('soundToggle').textContent = sound ? '提示音：開' : '提示音：關';
     $('soundToggle').setAttribute('aria-pressed', String(sound));
-    $('soundStatus').textContent = sound ? (audio?.state === 'running' ? '已啟用 · 一號高單嗶／二號低雙嗶' : '聲音暫停 · 請關閉後重新啟用') : '未啟用 · 需先按按鈕允許播放';
+    $('soundStatus').textContent = sound ? (audio?.state === 'running' ? '雙音警報中' : '已暫停') : '關閉';
 
     const vBtn = $('voiceToggle'), vSt = $('voiceStatus');
     if (vBtn && vSt) {
       const ok = speechSupported();
       vBtn.disabled = !ok;
-      vBtn.textContent = voice ? '關閉中文語音播報' : '啟用中文語音播報';
+      vBtn.textContent = voice ? '語音播報：開' : '語音播報：關';
       vBtn.setAttribute('aria-pressed', String(voice));
-      vSt.textContent = !ok ? '此瀏覽器不支援語音合成' : voice ? '已啟用 · 警報直接念出鬆脫位置與角度' : '未啟用 · 開啟後免看螢幕聽警報';
+      vSt.textContent = !ok ? '不支援' : voice ? '已開啟' : '關閉';
     }
 
     const supported = support(), denied = supported && Notification.permission === 'denied';
     if (supported && Notification.permission !== 'granted') system = false;
     $('notificationToggle').disabled = !supported || denied || enabling;
-    $('notificationToggle').textContent = enabling ? '正在啟用…' : system ? '關閉系統通知' : '啟用系統通知';
+    $('notificationToggle').textContent = enabling ? '啟用中…' : system ? '系統通知：開' : '系統通知：關';
     $('notificationToggle').setAttribute('aria-pressed', String(system));
-    $('notificationStatus').textContent = !supported ? '此瀏覽器不支援 · 可使用頁內橫幅' : denied ? '已被封鎖 · 請到瀏覽器網站設定開啟' : system ? '已啟用 · 仍需本頁取得 BLE 警報' : '未啟用 · 按下後由瀏覽器詢問權限';
+    $('notificationStatus').textContent = !supported ? '不支援' : denied ? '已封鎖' : system ? '已開啟' : '關閉';
     $('soundToggle').disabled = enablingSound || !('AudioContext' in window || 'webkitAudioContext' in window);
-    if (!('AudioContext' in window || 'webkitAudioContext' in window)) $('soundStatus').textContent = '此瀏覽器不支援提示音';
+    if (!('AudioContext' in window || 'webkitAudioContext' in window)) $('soundStatus').textContent = '不支援';
   }
 
   function stopSound() {
