@@ -1129,3 +1129,297 @@ html body.console.kh-shell button.ew-settings-tab.is-active,
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   v9.5 三步驟流程重排、同屏雙欄主視覺與清晰字級層級（解決功能分散與小字雜亂）
+   ========================================================================== */
+
+/* 1. 單一清爽頂欄（品牌＋狀態膠囊 ｜ 近端/4G 切換 ｜ 靜音/設定/深淺色） */
+html[data-theme] body.console.kh-shell > header.kh-unified-topbar {
+  height: auto !important;
+  min-height: 60px !important;
+  padding: 8px 22px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  flex-wrap: nowrap;
+}
+
+.kh-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.kh-mode-nav {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px !important;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--ew-tag-bg);
+  border: 1px solid var(--ew-border);
+}
+
+.kh-header-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+html[data-theme] body.console.kh-shell .kh-header-tools .kh-tool-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px !important;
+  padding: 6px 12px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+
+/* 2. 左側步驟導覽字級放大與去除殘留薄荷綠（統一深藏青選中態，同時保護徽章邊界不溢出） */
+html[data-theme="light"] body.console.kh-shell :is(#workspaceMenu, #remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"], .is-active) {
+  background: var(--ew-tag-bg) !important;
+  color: var(--ew-brand) !important;
+  box-shadow: inset 3px 0 0 var(--ew-brand) !important;
+}
+html[data-theme="light"] body.console.kh-shell :is(#workspaceMenu, #remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"], .is-active):hover {
+  background: #EAE5D9 !important;
+  color: var(--ew-brand) !important;
+}
+html[data-theme="dark"] body.console.kh-shell :is(#workspaceMenu, #remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"], .is-active) {
+  background: var(--ew-tag-bg) !important;
+  color: var(--ew-ink) !important;
+  box-shadow: inset 3px 0 0 #8FB3D9 !important;
+}
+html[data-theme="light"] body.console.kh-shell :is(#workspaceMenu, #remoteWorkspaceMenu) .workspace-tab:is([aria-selected="true"], .is-active) .tab-badge:not([data-tone="err"]) {
+  background: var(--ew-brand) !important;
+  color: #FFFFFF !important;
+}
+html[data-theme] body.console.kh-shell :is(#monitor, #remoteHero) .sensor-focus-hint {
+  color: var(--ew-brand) !important;
+  font-weight: 600 !important;
+}
+html[data-theme="dark"] body.console.kh-shell :is(#monitor, #remoteHero) .sensor-focus-hint {
+  color: #AFC9E6 !important;
+}
+
+@media (min-width: 881px) {
+  :root {
+    --kh-rail-w: 216px;
+    --kh-brand-h: 60px;
+  }
+  html[data-rail-collapsed="true"] {
+    --kh-rail-w: 64px;
+  }
+  html[data-theme] body.console.kh-shell :is(#workspaceMenu, #remoteWorkspaceMenu) .workspace-tab {
+    min-height: 48px !important;
+    padding: 10px 12px !important;
+    font-size: 15.5px !important;
+    font-weight: 700 !important;
+    margin-bottom: 2px;
+  }
+  html[data-rail-collapsed="true"] body.console.kh-shell :is(#workspaceMenu, #remoteWorkspaceMenu) .workspace-tab {
+    padding: 10px 0 !important;
+  }
+}
+
+/* 步驟小標（步驟 1 / 步驟 2 / 步驟 3） */
+.step-kicker {
+  display: inline-block;
+  padding: 2px 9px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  background: var(--ew-tag-bg);
+  border: 1px solid var(--ew-border);
+  color: var(--ew-brand);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+html[data-theme="dark"] .step-kicker {
+  color: var(--ew-ink);
+}
+
+/* 3. 首屏同屏主視覺：雙大字角度儀表（左）＋ 3D/俯視貨車位置圖（右）並排 */
+.monitor-command-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(340px, 0.92fr);
+  gap: 18px;
+  align-items: stretch;
+  margin-bottom: 18px;
+}
+
+.monitor-command-grid > .card {
+  margin-bottom: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.monitor-trend-card {
+  margin-top: 0 !important;
+  margin-bottom: 18px !important;
+}
+
+.monitor-truck-card .model-stage.monitor-truck-stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* 貨車位置綁定收合抽屜：首屏保持乾淨，點開即可調整 8 個車斗插槽 */
+.model-placement-drawer {
+  margin-top: 12px;
+  border-top: 1px solid var(--ew-divider);
+  padding-top: 10px;
+}
+
+.model-placement-drawer > summary {
+  cursor: pointer;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ew-brand);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ew-surface-sub);
+  border: 1px solid var(--ew-border);
+  list-style-position: inside;
+  user-select: none;
+}
+
+html[data-theme="dark"] .model-placement-drawer > summary {
+  color: var(--ew-ink);
+}
+
+.model-placement-drawer[open] > summary {
+  margin-bottom: 12px;
+}
+
+.placement-pair-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+/* 4. 明確四級字體階層（48px 核心角度 -> 22px 區塊主標 -> 15-16px 標籤 -> 14px 輔助字） */
+html[data-theme] body.console.kh-shell :is(#bleAngle1, #bleAngle2, #sensorAngle1, #sensorAngle2, .angle-readout-text) {
+  font-family: var(--ew-font-mono) !important;
+  font-size: clamp(38px, 3.4vw, 48px) !important;
+  font-weight: 800 !important;
+  line-height: 1.06 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--ew-ink) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html[data-theme] body.console.kh-shell .sensor-gauge-card[data-state="alarm"] .angle-readout-text {
+  color: var(--ew-crit-fg) !important;
+}
+
+html[data-theme] body.console.kh-shell .sensor-gauge-card[data-state="confirming"] .angle-readout-text,
+html[data-theme] body.console.kh-shell .sensor-gauge-card[data-state="warning"] .angle-readout-text {
+  color: var(--ew-warn-fg) !important;
+}
+
+html[data-theme] body.console.kh-shell :is(.section-head h2, .trend-head h2, .entry-head h1, .entry-head h2, .work-heading h1) {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  margin: 0 !important;
+}
+
+html[data-theme] body.console.kh-shell :is(.loc-badge, #bleLoc1, #bleLoc2, #sensorLocBadge1, #sensorLocBadge2) {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  padding: 3px 10px !important;
+  border-radius: 7px !important;
+  background: var(--ew-tag-bg) !important;
+  color: var(--ew-ink) !important;
+  border: 1px solid var(--ew-border) !important;
+}
+
+html[data-theme] body.console.kh-shell .sensor-chip {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme] body.console.kh-shell .sensor-angle-banner {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin: 8px 0 6px !important;
+}
+
+html[data-theme] body.console.kh-shell .hud-readout-primary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* 點選感測器卡標亮右側貨車區的回饋框 */
+.cargo-focus-flash {
+  outline: 2px solid var(--ew-brand) !important;
+  outline-offset: 2px;
+  transition: outline-color 0.3s ease;
+}
+
+/* 5. 平板與手機響應式（確保 390px 零橫向捲軸，且首屏直接看到「免裝置試用」與雙感測器） */
+@media (max-width: 1120px) {
+  .monitor-command-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 880px) {
+  html[data-theme] body.console.kh-shell > header.kh-unified-topbar {
+    flex-wrap: wrap !important;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+  .kh-brand-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .kh-mode-nav {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .kh-mode-nav a {
+    flex: 1 1 0;
+    text-align: center;
+    padding: 5px 8px !important;
+    font-size: 13px !important;
+  }
+  .kh-header-tools {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  /* 近端頁 3 個分頁在手機上一排 3 格並排，省下高度讓首屏直接顯示免裝置試用與雙感測器卡 */
+  html[data-theme] body.console.kh-shell[data-page="ble"] #workspaceMenu.workspace-menu {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    margin-bottom: 10px !important;
+    padding: 4px !important;
+  }
+  html[data-theme] body.console.kh-shell #remoteWorkspaceMenu.workspace-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    margin-bottom: 10px !important;
+    padding: 4px !important;
+  }
+  .placement-pair-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 540px) {
+  html[data-theme] body.console.kh-shell .dual-gauge-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+}

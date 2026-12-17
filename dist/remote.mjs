@@ -130,8 +130,14 @@ function syncLocationBadges(){
 [1,2].forEach(n=>{
  const card=$(`sensorCard${n}`);
  const focus=()=>{
-  remoteTabs.activate('truck');
+  remoteTabs.activate('monitor');
   $(`pickSensor${n}`)?.click();
+  const truckBox=$('cargoModelSection');
+  if(truckBox){
+   truckBox.scrollIntoView({behavior:'smooth',block:'nearest'});
+   truckBox.classList.add('cargo-focus-flash');
+   setTimeout(()=>truckBox.classList.remove('cargo-focus-flash'),900);
+  }
  };
  card?.addEventListener('click',focus);
  card?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();focus();}});

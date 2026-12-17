@@ -168,23 +168,28 @@ test('remote.html 首次載入即遇 stale 鬆脫快照：保留紅色未解除�
   await expect(page.locator('#summaryLineDelivery')).toContainText('裝置直發失敗（HTTP 401）');
 });
 
-test('既有功能入口保留：頁籤、3D 貨車、工程診斷、深淺色切換與 remote.html 路徑', async ({ page }) => {
+test('既有功能入口保留：三步驟分頁、首屏同屏 3D 貨車與波形、連線安檢、工程診斷、深淺色切換與 remote.html 路徑', async ({ page }) => {
   await guardExternalRequests(page);
   await page.goto('/');
 
-  await page.locator('[data-tab-target="pair"]').click();
+  // 步驟 1（首頁）：雙感知器、車斗視覺與即時波形同屏可見
+  await expect(page.locator('#bleCard1')).toBeVisible();
+  await expect(page.locator('#cargoModelSection')).toBeVisible();
+  await expect(page.locator('#trendChartBox')).toBeVisible();
+
+  // 步驟 2（連線與安檢）：藍牙配對、出車前安檢歸零與路段定位完整保留
+  await page.getByRole('tab', { name: /連線與安檢/ }).click();
   await expect(page.locator('#connect')).toBeVisible();
-  await expect(page.locator('#bleLineTestBtn')).toBeVisible();
-  await expect(page.locator('#bleWanRefreshBtn')).toBeVisible();
+  await expect(page.locator('#preTripSection')).toBeVisible();
+  await expect(page.locator('#bleLocation')).toBeVisible();
 
-  await page.getByRole('tab', { name: /3D 貨車與配置/ }).click();
-  await expect(page.locator('[data-tab-panel="truck"]')).toBeVisible();
-
-  await page.getByRole('tab', { name: /波形與事件紀錄/ }).click();
+  // 步驟 3（紀錄與設定）：事件紀錄、路況門檻、4G LINE 測試與硬體診斷完整保留（消除重複按鈕）
+  await page.getByRole('tab', { name: /紀錄與設定/ }).click();
   await expect(page.locator('[data-tab-panel="analytics"]')).toBeVisible();
-
-  await page.getByRole('tab', { name: /工程設定與診斷/ }).click();
-  await expect(page.locator('[data-tab-panel="engineering"]')).toBeVisible();
+  await expect(page.locator('#events-section')).toBeVisible();
+  await expect(page.locator('#engLineTestBtn')).toBeVisible();
+  await expect(page.locator('#engWanRefreshBtn')).toBeVisible();
+  await expect(page.locator('#bleDiagDetails')).toBeVisible();
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.locator('#themeToggle').click();
@@ -195,5 +200,7 @@ test('既有功能入口保留：頁籤、3D 貨車、工程診斷、深淺色�
   await page.goto('/remote.html');
   await expect(page.locator('#sensorCard1')).toBeVisible();
   await expect(page.locator('#sensorCard2')).toBeVisible();
+  await expect(page.locator('#cargoModelSection')).toBeVisible();
+  await expect(page.locator('#remoteWaveformCard')).toBeVisible();
   await expect(page.locator('#remoteWorkspaceMenu')).toBeVisible();
 });

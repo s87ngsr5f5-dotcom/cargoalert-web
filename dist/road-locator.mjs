@@ -132,8 +132,16 @@ export function initWorkspaceTabs({ menuSelector = '#workspaceMenu', defaultTab 
   const panels = [...document.querySelectorAll('[data-tab-panel]')];
   let activeId = defaultTab;
 
+  const TAB_ALIASES = { truck: 'monitor', engineering: 'analytics', pretrip: 'pair' };
+  function resolveTabId(rawId) {
+    if (buttons.some(b => b.dataset.tabTarget === rawId)) return rawId;
+    const alias = TAB_ALIASES[rawId];
+    if (alias && buttons.some(b => b.dataset.tabTarget === alias)) return alias;
+    return defaultTab;
+  }
+
   function activate(tabId, { scrollTop = false } = {}) {
-    if (!buttons.some(b => b.dataset.tabTarget === tabId)) tabId = defaultTab;
+    tabId = resolveTabId(tabId);
     activeId = tabId;
     for (const btn of buttons) {
       const isMatch = btn.dataset.tabTarget === tabId;
@@ -169,7 +177,8 @@ export function initWorkspaceTabs({ menuSelector = '#workspaceMenu', defaultTab 
   }
 
   function setBadge(tabId, text, tone = 'info') {
-    const btn = buttons.find(b => b.dataset.tabTarget === tabId);
+    const resolvedId = resolveTabId(tabId);
+    const btn = buttons.find(b => b.dataset.tabTarget === resolvedId);
     const badge = btn?.querySelector('.tab-badge');
     if (!badge) return;
     if (!text) {

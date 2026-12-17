@@ -3,7 +3,7 @@ for(const path of ['/','/remote.html']){
  test(path+' photo matches both views and event badges fit',async({page})=>{
   await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:')?r.continue():r.abort());
   await page.goto(path);
-  await page.locator('[data-tab-target="truck"]').click();
+  // 首頁即同屏顯示貨車視覺舞台，無須額外切換分頁即可檢視 3D／俯視與插槽
   await page.locator('#viewCargo').click();
   await expect(page.locator('.cm-truck-photo')).toHaveCount(1);
   const size=await page.locator('.cm-truck-photo').evaluate(async el=>{

@@ -76,8 +76,10 @@ function parseAngleNum(txt) {
 }
 
 function initEditorialWorkbench() {
-  const monitorPanel = document.querySelector('[data-tab-panel="monitor"]');
-  if (!monitorPanel || document.getElementById('ewWorkbenchRoot')) return;
+  const mountTarget = document.getElementById('ewMountPoint')
+    || document.querySelector('[data-tab-panel="analytics"]')
+    || document.querySelector('[data-tab-panel="monitor"]');
+  if (!mountTarget || document.getElementById('ewWorkbenchRoot')) return;
 
   const isRemotePage = !document.body.dataset.page || document.body.dataset.page !== 'ble';
   const stars = loadStars();
@@ -184,12 +186,11 @@ function initEditorialWorkbench() {
   wb.append(wbTop, filterBar, wbBody);
   root.append(kpiGrid, wb);
 
-  // 插入到監控分頁中「雙感測器主卡片」之後，確保雙感知器即時監測在最上面
-  const heroSection = monitorPanel.querySelector('#remoteHero, #monitor, #connection');
-  if (heroSection && heroSection.nextSibling) {
-    monitorPanel.insertBefore(root, heroSection.nextSibling);
+  // 掛載至「紀錄與設定」分頁的專屬掛載點，避免干擾首頁雙感知器與 3D 貨車主視覺
+  if (mountTarget.id === 'ewMountPoint') {
+    mountTarget.replaceWith(root);
   } else {
-    monitorPanel.append(root);
+    mountTarget.append(root);
   }
 
   // 3. 建立右側深度詳情抽屜（Detail Drawer）
@@ -281,10 +282,10 @@ function initEditorialWorkbench() {
     const items = [];
 
     for (const idx of [1, 2]) {
-      const angleEl = document.getElementById(isRemotePage ? `sensorAngle${idx}` : `angleValue${idx}`) || document.getElementById(`sensorAngle${idx}`);
-      const stateEl = document.getElementById(`sensorState${idx}`);
-      const locEl = document.getElementById(`sensorLocBadge${idx}`);
-      const limitEl = document.getElementById(isRemotePage ? `rMetricLimit${idx}` : `metricLimit${idx}`);
+      const angleEl = document.getElementById(isRemotePage ? `sensorAngle${idx}` : `bleAngle${idx}`);
+      const stateEl = document.getElementById(isRemotePage ? `sensorState${idx}` : `bleState${idx}`);
+      const locEl = document.getElementById(isRemotePage ? `sensorLocBadge${idx}` : `bleLoc${idx}`);
+      const limitEl = document.getElementById(isRemotePage ? `rMetricLimit${idx}` : `bleMetricLimit${idx}`);
       const lastSeenEl = document.getElementById(isRemotePage ? `remoteLastSeen${idx}` : `bleLastSeen${idx}`);
       const angleTxt = (angleEl?.textContent || '—').trim();
       const stateTxt = (stateEl?.textContent || '尚無資料').trim();

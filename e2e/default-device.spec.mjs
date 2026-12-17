@@ -182,7 +182,7 @@ test('default device A/B workflow, power-on auto update, read-only isolation and
   // 2) 唯讀登入權限檢查：不能歸零、不能發 LINE 測試、不能改角度
   await page1.locator('[data-tab-target="pretrip"]').click();
   await expect(page1.locator('#remoteRecalBtn')).toBeDisabled();
-  await page1.locator('[data-tab-target="engineering"]').click();
+  await page1.locator('[data-tab-target="analytics"]').click();
   await expect(page1.locator('#remoteLineTest')).toBeDisabled();
   await page1.click('#limitPanel summary');
   await page1.fill('#limitRoad', '4.2');

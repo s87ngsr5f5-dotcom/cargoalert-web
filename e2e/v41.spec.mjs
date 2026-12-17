@@ -11,7 +11,7 @@ test('device health, protected thresholds and acknowledged save',async({page})=>
   return route.fulfill({json:{commands:sent?[{id:sent.requestId,type:'limits',state:'executed',result:'OK'}]:[],events:[],trend:[],notification:[]}});
  });
  await page.goto('/remote.html');await page.fill('#remoteId','cargoalert-01');await page.fill('#remoteKey','v'.repeat(43));await page.click('#remoteSubmitBtn');
- await page.locator('[data-tab-target=engineering]').click();
+ await page.locator('[data-tab-target=analytics]').click();
  await expect(page.locator('#healthList')).toContainText('132 Hz');
  await page.click('#limitPanel summary');await page.fill('#limitRoad','3.7');await page.click('#limitSend');expect(sent).toBeNull();
  await page.fill('#limitKey','k'.repeat(43));await page.check('#limitCheck');await page.click('#limitSend');

@@ -13,6 +13,8 @@ for (const path of ['/', '/remote.html']) {
     });
 
     await page.goto(path);
+    // 工作台總覽與 4 張統計卡已收納至「紀錄與設定」分頁，不再干擾首頁雙感知器與 3D 貨車主視覺
+    await page.click('[data-tab-target="analytics"]');
     await expect(page.locator('#ewKpiStrip .ew-kpi-card')).toHaveCount(4);
 
     // 驗證暖白紙底色 #F8F6F1、暖白報頭（非黑色）、未選中區域按鈕為白底（非藍色）

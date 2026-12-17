@@ -107,8 +107,14 @@ $('clearTrendBtn')?.addEventListener('click', () => trendChart.reset());
 [1, 2].forEach(n => {
   const card = $(`bleCard${n}`);
   const focusTruck = () => {
-    workspaceTabs.activate('truck');
+    workspaceTabs.activate('monitor');
     $(`pickSensor${n}`)?.click();
+    const truckBox = $('cargoModelSection');
+    if (truckBox) {
+      truckBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      truckBox.classList.add('cargo-focus-flash');
+      setTimeout(() => truckBox.classList.remove('cargo-focus-flash'), 900);
+    }
   };
   card?.addEventListener('click', focusTruck);
   card?.addEventListener('keydown', e => {
