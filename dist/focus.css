@@ -1,12 +1,12 @@
 /* Keep the monitor independent of the older workspace and theme selectors. */
 :root {
- --base:#f4f6fa;--surface:#fff;--ink:#182337;--muted:#586981;--edge:#dfe5ef;
+ --rim:#7889a2;--tick:#324660;--dial:#f1f5fb;--numeral:#0e1c31;--pointer:#104ecb;--pointer2:#6130bf;--base:#f4f6fa;--surface:#fff;--ink:#182337;--muted:#586981;--edge:#dfe5ef;
  --blue:#205ce6;--purple:#7650d2;--soft:#edf3ff;--grid:#d6dfef;--track:#e5ebf4;
  --face: "Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
  --shadow:0 3px 9px #1c385006,0 1px 2px #1c385003;
 }
 html[data-theme=dark] {
- --base:#0d1420;--surface:#151f2e;--ink:#f3f7fc;--muted:#adbbd0;--edge:#2e3b50;
+ --rim:#879bb9;--tick:#deebff;--dial:#0c1524;--numeral:#ffffff;--pointer:#73bdff;--pointer2:#c3a2ff;--base:#0d1420;--surface:#151f2e;--ink:#f3f7fc;--muted:#adbbd0;--edge:#2e3b50;
  --blue:#88afff;--purple:#bfa1ff;--soft:#243755;--grid:#29394e;--track:#354661;
  --shadow:none;
 }
@@ -61,8 +61,8 @@ body.console,body.console :is(button,input,select,option,textarea,a,h1,h2,h3,h4,
 .meters,.meter-pair,.meter,.vehicle,.scene{min-width:0}
 .meter-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:100%;gap:16px}
 .meter,.vehicle,.desk .card,.report-row {border-radius:20px!important;border:1px solid var(--edge)!important;background:var(--surface)!important;box-shadow:var(--shadow)!important;color:var(--ink)!important;margin:0!important}
-.meter {--channel:var(--blue);position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:23px 20px;cursor:pointer;gap:12px;transition:border-color .18s,box-shadow .18s}
-.meter:nth-child(2){--channel:var(--purple)}
+.meter {--channel:var(--pointer);position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:23px 20px;cursor:pointer;gap:12px;transition:border-color .18s,box-shadow .18s}
+.meter:nth-child(2){--channel:var(--pointer2)}
 .meter:hover,.meter:focus-visible {border-color:var(--channel)!important;box-shadow:0 4px 16px #23489b10!important}
 .meter .sensor-card-head,.meter .sensor-head-left {display:flex!important;align-items:center!important;gap:8px!important;margin:0!important;flex-wrap:wrap!important}
 .meter .sensor-card-head {justify-content:space-between!important}
@@ -77,13 +77,29 @@ body.console,body.console :is(button,input,select,option,textarea,a,h1,h2,h3,h4,
 .meter .angle-limit-chip{font-weight:500!important;font-size:14px!important}
 .meter .sensor-reading-row{display:block!important;width:100%!important;padding:0!important;margin:0!important;border:none!important;background:none!important}
 .meter .mini-angle-gauge {display:block!important;width:100%!important;height:auto!important;max-width:100%!important;max-height:162px!important;min-height:0!important;background:none!important}
-.meter :is(.dial-bezel-outer,.dial-face-bg,.dial-inner-ring,.dial-needle-highlight,.dial-track,.dial-lbl,.risk-meter,.sensor-focus-hint),.meter:is([data-state=no_data],[data-state=normal]) .angle-status-note,.meter[data-state=no_data] .sensor-card-foot {display:none!important}
-.meter .dial-zone-alarm{stroke:var(--track)!important;stroke-width:12!important}
-.meter :is(.dial-zone-warn,.dial-zone-ok){stroke:var(--channel)!important;stroke-width:12!important}
-.meter .dial-zone-warn{opacity:.55}
-.meter :is(.dial-lbl-limit,.dial-lbl-zero){fill:var(--muted)!important;font-size:14px!important;font-weight:600!important}
-.meter :is(.dial-tick-limit,.dial-tick-major,.dial-tick-minor,.dial-limit-line){stroke:var(--muted)!important;opacity:.65!important}
-.meter :is(.dial-needle-blade,.dial-hub-outer){fill:var(--channel)!important;stroke:none!important;filter:none!important}
+.meter :is(.dial-bezel-outer,.dial-inner-ring,.dial-needle-highlight,.dial-track,.risk-meter,.sensor-focus-hint),.meter:is([data-state=no_data],[data-state=normal]) .angle-status-note,.meter[data-state=no_data] .sensor-card-foot {display:none!important}
+.meter .dial-zone-alarm{stroke:var(--rim)!important;stroke-width:14!important}
+.meter :is(.dial-zone-warn,.dial-zone-ok){stroke:var(--channel)!important;stroke-width:16!important}
+.meter .dial-face-bg{fill:var(--dial)!important;stroke:none!important}
+.meter .angle-limit-chip {color:var(--tick)!important;font-weight:650!important}
+.meter .dial-lbl {fill:var(--tick)!important;font-size:15px!important;font-weight:650!important}
+.meter .dial-lbl-edge {display:none!important}
+.meter .mini-angle-gauge {overflow:visible!important}
+.meter .dial-needle {opacity:1!important;filter:none!important}
+.meter .dial-hub-inner {fill:var(--surface)!important}
+.meter .dial-needle-blade {stroke:var(--channel)!important;stroke-width:1.8!important;stroke-linejoin:round}
+.meter .dial-zone-alarm,.meter .dial-zone-ok,.meter .dial-zone-warn {opacity:1!important}
+.meter[data-state=alarm] .dial-zone-alarm{stroke:var(--channel)!important}
+.meter[data-state=alarm] :is(.dial-zone-ok,.dial-zone-warn){stroke:var(--rim)!important}
+html[data-theme=dark] .meter[data-state=normal] .sensor-state-pill{color:#54e0ac!important}
+html[data-theme=dark] .meter:is([data-state=alarm],[data-state=sensor_error]){--channel:#ff808b}
+html[data-theme=dark] .meter:is([data-state=uncalibrated],[data-state=stale],[data-state=confirming]){--channel:#ffbc6e}
+.meter :is(.dial-lbl-limit,.dial-lbl-zero){fill:var(--numeral)!important;font-size:18px!important;font-weight:750!important}
+.meter :is(.dial-tick-limit,.dial-tick-major,.dial-tick-minor,.dial-limit-line){stroke:var(--tick)!important;opacity:1!important;stroke-width:2.6!important}
+.meter .dial-tick-minor{stroke-width:1.6!important}
+.meter :is(.dial-tick-limit,.dial-limit-line){stroke:var(--numeral)!important;stroke-width:3.4!important}
+.meter .dial-live-sweep{stroke-width:6!important;opacity:1!important}
+.meter :is(.dial-needle-blade,.dial-hub-outer){fill:var(--channel)!important;filter:none!important}
 .meter .dial-live-sweep{stroke:var(--channel)!important}
 .meter .sensor-card-foot {display:block!important;padding:10px 0 0!important;text-align:center;border-color:var(--edge)!important}
 .meter .sensor-last-seen,.meter .angle-status-note {color:var(--muted)!important;font-size:13px!important}
@@ -91,9 +107,9 @@ body.console,body.console :is(button,input,select,option,textarea,a,h1,h2,h3,h4,
 .meter[data-state=no_data] {padding-bottom:72px}
 .meter[data-state=no_data] .dial-needle {visibility:hidden}
 .meter[data-state=no_data] .angle-readout-text::after{content:"°";font-size:.75em;vertical-align:top}
-.meter[data-state=normal] .sensor-state-pill{color:#078763!important}
-.meter:is([data-state=alarm],[data-state=sensor_error]) {--channel:#e64655;border-color:var(--channel)!important;box-shadow:inset 0 0 0 1px var(--channel)!important}
-.meter:is([data-state=stale],[data-state=confirming],[data-state=uncalibrated]) {--channel:#cf730b;border-color:var(--channel)!important}
+.meter[data-state=normal] .sensor-state-pill{color:#007452!important}
+.meter:is([data-state=alarm],[data-state=sensor_error]) {--channel:#c8253d;border-color:var(--channel)!important;box-shadow:inset 0 0 0 1px var(--channel)!important}
+.meter:is([data-state=stale],[data-state=confirming],[data-state=uncalibrated]) {--channel:#a25200;border-color:var(--channel)!important}
 .meter:not([data-state=no_data],[data-state=normal]) :is(.angle-readout-text,.sensor-state-pill){color:var(--channel)!important}
 
 .vehicle {display:flex;flex-direction:column;gap:12px;padding:16px 20px;align-self:start;width:100%}
@@ -188,7 +204,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.meter:focus-visible{
  .meter[data-state=no_data] {padding-bottom:43px}
  .meter .sensor-card-head {gap:4px!important}
  .meter .mini-angle-gauge{max-height:95px!important}
- .meter :is(.dial-lbl-limit,.dial-lbl-zero){font-size:18px!important}
+ .meter :is(.dial-lbl-limit,.dial-lbl-zero){font-size:21px!important}
+ .meter .dial-lbl{font-size:18px!important}
  .vehicle,.desk .card,.report-row{padding:13px!important}
  .vehicle{gap:10px}
  .desk :is(.vehicle,.card) h2{font-size:16px!important}
@@ -258,7 +275,7 @@ html[data-theme=light] {
 #connection .mode-badge,.focus-panel:has(.telemetry [data-state=no_data]) .meter[data-state=no_data] .sensor-state-pill{display:none!important}
 .focus-panel:has(.telemetry [data-state=no_data]) .meter[data-state=no_data]{padding-bottom:32px}
 .meter .dial-zone-alarm{stroke-linecap:round!important}
-.meter .dial-zone-warn{opacity:1}
+
 .vehicle .model-sidebar button{background:var(--base)!important;border:1px solid var(--edge)!important;border-radius:9px!important;padding:8px!important;font-size:13px!important}
 .vehicle .model-sidebar{color:var(--ink)!important}
 .vehicle .model-sidebar :is(input,select){width:100%!important;min-width:0!important}

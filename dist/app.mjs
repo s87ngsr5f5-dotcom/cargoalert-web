@@ -6,7 +6,7 @@ import {UUID,STATES,FAULTS,parseStatus,parseReply,parseWanReply,isFresh,pruneEve
 import {createAlerts} from './alerts.mjs?v=6.9';
 import {EVENT_TYPES,eventType,normalizeEvents,eventsCSV} from './experience.mjs';
 import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=10.0';
-import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=6.9';
+import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=10.1';
 import {createTrendChart} from './trend-chart.mjs?v=10.0';
 import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=9.2';
 import {

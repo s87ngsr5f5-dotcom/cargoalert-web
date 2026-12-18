@@ -35,7 +35,7 @@ export function buildDialGauge(svgEl, prefix, alarmDeg = ALARM_DEG) {
   if (!svgEl) return;
   const limDeg = Number.isFinite(alarmDeg) && alarmDeg > 0 && alarmDeg < MAX_DEG ? alarmDeg : ALARM_DEG;
   const warnDeg = +(limDeg * 0.65).toFixed(2);
-  svgEl.setAttribute('viewBox', '0 0 320 172');
+  svgEl.setAttribute('viewBox', '0 -6 320 178');
   svgEl.classList.add('crisp-dial-svg');
   svgEl.replaceChildren();
 
@@ -131,7 +131,7 @@ export function buildDialGauge(svgEl, prefix, alarmDeg = ALARM_DEG) {
         x: lp.x.toFixed(1),
         y: (lp.y + 4).toFixed(1),
         'text-anchor': 'middle',
-        class: isLimit ? 'dial-lbl-limit' : d === 0 ? 'dial-lbl-zero' : 'dial-lbl',
+        class: isLimit ? 'dial-lbl-limit' : d === 0 ? 'dial-lbl-zero' : Math.abs(d) === MAX_DEG ? 'dial-lbl dial-lbl-edge' : 'dial-lbl',
       }, txt));
     }
   }
