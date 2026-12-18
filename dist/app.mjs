@@ -1,13 +1,13 @@
 import {dualHold} from './dual-hold.mjs';
 const holdClock=dualHold();
 import {initRoadMap} from './road-minimap.mjs';
-import {connectionHelp} from './compatibility.mjs';
+import {connectionHelp} from './compatibility.mjs?v=10.0';
 import {UUID,STATES,FAULTS,parseStatus,parseReply,parseWanReply,isFresh,pruneEvents} from './protocol.mjs?v=9.1';
 import {createAlerts} from './alerts.mjs?v=6.9';
 import {EVENT_TYPES,eventType,normalizeEvents,eventsCSV} from './experience.mjs';
-import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=9.2';
+import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=10.0';
 import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=6.9';
-import {createTrendChart} from './trend-chart.mjs?v=6.9';
+import {createTrendChart} from './trend-chart.mjs?v=10.0';
 import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=9.2';
 import {
   statusBadgeText,
@@ -661,7 +661,7 @@ function update(){
   } else if((fresh1 && !s1?.calibrated) || (fresh2 && !s2?.calibrated)){
     overallState = 'uncalibrated';
     overallText = statusBadgeText('uncalibrated');
-    detailText = '尚未完成基準歸零，請至下方「出車前安檢」確認束帶拉緊後歸零。';
+    detailText = '請確認束帶拉緊，再到「連線與安檢」歸零。';
   } else {
     overallState = 'normal';
     overallText = statusBadgeText('normal');
@@ -1175,7 +1175,7 @@ function applyBleDemo({ logScenario = null, instant = false } = {}){
     setDemoHint(`各側獨立確認中（持續 ${alarmHoldNow()} ms）`);
     demoConfirmTimer=setTimeout(()=>{if(demoMode&&!demoStale)applyBleDemo({logScenario});},next);
   }else if(confirmed){
-    setDemoHint('已確認鬆脫，點選「僅靜音」可保留畫面警報。');
+    setDemoHint('');
     focusMobileAlarmView();
   }
 }
@@ -1234,7 +1234,7 @@ function setDemoMode(next){
   demoStale = false;
   document.body.dataset.demo = String(demoMode);
   $('bleDemoToggle').setAttribute('aria-pressed', String(demoMode));
-  $('bleDemoToggle').textContent = demoMode ? '結束免裝置試用' : '免裝置試用';
+  $('bleDemoToggle').textContent = demoMode ? '結束試用' : '免裝置試用';
   $('bleDemoPanel').hidden = !demoMode;
   if($('demoFixedBanner')) $('demoFixedBanner').hidden = !demoMode;
   if(demoMode){
@@ -1251,8 +1251,8 @@ function setDemoMode(next){
     trendChart.seedDemoHistory(cargoModel.formatLocation(1), cargoModel.formatLocation(2));
     applyBleDemo();
     renderEvents();
-    setDemoHint('已進入免裝置試用（不控實機、不發 LINE）：點「模擬前左鬆脫」查看上方紅色警示與前左偏移。');
-    message('免裝置試用中（模擬資料・不發送 LINE）：按「模擬前左鬆脫」即可看到前左偏移、車斗標亮與模擬事件紀錄。');
+    setDemoHint('');
+    message('模擬模式，不發送 LINE。');
     if(window.innerWidth <= 768){
       $('bleDemoPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
@@ -1276,7 +1276,7 @@ function setDemoMode(next){
     }
     savedRoadModeBeforeDemo = null;
     setCalStage('待命', 'muted');
-    message('已結束免裝置試用；正式設定與事件紀錄未受影響。');
+    message('已結束試用；正式設定與事件紀錄未受影響。');
     renderEvents();
     update();
   }
@@ -1320,10 +1320,10 @@ document.querySelectorAll('[data-bledemo]').forEach(btn => {
         });
         renderEvents();
         update();
-        setDemoHint('已標記模擬「我已收到」（不等於束帶已處理，鬆脫警報仍持續顯示）。');
+        setDemoHint('已收到，鬆脫警報持續中');
         message('已標記模擬事件為「已確認收到（模擬）」（不等於束帶已處理或警報已解除）。');
       } else {
-        setDemoHint('請先按「模擬前左鬆脫」產生模擬警報，再測試「我已收到」。');
+        setDemoHint('請先模擬鬆脫');
         message('請先按「模擬前左鬆脫」產生模擬警報，再測試「我已收到」確認。');
       }
       return;
@@ -1331,24 +1331,24 @@ document.querySelectorAll('[data-bledemo]').forEach(btn => {
     if(m==='normal'){
       $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-0.3';
       applyBleDemo({ logScenario: 'normal' });
-      setDemoHint('已恢復雙側正常，警報與紅色警示解除。');
+      setDemoHint('雙側正常');
     } else if(m==='alarm1'){
       bleAlarmEpisodeSeq++; unresolvedAlarms.delete(1);
       $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-0.3';
       applyBleDemo({ logScenario: 'alarm1' });
-      setDemoHint(`已模擬「${cargoModel.formatLocation(1)}」鬆脫（+5.8°）：上方紅色警示與 #1 儀表已同步顯示，可按「僅靜音」測試停聲留警。`);
+      setDemoHint('');
       focusMobileAlarmView();
     } else if(m==='alarm2'){
       bleAlarmEpisodeSeq++; unresolvedAlarms.delete(2);
       $('bleDemoS1').value='0.4'; $('bleDemoS2').value='-6.4';
       applyBleDemo({ logScenario: 'alarm2' });
-      setDemoHint(`已模擬「${cargoModel.formatLocation(2)}」鬆脫（-6.4°）：上方紅色警示與 #2 儀表已同步顯示。`);
+      setDemoHint('');
       focusMobileAlarmView();
     } else if(m==='both'){
       bleAlarmEpisodeSeq++; unresolvedAlarms.clear();
       $('bleDemoS1').value='5.8'; $('bleDemoS2').value='-6.4';
       applyBleDemo({ logScenario: 'both' });
-      setDemoHint('已模擬雙側同時鬆脫：可按「僅靜音」確認聲音關閉但雙側紅色警報仍顯示。');
+      setDemoHint('雙側鬆脫');
       focusMobileAlarmView();
     }
   });

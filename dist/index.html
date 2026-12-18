@@ -2,51 +2,46 @@
 <html lang="zh-Hant" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#F8F6F1"><meta name="description" content="CargoAlert 雙感知器藍牙監測、貨車束帶配置與出車前安檢介面">
+<meta name="theme-color" content="#f4f6fa"><meta name="description" content="CargoAlert 雙感知器藍牙監測、貨車束帶配置與出車前安檢介面">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com; connect-src 'self' https://cargoalert-dual-monitor.skybound-global-ops.workers.dev; object-src 'none'; base-uri 'none'">
 <title>貨物鬆脫警示系統｜即時監測</title>
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="clarity.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="connection-methods.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="v3-theme.css?v=9.0"><link rel="stylesheet" href="hud-theme.css?v=9.0">
 <link rel="stylesheet" href="field-console.css?v=9.2">
 <link rel="stylesheet" href="editorial-workbench.css?v=9.6">
+<link rel="stylesheet" href="focus.css?v=10.0">
 </head>
 <body class="console kh-shell" data-page="ble">
-<header class="kh-brandbar kh-unified-topbar">
-  <div class="kh-brand-group">
-    <div class="brand">
-      <span class="brandmark" aria-hidden="true">貨</span>
-      <div><strong>貨物鬆脫警示系統</strong><small>CARGO TENSION &amp; LOOSENING MONITOR</small></div>
-    </div>
-    <button id="toolbarAlertPill" type="button" class="kh-tool-pill" data-tone="idle" title="檢視目前束帶監測狀態"><span class="kh-dot" aria-hidden="true"></span><span id="toolbarAlertText">待命監測</span></button>
-  </div>
+<header class="kh-brandbar mast">
+  <div class="mast-inner">
+    <div class="wordmark"><span class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 22 7.5V17L12 22 2 17V7.5L12 2ZM2.4 7.7 12 13l9.6-5.3M12 13v9M7 4.8l10 5.5v4.2"/></svg></span>CargoAlert</div>
+    <div id="workspaceMenu" class="main-tabs" role="tablist" aria-label="功能分頁選單">
 
-  <nav class="kh-mode-nav" aria-label="主要導覽">
+  <button type="button" class="main-tab is-active" role="tab" aria-selected="true" data-tab-target="monitor" aria-label="即時監測"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l2-7 4 14 2-7h7"/></svg><span class="nav-full">即時監測</span><span aria-hidden="true" class="nav-short">即時監測</span></button>
+  <button type="button" class="main-tab" role="tab" aria-selected="false" data-tab-target="pair" aria-label="連線與安檢"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5z M8 12l3 3 5-6"/></svg><span class="nav-full">連線與安檢</span><span aria-hidden="true" class="nav-short">連線安檢</span></button>
+  <button type="button" class="main-tab" role="tab" aria-selected="false" data-tab-target="analytics" aria-label="紀錄與設定"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v17h18 M6 15l4-5 4 2 6-7"/></svg><span class="nav-full">紀錄與設定</span><span aria-hidden="true" class="nav-short">紀錄設定</span><span class="tab-badge" hidden></span></button>
+</div>
+    <nav class="modes" aria-label="主要導覽">
     <a class="nav-active" href="./">藍牙直連</a>
     <a href="remote.html">4G 遠端</a>
   </nav>
-
-  <div class="kh-header-tools" role="region" aria-label="全域快捷控制">
-    <button id="ewMuteToggleBtn" type="button" class="kh-tool-btn kh-tool-outline">聲音／靜音</button>
-    <button id="ewOpenSettingsBtn" type="button" class="kh-tool-btn kh-tool-outline">設定與閾值</button>
-    <button id="themeToggle" type="button" class="theme-toggle-btn theme-switch" aria-pressed="false" aria-label="淺色 深色 主題切換" title="切換淺色／深色介面">
-      <span class="theme-opt is-active" data-theme-opt="light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>淺色</span>
-      <span class="theme-opt" data-theme-opt="dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z"/></svg>深色</span>
+    <div class="tools">
+      <button type="button" class="tool" id="ewMuteToggleBtn" title="提示音" aria-label="提示音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16H3V8h3l5-4v16l-5-4ZM15 8a5 5 0 0 1 0 8M18 5a9 9 0 0 1 0 14"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16H3V8h3l5-4v16l-5-4ZM16 9l6 6m0-6-6 6"/></svg></button>
+      <button type="button" class="tool" id="ewOpenSettingsBtn" title="設定與門檻" aria-label="設定與門檻"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg></button>
+      <button id="themeToggle" type="button" class="tool" aria-pressed="false" aria-label="淺色 深色 主題切換" title="切換淺色／深色介面">
+      <span class="theme-opt is-active" data-theme-opt="light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg></span>
+      <span class="theme-opt" data-theme-opt="dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z"/></svg></span>
     </button>
+    </div>
   </div>
 </header>
 
-<main class="console-layout">
-<div id="workspaceMenu" class="workspace-menu" role="tablist" aria-label="功能分頁選單">
-  <button id="railCollapseToggle" type="button" class="rail-collapse-btn" aria-expanded="true" title="收合導覽"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="rail-toggle-text">收合導覽</span></button>
-  <button type="button" class="workspace-tab is-active" role="tab" aria-selected="true" data-tab-target="monitor" aria-label="即時監測"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l2-7 4 14 2-7h7"/></svg><span class="nav-full">1. 即時監測</span><span aria-hidden="true" class="nav-short">即時監測</span></button>
-  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="pair" aria-label="連線與安檢"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5z M8 12l3 3 5-6"/></svg><span class="nav-full">2. 連線與安檢</span><span aria-hidden="true" class="nav-short">連線安檢</span></button>
-  <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-tab-target="analytics" aria-label="紀錄與設定"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v17h18 M6 15l4-5 4 2 6-7"/></svg><span class="nav-full">3. 紀錄與設定</span><span aria-hidden="true" class="nav-short">紀錄設定</span><span class="tab-badge" hidden></span></button>
-</div>
+<main class="desk">
 
-<div class="console-content">
+<div class="desk-content">
 <div id="demoFixedBanner" class="demo-fixed-banner" role="status" hidden>
   <div>
-    <strong>本機試用模式・不連動實機</strong>
-    <span>僅於瀏覽器模擬資料，不控制裝置、不發送 LINE、不寫入正式紀錄。</span>
+    <strong>模擬模式</strong>
+    <span>不連動實機、不發送 LINE、不寫入紀錄</span>
   </div>
   <button id="exitBleDemoTop" type="button" class="secondary">結束試用</button>
 </div>
@@ -68,40 +63,29 @@
 </section>
 
 <!-- 步驟一：即時監測（預設首頁：雙大字角度儀表 ＋ 3D 貨車位置 ＋ 即時趨勢波形 同屏呈現） -->
-<div class="workspace-panel is-active-panel" data-tab-panel="monitor">
-
-  <div class="monitor-command-grid">
-    <!-- 左欄：雙感知器大字角度儀表板 -->
-    <section class="card monitoring hero-monitor hud-telemetry-stage" id="monitor" aria-labelledby="monitor-title">
-      <div class="section-head hud-stage-head">
-        <div>
-          <h2 id="monitor-title" class="hero-h1">雙感知器即時角度</h2>
-          <p id="heroFreshnessLine" class="hero-freshness">最後回報：尚無資料</p>
-        </div>
-        <div class="head-actions">
-          <button id="bleDemoToggle" type="button" class="secondary demo-entry-btn hud-btn-demo" aria-pressed="false">免裝置試用</button>
-          <span id="liveBadge" class="pill" data-state="no_data">○ 尚無資料</span>
-        </div>
-      </div>
-
-      <div class="overall-status-bar hud-overall-strip" id="overallStatusBar" data-state="no_data">
+<div class="workspace-panel is-active-panel focus-panel" data-tab-panel="monitor">
+  <div class="overview">
+    <div class="heading"><h1 id="monitor-title">束帶監測</h1><button id="toolbarAlertPill" type="button" class="signal" data-tone="idle" title="檢視目前束帶監測狀態"><span class="kh-dot" aria-hidden="true"></span><span id="toolbarAlertText">待命監測</span></button></div>
+    <div class="quick"><button type="button" id="bleDemoToggle" aria-pressed="false">免裝置試用</button><button id="goPair" class="start" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7l11 10-5 4V3l5 4L6 17"/></svg>藍牙配對</button></div>
+  </div>
+  <div class="telemetry"><p id="heroFreshnessLine" class="hero-freshness">最後回報：尚無資料</p><span id="liveBadge" class="pill" data-state="no_data">○ 尚無資料</span></div>
+  <div class="overall-status-bar hud-overall-strip" id="overallStatusBar" data-state="no_data">
         <div id="state" class="state" data-state="no_data">○ 尚無資料</div>
         <p id="stateDetail">藍牙直連或免裝置試用</p>
       </div>
-
-      <section id="bleDemoPanel" class="demo-panel-inline hud-demo-console" hidden>
+  <section id="bleDemoPanel" class="demo-panel-inline hud-demo-console" hidden>
         <div class="section-head">
           <h3>免裝置試用控制台</h3>
           <span class="pill demo-pill">模擬模式</span>
         </div>
-        <p id="bleDemoHint" class="demo-step-hint" role="status" aria-live="polite">點選「模擬前左鬆脫」檢視角度偏移、車斗閃燈與波形變化。</p>
+        <p id="bleDemoHint" class="demo-step-hint" role="status" aria-live="polite"></p>
         <div class="demo-buttons">
           <button type="button" class="secondary demo-alarm-btn demo-primary-step" data-bledemo="alarm1">模擬前左鬆脫</button>
           <button type="button" class="secondary demo-alarm-btn" data-bledemo="alarm2">模擬後右鬆脫</button>
           <button type="button" class="secondary demo-alarm-btn" data-bledemo="both">模擬雙側異常</button>
           <button type="button" class="secondary" data-bledemo="stale">模擬資料逾時</button>
           <button type="button" class="secondary" data-bledemo="normal">恢復雙側正常</button>
-          <button type="button" class="secondary" data-bledemo="ack">模擬「我已收到」</button>
+          <button type="button" class="secondary" data-bledemo="ack">模擬已收到</button>
         </div>
         <div class="demo-grid">
           <div class="demo-sensor-ctrl"><label for="bleDemoS1"><strong>一號角度</strong> <span id="bleDemoV1">+0.6°</span><input id="bleDemoS1" type="range" min="-15" max="15" step="0.2" value="0.6"></label></div>
@@ -109,11 +93,15 @@
         </div>
       </section>
 
-      <div class="dual-gauge-grid hero-sensor-grid hud-gauge-deck">
-        <article id="bleCard1" class="sensor-gauge-card hero-sensor-card hud-channel-unit" data-state="no_data" tabindex="0" role="button" title="點選可於右側貨車圖標亮一號感知器位置">
+  <div class="instruments">
+    <!-- 左欄：雙感知器大字角度儀表板 -->
+    <section class="meters" id="monitor" aria-labelledby="monitor-title">
+
+      <div class="meter-pair">
+        <article id="bleCard1" class="meter" data-state="no_data" tabindex="0" role="button" title="查看一號感知器位置">
           <div class="sensor-card-head">
             <div class="sensor-head-left">
-              <span class="sensor-chip s1">一號 #1</span>
+              <span class="sensor-chip s1">感測器 1</span>
               <span id="bleLoc1" class="loc-badge">前左</span>
               <span id="bleStaleTag1" class="stale-known-badge" hidden>最後已知值</span>
             </div>
@@ -136,10 +124,10 @@
           </div>
         </article>
 
-        <article id="bleCard2" class="sensor-gauge-card hero-sensor-card hud-channel-unit" data-state="no_data" tabindex="0" role="button" title="點選可於右側貨車圖標亮二號感知器位置">
+        <article id="bleCard2" class="meter" data-state="no_data" tabindex="0" role="button" title="查看二號感知器位置">
           <div class="sensor-card-head">
             <div class="sensor-head-left">
-              <span class="sensor-chip s2">二號 #2</span>
+              <span class="sensor-chip s2">感測器 2</span>
               <span id="bleLoc2" class="loc-badge">後右</span>
               <span id="bleStaleTag2" class="stale-known-badge" hidden>最後已知值</span>
             </div>
@@ -165,10 +153,10 @@
     </section>
 
     <!-- 右欄：車斗束帶即時位置視覺（圖上直接點選，無側邊表單與多餘副詞） -->
-    <section id="cargoModelSection" class="card cargo-model-card monitor-truck-card" aria-labelledby="cargo-model-title">
+    <section id="cargoModelSection" class="vehicle" aria-labelledby="cargo-model-title">
       <div class="section-head">
         <div>
-          <h2 id="cargo-model-title">車斗束帶位置</h2>
+          <h2 id="cargo-model-title">束帶位置</h2>
         </div>
         <div class="model-view-switch" role="group" aria-label="視角切換">
           <button id="viewTruck" type="button" class="seg-btn" aria-pressed="true">俯視圖</button>
@@ -176,26 +164,26 @@
         </div>
       </div>
 
-      <div class="model-stage monitor-truck-stage">
+      <div class="scene">
         <div class="model-picker-bar" role="group" aria-label="選擇感知器">
-          <button id="pickSensor1" type="button" class="picker-btn picker-s1" aria-pressed="true"><span class="picker-dot s1"></span>一號 #1</button>
-          <button id="pickSensor2" type="button" class="picker-btn picker-s2" aria-pressed="false"><span class="picker-dot s2"></span>二號 #2</button>
+          <button id="pickSensor1" type="button" class="picker-btn picker-s1" aria-pressed="true"><span class="picker-dot s1"></span>感測器 1</button>
+          <button id="pickSensor2" type="button" class="picker-btn picker-s2" aria-pressed="false"><span class="picker-dot s2"></span>感測器 2</button>
         </div>
         <div id="cargoModelCanvas" class="cargo-model-canvas"></div>
         <p id="modelPlacementHint" class="footnote model-hint" hidden></p>
       </div>
 
       <details class="model-placement-drawer">
-        <summary>進階位置選單</summary>
+        <summary>調整位置</summary>
         <aside class="model-sidebar">
           <div class="placement-pair-grid">
             <div class="placement-card placement-s1">
-              <div class="placement-head"><span class="sensor-chip s1">一號 #1</span><small>第一束帶通道</small></div>
+              <div class="placement-head"><span class="sensor-chip s1">感測器 1</span><small>第一束帶通道</small></div>
               <label for="slotSelect1">車斗位置<select id="slotSelect1"></select></label>
               <label for="noteInput1">備註<input id="noteInput1" type="text" maxlength="24" placeholder="前左主束帶"></label>
             </div>
             <div class="placement-card placement-s2">
-              <div class="placement-head"><span class="sensor-chip s2">二號 #2</span><small>第二束帶通道</small></div>
+              <div class="placement-head"><span class="sensor-chip s2">感測器 2</span><small>第二束帶通道</small></div>
               <label for="slotSelect2">車斗位置<select id="slotSelect2"></select></label>
               <label for="noteInput2">備註<input id="noteInput2" type="text" maxlength="24" placeholder="後右尾門束帶"></label>
             </div>
@@ -209,7 +197,7 @@
               <button type="button" class="secondary preset-btn" data-preset="center">前後軸向</button>
             </div>
           </div>
-          <p class="footnote">位置設定自動儲存於瀏覽器，藍牙連線後同步寫入 ESP32 與 LINE 通知標題。</p>
+          <p class="footnote">位置儲存於瀏覽器，連線後同步至 ESP32 與 LINE 標題。</p>
         </aside>
       </details>
     </section>
@@ -219,10 +207,10 @@
   <section class="card trend-card-wrap monitor-trend-card" id="trendChartBox" aria-labelledby="trend-title">
     <div class="trend-head">
       <div>
-        <h2 id="trend-title">角度即時波形</h2>
+        <h2 id="trend-title">角度趨勢</h2>
         <div class="trend-legend">
-          <span class="legend-item"><i class="legend-line s1"></i>一號 #1</span>
-          <span class="legend-item"><i class="legend-line s2"></i>二號 #2</span>
+          <span class="legend-item"><i class="legend-line s1"></i>感測器 1</span>
+          <span class="legend-item"><i class="legend-line s2"></i>感測器 2</span>
           <span class="legend-item"><i class="legend-line thr"></i><span id="trendThrLabel">門檻 3.0°</span></span>
           <span class="legend-item"><i class="legend-dot alarm"></i>鬆脫</span>
         </div>
@@ -246,7 +234,7 @@
         </span>
         <div>
           <span class="mode-badge mode-badge-ble">藍牙直連</span>
-          <h2 id="pretrip-title">0° 角度歸零與安檢</h2>
+          <h2 id="pretrip-title">歸零與安檢</h2>
         </div>
       </div>
       <span id="preTripPill" class="pill pretrip-pill" data-ready="false">待檢查</span>
@@ -304,7 +292,7 @@
         <button id="disconnect" type="button" class="secondary hud-btn-ghost" disabled>中斷連線</button>
       </div>
     </div>
-    <p id="message" class="message hud-status-line" role="status" aria-live="polite">未連線</p>
+    <p id="message" class="message hud-status-line" role="status" aria-live="polite"></p>
     <p id="compatibility" class="notice" role="status"></p>
 
     <section id="iphoneHelp" class="alt-connect-box" aria-labelledby="iphone-help-title" hidden>
@@ -491,8 +479,8 @@
 
 <footer>貨物鬆脫警示器 · 雙 AS5600 磁性角度監測系統</footer>
 <script src="vendor/gsap.min.js" defer></script>
-<script type="module" src="app.mjs?v=9.5"></script>
+<script type="module" src="app.mjs?v=10.0"></script>
 <script type="module" src="hud-motion.mjs?v=9.0"></script>
-<script type="module" src="khunter-shell.mjs?v=9.5"></script>
+<script type="module" src="khunter-shell.mjs?v=10.0"></script>
 <script type="module" src="editorial-workbench.mjs?v=9.5"></script>
 </body></html>

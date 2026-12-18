@@ -74,10 +74,8 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
   let activeSensor = 1;
   let draggingSensor = 0;
   let hoverSlotId = '';
-  const isMobileViewport = () => typeof window !== 'undefined' && Number.isFinite(window.innerWidth) && window.innerWidth <= 768;
-  let cargo3dRequested = false;
   let config = {
-    view: 'truck',
+    view: 'cargo',
     s1: 'front-left',
     s2: 'rear-right',
     note1: '',
@@ -91,11 +89,11 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
 
   function load(devId) {
     deviceKey = devId || 'default';
-    config.view = 'truck';
+    config.view = 'cargo';
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_PREFIX + deviceKey) || 'null');
       if (saved && typeof saved === 'object') {
-        if ((saved.view === 'truck' || saved.view === 'cargo') && !(isMobileViewport() && !cargo3dRequested && saved.view === 'cargo')) {
+        if ((saved.view === 'truck' || saved.view === 'cargo')) {
           config.view = saved.view;
         }
         if (MODEL_SLOTS.some(s => s.id === saved.s1)) config.s1 = saved.s1;
@@ -144,7 +142,6 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
 
   function setView(view) {
     if (view !== 'truck' && view !== 'cargo') return;
-    if (view === 'cargo') cargo3dRequested = true;
     config.view = view;
     save();
     render();
@@ -337,7 +334,6 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
     svg.append(el('rect', { x: 0, y: 0, width: VB_W, height: VB_H, rx: 12, fill: 'url(#cmStageBg)' }));
     svg.append(el('rect', { x: 0, y: 0, width: VB_W, height: VB_H, rx: 12, fill: 'url(#cmTruckFineGrid)' }));
     appendHud(svg);
-    svg.append(el('text', { x: 300, y: 24, class: 'cm-dir-label', 'text-anchor': 'middle' }, '3.5T 貨車 3D 實景模型'));
 
     svg.append(el('image', {
       href: new URL('./assets/truck-perspective.webp',import.meta.url).href,
@@ -497,7 +493,7 @@ export function createCargoModel({ containerId, onChange, onSelectSensor } = {})
     const root = document.getElementById(containerId);
     if (!root) return;
     const canvas = root.querySelector('#cargoModelCanvas');
-    const use3d = config.view === 'cargo' && (!isMobileViewport() || cargo3dRequested);
+    const use3d = config.view === 'cargo';
     if (canvas) canvas.replaceChildren(use3d ? buildCargoSvg() : buildTruckSvg());
 
     root.querySelector('#pickSensor1')?.setAttribute('aria-pressed', String(activeSensor === 1));

@@ -1,36 +1,8 @@
-// CargoAlert K-Hunter Shell Controller
-// Handles collapsible left rail (208px <-> 64px) with persistence & top toolbar status sync.
-
-const RAIL_KEY = 'cargoalert.rail.collapsed.v1';
-
-function initCollapsibleRail() {
-  const toggleBtn = document.getElementById('railCollapseToggle');
-  if (!toggleBtn) return;
-
-  const apply = (collapsed) => {
-    document.documentElement.dataset.railCollapsed = collapsed ? 'true' : 'false';
-    toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    toggleBtn.setAttribute('title', collapsed ? '展開導覽' : '收合導覽');
-    const lbl = toggleBtn.querySelector('.rail-toggle-text');
-    if (lbl) lbl.textContent = collapsed ? '展開導覽' : '收合導覽';
-  };
-
-  let saved = false;
-  try { saved = localStorage.getItem(RAIL_KEY) === '1'; } catch {}
-  apply(saved);
-
-  toggleBtn.addEventListener('click', () => {
-    const next = document.documentElement.dataset.railCollapsed !== 'true';
-    try { localStorage.setItem(RAIL_KEY, next ? '1' : '0'); } catch {}
-    apply(next);
-  });
-}
-
 function initToolbarStatusSync() {
   const pill = document.getElementById('toolbarAlertPill');
   const pillText = document.getElementById('toolbarAlertText');
   const alarmBanner = document.getElementById('alarmBanner') || document.getElementById('remoteAlarmBanner');
-  const liveBadge = document.getElementById('liveBadge') || document.getElementById('remoteBadge');
+  const liveBadge = document.getElementById('liveBadge') || document.getElementById('remoteFresh');
   if (!pill || !pillText) return;
 
   const sync = () => {
@@ -43,13 +15,13 @@ function initToolbarStatusSync() {
     const st = liveBadge?.dataset?.state || '';
     if (st === 'normal' || st === 'ok') {
       pill.dataset.tone = 'ok';
-      pillText.textContent = '雙側監測正常';
+      pillText.textContent = '正常';
     } else if (st === 'warning' || st === 'confirming') {
       pill.dataset.tone = 'warn';
       pillText.textContent = '偏移確認中';
     } else {
       pill.dataset.tone = 'idle';
-      pillText.textContent = '待命監測';
+      pillText.textContent = ({sensor_error:'感測異常',uncalibrated:'未歸零',stale:'資料逾時',offline:'離線'})[st] || '待連線';
     }
   };
 
@@ -82,14 +54,26 @@ function initToolbarActionProxies() {
   });
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    initCollapsibleRail();
-    initToolbarStatusSync();
-    initToolbarActionProxies();
-  }, { once: true });
-} else {
-  initCollapsibleRail();
-  initToolbarStatusSync();
-  initToolbarActionProxies();
+
+initToolbarStatusSync();
+initToolbarActionProxies();
+document.querySelector('#goPair')?.addEventListener('click', () => {
+  document.querySelector('[data-tab-target="pair"]').click();
+  document.querySelector('#connect')?.focus();
+});
+const mute = document.querySelector('#ewMuteToggleBtn');
+const sound = document.querySelector('#soundToggle, #remoteSoundToggle');
+const banner = document.querySelector('#alarmBanner, #remoteAlarmBanner');
+if (mute && sound && banner) {
+  const sync = () => {
+    const alarm = !banner.hidden;
+    const on = alarm ? banner.dataset.muted !== 'true' : sound.getAttribute('aria-pressed') === 'true';
+    mute.dataset.on = String(on);
+    mute.title = alarm ? (on ? '靜音網頁警報' : '警報已靜音') : (on ? '關閉提示音' : '開啟提示音');
+    mute.setAttribute('aria-label', mute.title);
+  };
+  const observer = new MutationObserver(sync);
+  observer.observe(sound,{attributes:true,attributeFilter:['aria-pressed']});
+  observer.observe(banner,{attributes:true,attributeFilter:['hidden','data-muted']});
+  sync();
 }

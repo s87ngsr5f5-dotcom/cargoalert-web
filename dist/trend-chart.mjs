@@ -3,27 +3,27 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif';
 
 export function getWaveformPalette() {
-  // Always render the dual-sensor oscilloscope on a high-contrast dark instrument canvas
+  // Use the monitor palette so theme changes also update the SVG.
   return {
-    plotBg: '#0B1220',
+    plotBg: 'var(--surface)',
     plotBorder: 'rgba(148, 163, 184, 0.24)',
     safeFill: 'rgba(16, 185, 129, 0.11)',
     safeStroke: 'rgba(52, 211, 153, 0.28)',
-    safeText: '#6EE7B7',
+    safeText: 'var(--muted)',
     gridH: 'rgba(148, 163, 184, 0.14)',
     gridV: 'rgba(148, 163, 184, 0.08)',
     zeroLine: 'rgba(148, 163, 184, 0.42)',
-    axisText: '#94A3B8',
-    axisZeroText: '#F1F5F9',
+    axisText: 'var(--muted)',
+    axisZeroText: 'var(--ink)',
     thrLine: '#FB7185',
     thrBadgeBg: 'rgba(244, 63, 94, 0.18)',
     thrBadgeBorder: 'rgba(251, 113, 133, 0.50)',
-    thrBadgeText: '#FECDD3',
-    s1: '#38BDF8',
+    thrBadgeText: 'var(--ink)',
+    s1: 'var(--blue)',
     s1GradTop: '0.26',
-    s2: '#A78BFA',
+    s2: 'var(--purple)',
     s2GradTop: '0.22',
-    dotStroke: '#0B1220',
+    dotStroke: 'var(--surface)',
     alarmCore: '#FB7185',
     alarmHalo: 'rgba(251, 113, 133, 0.28)',
     alarmHaloSel: 'rgba(251, 113, 133, 0.46)',

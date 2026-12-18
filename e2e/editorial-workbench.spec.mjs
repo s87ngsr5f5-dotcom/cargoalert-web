@@ -17,7 +17,7 @@ for (const path of ['/', '/remote.html']) {
     await page.click('[data-tab-target="analytics"]');
     await expect(page.locator('#ewKpiStrip .ew-kpi-card')).toHaveCount(4);
 
-    // 驗證暖白紙底色 #F8F6F1、暖白報頭（非黑色）、未選中區域按鈕為白底（非藍色）
+    // Monitor and analytics share the same cool gray surface and blue active states.
     const palette = await page.evaluate(() => ({
       bodyBg: getComputedStyle(document.body).backgroundColor,
       headerBg: getComputedStyle(document.querySelector('.kh-brandbar')).backgroundColor,
@@ -25,11 +25,11 @@ for (const path of ['/', '/remote.html']) {
       activeZoneBg: getComputedStyle(document.querySelector('[data-ew-zone="all"]')).backgroundColor,
       brandmarkBg: getComputedStyle(document.querySelector('.kh-brandbar .brandmark')).backgroundColor,
     }));
-    expect(palette.bodyBg).toBe('rgb(248, 246, 241)');
-    expect(palette.headerBg).toContain('250, 248, 244');
+    expect(palette.bodyBg).toBe('rgb(244, 246, 250)');
+    expect(palette.headerBg).toContain('255, 255, 255');
     expect(palette.inactiveZoneBg).toBe('rgb(255, 255, 255)');
-    expect(palette.activeZoneBg).toBe('rgb(28, 43, 58)');
-    expect(palette.brandmarkBg).toBe('rgb(28, 43, 58)');
+    expect(palette.activeZoneBg).toBe('rgb(32, 92, 230)');
+    expect(palette.brandmarkBg).toBe('rgb(32, 92, 230)');
 
     // 雙視角切換：總覽 -> 異常警示時間軸 -> 回到總覽
     await page.click('[data-ew-view="timeline"]');

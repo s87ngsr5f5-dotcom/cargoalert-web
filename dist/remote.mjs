@@ -2,7 +2,7 @@ import {dualHold} from './dual-hold.mjs';
 const holdClock=dualHold();
 import {createRemoteLineControl} from './remote-control.mjs?v=6.5';
 import {apiUrl,API_CREDENTIALS} from './api-base.mjs?v=6.5';
-import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=9.2';
+import {createCargoModel,initThemeToggle} from './cargo-model.mjs?v=10.0';
 import {buildDialGauge,setDialGauge} from './dial-gauge.mjs?v=6.9';
 import {scheduleAlarmTonePattern,buildAlarmVoiceText,speakAlarmChinese,stopVoiceSpeech} from './alerts.mjs?v=4.0';
 import {DEMO_ROADS,buildMapsUrl,loadSavedRoad,saveRoad,locateNearbyRoad,initWorkspaceTabs} from './road-locator.mjs?v=9.2';
@@ -936,7 +936,7 @@ function renderEvents(rows){
 
  if(!filtered.length){
   const tr=document.createElement('tr'),td=document.createElement('td');
-  td.colSpan=4;td.textContent=rows.length?'此篩選條件下尚無事件，請切換篩選。':demoMode?'尚無模擬事件。點選「模擬前左鬆脫」測試完整流程。':'尚無事件紀錄';
+  td.colSpan=4;td.textContent=rows.length?'此篩選條件下尚無事件，請切換篩選。':demoMode?'尚無模擬事件':'尚無事件紀錄';
   tr.append(td);$('remoteEvents').append(tr);
   return;
  }
@@ -1116,15 +1116,15 @@ function trend(points){
  const ySpan=Math.min(90,Math.max(15,Math.ceil((maxDelta||ALARM_THRESHOLD_DEG)*1.25/5)*5));
  const toY=deg=>yMid-Math.max(-ySpan,Math.min(ySpan,deg))/ySpan*(chartH/2);
  const yPosThr=toY(ALARM_THRESHOLD_DEG),yNegThr=toY(-ALARM_THRESHOLD_DEG);
- // High-contrast dark oscilloscope canvas (matches signature instrument screen across both themes)
+ // Use the same sensor colors as the live gauges.
  const pal={
-  plotBg:'#0B1220',plotBorder:'rgba(148, 163, 184, 0.24)',
-  safeFill:'rgba(16, 185, 129, 0.11)',safeBorder:'rgba(52, 211, 153, 0.28)',safeText:'#6EE7B7',
+  plotBg:'var(--surface)',plotBorder:'rgba(148, 163, 184, 0.24)',
+  safeFill:'rgba(16, 185, 129, 0.11)',safeBorder:'rgba(52, 211, 153, 0.28)',safeText:'var(--muted)',
   gridH:'rgba(148, 163, 184, 0.14)',gridV:'rgba(148, 163, 184, 0.08)',zeroLine:'rgba(148, 163, 184, 0.42)',
-  axisText:'#94A3B8',axisZero:'#F1F5F9',
-  thrLine:'#FB7185',thrText:'#FDA4AF',
-  s1:'#38BDF8',s1Op:'0.22',s2:'#A78BFA',s2Op:'0.18',
-  dotStroke:'#0B1220',alarmCore:'#FB7185',alarmHalo:'rgba(251, 113, 133, 0.24)',
+  axisText:'var(--muted)',axisZero:'var(--ink)',
+  thrLine:'#FB7185',thrText:'var(--ink)',
+  s1:'var(--blue)',s1Op:'0.22',s2:'var(--purple)',s2Op:'0.18',
+  dotStroke:'var(--surface)',alarmCore:'#FB7185',alarmHalo:'rgba(251, 113, 133, 0.24)',
   peakBg:'rgba(159, 18, 57, 0.85)',peakBorder:'rgba(251, 113, 133, 0.55)',peakText:'#FFE4E6',
   emptyBg:'rgba(15, 23, 42, 0.90)',emptyBorder:'rgba(148, 163, 184, 0.24)',emptyTitle:'#E2E8F0',emptySub:'#94A3B8',emptyAccent:'#2DD4BF'
  };
@@ -1300,7 +1300,7 @@ function trend(points){
   const boxX=L+(chartW-boxW)/2,boxY=T+(chartH-boxH)/2;
   const ix=boxX+18,iy=boxY+boxH/2;
   svg.append(
-   mk('rect',{x:boxX.toFixed(1),y:boxY.toFixed(1),width:boxW,height:boxH,rx:'10',fill:pal.emptyBg,stroke:pal.emptyBorder,'stroke-width':'1','fill-opacity':'0.94'}),
+   mk('rect',{class:'remote-standby',x:boxX.toFixed(1),y:boxY.toFixed(1),width:boxW,height:boxH,rx:'10',fill:pal.emptyBg,stroke:pal.emptyBorder,'stroke-width':'1','fill-opacity':'0.94'}),
    mk('circle',{cx:ix,cy:iy,r:'4',fill:pal.emptyAccent,'fill-opacity':'0.22'}),
    mk('circle',{cx:ix,cy:iy,r:'2.1',fill:pal.emptyAccent}),
    mk('path',{d:`M ${ix+7} ${iy} L ${ix+11} ${iy} L ${ix+14} ${iy-5} L ${ix+17} ${iy+4} L ${ix+20} ${iy} L ${ix+24} ${iy}`,fill:'none',stroke:pal.emptyAccent,'stroke-width':'1.5','stroke-linecap':'round','stroke-linejoin':'round'}),
@@ -1379,6 +1379,7 @@ async function poll(run){
   if(fleetSelf){fleetSelf.statusData=data;fleetSelf.name=data.name||fleetSelf.name||device;fleetSelf.error='';}
   renderAuthUi();
 
+  $('remoteName').removeAttribute('data-empty');
   $('remoteName').textContent=`${data.name || data.deviceId || device}`;
   $('simulationBadge').hidden=!data.simulation;
   $('remoteReceived').textContent=time(data.receivedMs);
@@ -1424,6 +1425,7 @@ function clearProtectedData(){
  setRecalStatus('先讀取 4G 裝置狀態並確認束帶拉緊');
  const banner=$('remoteAlarmBanner');if(banner){banner.hidden=true;banner.dataset.muted='false';}
  control.reset();
+ $('remoteName').setAttribute('data-empty','');
  $('remoteName').textContent='尚未連線';
  for(const id of ['remoteAngle','remoteReceived','remoteUptime','remoteFirmware'])$(id).textContent='—';
  $('remoteLine').textContent='尚無雲端處理紀錄';$('remoteMetrics').textContent='尚無統計資料';
@@ -1561,13 +1563,13 @@ function renderFleetBoard(){
  if($('fleetAlarm'))$('fleetAlarm').textContent=String(alarmN);
  if($('fleetOffline'))$('fleetOffline').textContent=String(offN);
  remoteTabs.setBadge('fleet',alarmN?`${alarmN} 異常`:(total?`${total} 車`:''),alarmN?'err':'info');
- if($('fleetDemoBtn'))$('fleetDemoBtn').textContent=demoMode?'結束 3 車模擬追蹤':'啟動 3 車模擬追蹤';
+ if($('fleetDemoBtn'))$('fleetDemoBtn').textContent=demoMode?'結束模擬':'模擬 3 輛車';
 
  grid.replaceChildren();
  if(!entries.length){
   const empty=document.createElement('div');
   empty.className='fleet-empty-card';
-  empty.textContent='目前尚無追蹤中的車輛。可點上方「啟動 3 車模擬追蹤」立即體驗多車同時監控，或在下方加入真實 4G 車輛。';
+  empty.textContent='尚未加入車輛';
   grid.append(empty);
   return;
  }
@@ -1605,7 +1607,7 @@ function renderFleetBoard(){
 
   const actions=document.createElement('div');actions.className='fleet-card-actions';
   const openBtn=document.createElement('button');openBtn.type='button';
-  openBtn.textContent=v.active?'檢視圓環與 3D':v.needsLogin?'輸入金鑰切換':'切換監控此車';
+  openBtn.textContent=v.active?'查看監測':v.needsLogin?'輸入金鑰切換':'切換監控此車';
   openBtn.addEventListener('click',()=>{
    if(v.simulated){
     selectDemoTruck(v.id,{switchTab:true});
@@ -1726,7 +1728,8 @@ function applyDemoState(d1,d2,{fault2=false,logMode=null,forceConfirming=false}=
  const truckDisplayName=activeTruck?.name||'免裝置試用貨車';
  snapshot={deviceId:activeTruck?.id||'demo-truck',name:truckDisplayName,simulation:true,snapshot:snap,receivedMs:now,serverMs:now,staleSeconds:60,stale:false,displayState:prio.state,notificationOwner:'backend'};
  lastResponseAt=now;lastServerMs=now;connectionFailed=false;notificationOwner='backend';
- $('remoteName').textContent=`${truckDisplayName}（模擬資料）`;
+ $('remoteName').removeAttribute('data-empty');
+  $('remoteName').textContent=`${truckDisplayName}（模擬資料）`;
  $('simulationBadge').hidden=false;
  $('remoteReceived').textContent=time(now);
  $('remoteUptime').textContent=uptime(120000);
@@ -1781,7 +1784,7 @@ function setRemoteDemoMode(next){
  remoteDemoConfirmTimer=null;
  const btn=$('toggleDemoMode'),panel=$('demoPanel');
  btn.setAttribute('aria-pressed',String(demoMode));
- btn.textContent=demoMode?'結束免裝置試用':'免裝置試用';
+ btn.textContent=demoMode?'結束試用':'免裝置試用';
  if(panel)panel.hidden=!demoMode;
  if(demoMode){
   clearTimeout(timer);
@@ -1790,7 +1793,7 @@ function setRemoteDemoMode(next){
   demoTrend=[];demoEvents=[];lastKnownRemote=[null,null];unresolvedAlarms.clear();
   alarmMuted=false;alarmAudibleActive=false;alarmKey='';
   setRecalStage('模擬待命','demo');
-  $('remoteMessage').textContent='免裝置試用中（模擬・未發送 LINE）：按「模擬前左鬆脫」測試確認倒數、車斗標亮、靜音與逾時保留警報。';
+  $('remoteMessage').textContent='試用中，未發送 LINE';
   updateDemoFromSliders({instant:true});
  }else{
   demoEvents=[];demoTrend=[];
@@ -2241,7 +2244,7 @@ async function restoreRememberedCookieSession(attempt=1){
     if($('remoteId')&&!$('remoteId').value)$('remoteId').value=fallback.deviceId;
     $('remoteMessage').textContent=`預設裝置「${fallback.name}（${fallback.deviceId}）」尚未有有效唯讀登入，請輸入查看金鑰重新登入。`;
    }else{
-    $('remoteMessage').textContent='尚未載入裝置資料。可輸入金鑰連接，或按「免裝置試用」。';
+    $('remoteMessage').textContent='請輸入裝置識別碼與查看金鑰。';
    }
    return;
   }
@@ -2286,7 +2289,7 @@ async function checkHost(){
    if($(id))$(id).disabled=true;
   }
   renderAuthUi();
-  $('remoteMessage').textContent='暫時無法連上雲端，系統將自動重試。可先使用「免裝置試用」。';
+  $('remoteMessage').textContent='雲端連線失敗，將自動重試。';
   state();
   return;
  }
