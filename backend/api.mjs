@@ -44,7 +44,7 @@ const ALARM_THRESHOLD_DEG=3;
 const MAX_BYTES=24576;
 const VIEW_SESSION_COOKIE='cargoalert_view';
 const VIEW_SESSION_TTL_MS=30*24*60*60*1000;
-const ALLOWED_CORS_ORIGINS=new Set(['https://s87ngsr5f5-dotcom.github.io']);
+const ALLOWED_CORS_ORIGINS=new Set(['https://cargoalert.pages.dev','https://s87ngsr5f5-dotcom.github.io']);
 function corsHeadersFor(req,url){
  const origin=req.headers.get('Origin')||'';
  if(!origin||origin===url.origin)return {};
